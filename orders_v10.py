@@ -35,7 +35,12 @@ def snapshot(c):
     return rev,json.loads(d)
 def update_stock(c,d):
     c.execute("UPDATE settings SET data=?,revision=revision+1 WHERE id=1",(json.dumps(d,ensure_ascii=False,allow_nan=False),))
-def calculate(c,d,x):
+def calculate(c,d,x,account_id=None):
+    professional=False
+    if account_id:
+        row=c.execute("SELECT role,approval,enabled FROM accounts WHERE id=?",(account_id,)).fetchone()
+        if not row or not row[2] or row[0] not in ("retail","professional"):raise ValueError("Cuenta no habilitada para comprar.")
+        professional=row[0]=="professional" and row[1]=="approved"
     if not d.get(COD,{}).get("enabled"):raise ValueError("Pago al recibir no disponible.")
     zid=string(x.get("zone"),40); z=next((z for z in zones(c) if z["id"]==zid),None)
     if not z:raise ValueError("Zona de entrega no habilitada.")
@@ -47,32 +52,33 @@ def calculate(c,d,x):
         pid=integer(item.get("id"),1,2**53-1);qty=integer(item.get("qty"),1,1000);p=products.get(pid)
         if pid in seen or not p or not p.get("active",True) or p["stock"]<qty:raise ValueError("Artículo repetido, no disponible o sin inventario suficiente.")
         seen.add(pid); sale=p.get("sale",0);unit=cents(sale if 0<sale<p["price"] else p["price"])
+        if professional and p.get("proPrice") is not None and p["proPrice"]>0:unit=min(unit,cents(p["proPrice"]))
         lines.append({"id":pid,"name":p["name"],"qty":qty,"unit":unit,"total":unit*qty})
     subtotal=sum(l["total"] for l in lines)
     shipping=0 if z["pickup"] or (z["free_from"] is not None and subtotal>=z["free_from"]) else z["fee"]
-    return {"lines":lines,"subtotal":subtotal,"shipping":shipping,"total":subtotal+shipping,"zone":z["name"],"pickup":bool(z["pickup"])}
-def quote(connect,x):
+    return {"lines":lines,"subtotal":subtotal,"shipping":shipping,"total":subtotal+shipping,"zone":z["name"],"pickup":bool(z["pickup"]),"professional":professional}
+def quote(connect,x,account_id=None):
     with closing(connect()) as c:
         c.execute("BEGIN");_,d=snapshot(c)
-        return calculate(c,d,x)
-def create(connect,x):
+        return calculate(c,d,x,account_id)
+def create(connect,x,account_id=None):
     request_id=string(x.get("request_id"),80)
     if not re.fullmatch(r"[a-zA-Z0-9_-]{16,80}",request_id):raise ValueError("Referencia de solicitud inválida.")
     name=string(x.get("name"),100);phone=string(x.get("phone"),30);address=string(x.get("address",""),300,False)
     if not re.fullmatch(r"[+0-9() -]{7,30}",phone) or len(re.sub(r"\D","",phone))<7:raise ValueError("Teléfono inválido.")
     expected=integer(x.get("expected_total"),0,10**14)
-    fingerprint=json.dumps(x,sort_keys=True,ensure_ascii=False)
+    fingerprint=json.dumps({**x,**({'account_id':account_id} if account_id else {})},sort_keys=True,ensure_ascii=False)
     with closing(connect()) as c, c:
         c.execute("BEGIN IMMEDIATE")
         existing=c.execute("SELECT request_json,data FROM cod_orders WHERE request_id=?",(request_id,)).fetchone()
         if existing:
             if existing[0]!=fingerprint:raise ValueError("Referencia ya utilizada con otros datos.")
             o=json.loads(existing[1]);return {"ref":o["ref"],"total":o["total"],"status":o["status"]}
-        _,d=snapshot(c);q=calculate(c,d,x)
+        _,d=snapshot(c);q=calculate(c,d,x,account_id)
         if q["total"]!=expected:raise ValueError("El total cambió. Revisa y cotiza nuevamente.")
         if not q["pickup"] and not address:raise ValueError("Indica la dirección de entrega.")
         ref="CTL-"+secrets.token_hex(8).upper()
-        o={**q,"ref":ref,"name":name,"phone":phone,"address":address,"status":"Solicitado","payment":"Pendiente","created":int(time.time()),"history":[{"status":"Solicitado","at":int(time.time())}]}
+        o={**q,"account_id":account_id,"ref":ref,"name":name,"phone":phone,"address":address,"status":"Solicitado","payment":"Pendiente","created":int(time.time()),"history":[{"status":"Solicitado","at":int(time.time())}]}
         quantities={l["id"]:l["qty"] for l in q["lines"]}
         for p in d[PRODUCTS]:
             p["stock"]-=quantities.get(p["id"],0)
@@ -81,7 +87,7 @@ def create(connect,x):
         return {"ref":ref,"total":q["total"],"status":"Solicitado"}
 def list_orders(c):
     return [json.loads(r[0]) for r in c.execute("SELECT data FROM cod_orders ORDER BY rowid DESC LIMIT 500")]
-def change(connect,x):
+def change(connect,x,actor=None):
     ref=string(x.get("ref"),80);status=string(x.get("status"),40)
     with closing(connect()) as c,c:
         c.execute("BEGIN IMMEDIATE")
@@ -100,7 +106,7 @@ def change(connect,x):
                 if l["id"] not in byid:raise ValueError("Restauración de inventario requiere recuperar el producto.")
                 byid[l["id"]]["stock"]+=l["qty"]
             update_stock(c,d);o["payment"]="Cancelado"
-        o["status"]=status;o["history"].append({"status":status,"at":int(time.time())})
+        o["status"]=status;o["history"].append({"status":status,"at":int(time.time()),"actor":actor or "owner"})
         c.execute("UPDATE cod_orders SET data=? WHERE ref=?",(json.dumps(o,ensure_ascii=False),ref))
         return o
 def protect_reserved(c,d):
