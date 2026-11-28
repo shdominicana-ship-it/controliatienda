@@ -99,7 +99,7 @@ LOGIN='''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewpo
 class Handler(BaseHTTPRequestHandler):
     def send(self,status,body,ctype='text/html; charset=utf-8',headers=()):
         if isinstance(body,str):body=body.encode('utf-8')
-        self.send_response(status); self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('X-Robots-Tag','noindex, nofollow');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
+        self.send_response(status); self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('X-Robots-Tag','noindex, nofollow');self.send_header('Referrer-Policy','same-origin');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
         for k,v in headers:
             if k.lower()=='set-cookie' and DEPLOY['secure']:v+='; Secure'
             self.send_header(k,v)
