@@ -39,6 +39,11 @@ def init(password=None):
         banners.init(c)
         c.execute('CREATE TABLE IF NOT EXISTS auth (id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, digest TEXT)')
         c.execute('INSERT OR IGNORE INTO settings VALUES(1,0,?)',(json.dumps(SEED,ensure_ascii=False),))
+        rev,raw=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
+        data=json.loads(raw);identity=data['nexora-identity-v2']
+        if identity=={'name':'CONTROLIA','subtitle':'SMART TECH','color':'#155eea','logo':''}:
+            data['nexora-identity-v2']=SEED['nexora-identity-v2'].copy()
+            c.execute('UPDATE settings SET revision=?,data=? WHERE id=1',(rev+1,json.dumps(data,ensure_ascii=False)))
         if not c.execute('SELECT 1 FROM auth').fetchone():
             if not password and DEPLOY['secure']:raise ValueError('Define CONTROLIA_ADMIN_PASSWORD para inicializar staging.')
             password=password or getpass.getpass('Crea una contraseña de administrador (mínimo 12 caracteres): ')
@@ -169,6 +174,7 @@ class Handler(BaseHTTPRequestHandler):
         if media.PATH.fullmatch(p):
             with closing(connect()) as c:raw=media.get(c,p)
             return self.send(200,raw,'image/jpeg') if raw else self.send(404,'No encontrado','text/plain')
+        if p=='/logo-controlia-06.svg':return self.send(200,(ROOT/'logo-controlia-06.svg').read_bytes(),'image/svg+xml')
         if p=='/logo.svg':return self.send(200,(ROOT/'logo.svg').read_bytes(),'image/svg+xml')
         if p=='/orders-v10.js':return self.send(200,(ROOT/'orders-v10.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/accounts-v11.js':return self.send(200,(ROOT/'accounts-v11.js').read_bytes(),'application/javascript; charset=utf-8')
