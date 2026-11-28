@@ -362,7 +362,7 @@ with tempfile.TemporaryDirectory() as td:
             selectors.get_by_label("Color",exact=True).select_option("Dorado")
             expect(selectors.get_by_label("Cantidad de botones",exact=True).locator("option")).to_have_count(1)
             expect(selectors.get_by_label("Cantidad de botones",exact=True)).to_have_value("2")
-            expect(vp.locator("#modalcontent .price")).to_contain_text("2,200")
+            expect(vp.locator("#modalcontent .detailgrid > div:nth-child(2) > .price")).to_contain_text("2,200")
             vp.locator("#modalcontent").get_by_role("button",name="Agregar al carrito",exact=False).first.click()
             vp.locator("#closemodal").click()
             vp.locator("#cartbtn").click()
