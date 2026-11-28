@@ -243,5 +243,26 @@ class OrdersTest(unittest.TestCase):
         with self.connect() as c:
             _,d=cod.snapshot(c)
             self.assertEqual(next(p for p in d[cod.PRODUCTS] if p["id"]==10003)["stock"],1)
+            reviews.init(c)
+        # Buy a different variant, deliver and publish an authentic review.
+        req2={**req,"request_id":"variant-review-0002","items":[{"id":10002,"qty":1}],"expected_total":200000}
+        order2=cod.create(self.connect,req2)
+        for status in ["Confirmado","En preparación","Enviado"]:
+            cod.change(self.connect,{"ref":order2["ref"],"status":status})
+        cod.change(self.connect,{"ref":order2["ref"],"status":"Entregado","received":200000})
+        with self.connect() as c:
+            r=reviews.submit(c,{"product_id":10002,"alias":"Comprador","rating":4,"comment":"Variante blanca de prueba","consent":True},order2["ref"])
+            reviews.moderate(c,{"id":r["id"],"revision":0,"status":"published","comment":"Variante blanca de prueba","reply":"","reason":""})
+            public=reviews.public(c,10003)
+            self.assertTrue(public["family"])
+            self.assertEqual(public["count"],1)
+            self.assertEqual(public["average"],4)
+            self.assertEqual(public["reviews"][0]["variant"],{"Botones":"2","Color":"Blanco"})
+            self.assertEqual(reviews.public(c,10001),public)
+            _,d=cod.snapshot(c)
+            next(p for p in d[cod.PRODUCTS] if p["id"]==10002)["active"]=False
+            cod.update_stock(c,d)
+            self.assertEqual(reviews.public(c,10003)["count"],0)
+
 
 if __name__=='__main__':unittest.main()
