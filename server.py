@@ -21,6 +21,7 @@ import retention_v28 as retention
 import documents_v29b as documents
 import marketing_v30 as marketing
 import reviews_v30b as reviews
+import security_v31a as security
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
 SEED=json.loads((ROOT/'seed.json').read_text(encoding='utf-8'))
@@ -29,7 +30,7 @@ MAX=4_000_000
 DEPLOY=deployment.settings()
 PUBLIC={'nexora-cats-v3','nexora-brands-v3','nexora-products-v2','nexora-identity-v2','nexora-hero-v3','controlia-store-contact-v4','controlia-store-content-v7','controlia-store-cod-v8'}
 PRODUCT_FIELDS={'id','name','brand','cat','sub','price','sale','stock','active','image','art','desc','model','sku','voltage','warranty','hub','verified','datasheet','tech','protocols','platforms'}
-SESSIONS={}; FAILURES={}; LOCK=Lock()
+SESSIONS={}; LIMITS=security.RateLimits(); LOCK=Lock()
 
 def connect():
     c=sqlite3.connect(DB,timeout=10); c.execute('PRAGMA busy_timeout=10000'); return c
@@ -130,6 +131,7 @@ class Handler(BaseHTTPRequestHandler):
     def send(self,status,body,ctype='text/html; charset=utf-8',headers=()):
         if isinstance(body,str):body=body.encode('utf-8')
         self.send_response(status); self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('X-Robots-Tag','noindex, nofollow');self.send_header('Referrer-Policy','same-origin');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
+        self.send_header('Permissions-Policy','camera=(), microphone=(), geolocation=()')
         for k,v in headers:
             if k.lower()=='set-cookie' and DEPLOY['secure']:v+='; Secure'
             self.send_header(k,v)
@@ -150,17 +152,25 @@ class Handler(BaseHTTPRequestHandler):
         except:return ''
     def account(self):return accounts.session(connect,self.account_token())
     def allow_attempt(self,kind,limit=10):
-        k=(kind,self.client_address[0]);now=time.time()
-        with LOCK:
-            entries=[t for t in FAILURES.get(k,[]) if now-t<300]
-            if len(entries)>=limit:return False
-            FAILURES[k]=entries+[now];return True
+        peer=security.client_ip(self.client_address[0],self.headers.get('X-Controlia-Client-IP'),DEPLOY.get('proxy'))
+        return LIMITS.take(kind,peer,limit)
+    def setup(self):
+        self.request.settimeout(20)
+        super().setup()
+    def log_request(self,code='-',size='-'):
+        # Avoid writing query strings, credentials or request bodies to the access log.
+        path=urlsplit(self.path).path
+        self.log_message("%s %s %s",self.command,path,code)
     def same_origin(self):
         return deployment.same_origin(DEPLOY,self.headers.get('Host',''),self.headers.get('Origin'),self.server.server_port)
     def body(self):
+        if self.headers.get('Transfer-Encoding') or len(self.headers.get_all('Content-Length',[]))!=1:raise ValueError('Formato de solicitud inválido.')
         n=int(self.headers.get('Content-Length','0'))
         if not 0<n<=MAX:raise ValueError('Tamaño de solicitud inválido.')
-        return self.rfile.read(n)
+        try:data=self.rfile.read(n)
+        except TimeoutError:raise ValueError('Tiempo de solicitud agotado.')
+        if len(data)!=n:raise ValueError('Solicitud incompleta.')
+        return data
     def page(self,admin=False):
         rev,d=snapshot();sess=self.session() if admin else None
         professional=approved_professional(self.account()) if not admin else False
@@ -321,10 +331,18 @@ class Handler(BaseHTTPRequestHandler):
                 if self.account_token():accounts.logout(connect,self.account_token())
                 return self.send(200,'{"ok":true}','application/json',(('Set-Cookie',f'controlia_account={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800'),))
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
-        if p in ('/api/account/logout','/api/staff/order'):
+        if p in ('/api/account/logout','/api/staff/order','/api/account/password'):
             a=self.account()
             if not a:return self.api(401,{'error':'Inicia sesión'})
             if not hmac.compare_digest(self.headers.get('X-CSRF-Token',''),a['csrf']):return self.api(403,{'error':'Token inválido'})
+            if p=='/api/account/password':
+                if not self.allow_attempt('account-password',5):return self.api(429,{'error':'Demasiados intentos.'})
+                try:
+                    x=json.loads(self.body())
+                    if not isinstance(x,dict):raise ValueError('Solicitud inválida.')
+                    result=accounts.change_password(connect,a['id'],x)
+                    return self.send(200,json.dumps(result),'application/json',(('Set-Cookie','controlia_account=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
+                except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
             if p.endswith('logout'):
                 accounts.logout(connect,self.account_token())
                 return self.send(200,'{"ok":true}','application/json',(('Set-Cookie','controlia_account=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
@@ -447,16 +465,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.api(200 if p=='/api/quote' else 201,cod.quote(connect,x,aid) if p=='/api/quote' else cod.create(connect,x,aid))
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/login':
-            ip=self.client_address[0];now=time.time()
-            with LOCK:
-                attempts=[x for x in FAILURES.get(ip,[]) if now-x<300];FAILURES[ip]=attempts
-                if len(attempts)>=5:return self.send(429,'Demasiados intentos. Intenta en cinco minutos.','text/plain; charset=utf-8')
-                attempts.append(now)
+            if not self.allow_attempt('owner-login',5):return self.send(429,'Demasiados intentos. Intenta en cinco minutos.','text/plain; charset=utf-8')
             try:pw=parse_qs(self.body().decode()).get('password',[''])[0]
             except:return self.send(400,'Solicitud inválida')
             if not check_password(pw):return self.send(401,LOGIN.replace('</form>','<p>Contraseña incorrecta.</p></form>'))
             token=secrets.token_urlsafe(32)
-            with LOCK:SESSIONS.pop(self.token(),None);SESSIONS[token]={'csrf':secrets.token_urlsafe(32),'expires':time.time()+8*3600};FAILURES.pop(ip,None)
+            with LOCK:SESSIONS.pop(self.token(),None);SESSIONS[token]={'csrf':secrets.token_urlsafe(32),'expires':time.time()+8*3600}
             return self.send(303,'',headers=(('Location','/admin'),('Set-Cookie',f'controlia_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800')))
         sess=self.session()
         if not sess:return self.api(401,{'error':'Inicia sesión nuevamente.'})
