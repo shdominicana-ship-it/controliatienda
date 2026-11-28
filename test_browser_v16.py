@@ -151,6 +151,21 @@ with tempfile.TemporaryDirectory() as td:
             expect(dialog.get_by_role("button",name="Confirmar pedido contra entrega")).to_be_enabled()
             dialog.get_by_role("button",name="Confirmar pedido contra entrega").click()
             expect(dialog.get_by_text(re.compile("Solicitud recibida: CTL-"))).to_be_visible()
+            expect(dialog.locator(".tracking-receipt")).to_be_visible()
+            code=dialog.locator(".tracking-receipt p").first.inner_text()
+            assert re.fullmatch("[a-f0-9]{32}",code)
+            dashboard=admin.request.get(base+"/api/admin/order-dashboard")
+            assert dashboard.ok and dashboard.json()["counts"]["Solicitado"]==1
+            assert guest.request.get(base+"/api/admin/order-dashboard").status==401
+            dialog.get_by_role("button",name="Consultar este pedido").click()
+            track=p.locator("dialog[open]").filter(has=p.get_by_role("heading",name="Rastrear mi pedido"))
+            expect(track.locator(".tracking-result")).to_contain_text("Solicitado")
+            ref=track.locator(".tracking-result h3").inner_text().split(" · ")[0]
+            invalid=guest.request.post(base+"/api/order/track",headers={"Origin":base},data={"ref":ref,"code":"0"*32})
+            assert invalid.status==404
+            ok=guest.request.post(base+"/api/order/track",headers={"Origin":base},data={"ref":ref,"code":code})
+            assert ok.ok and "phone" not in ok.json() and "address" not in ok.json()
+
             assert not errors,errors
             mobile=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
             m=mobile.new_page();errors=[];m.on("pageerror",lambda error:errors.append(str(error)))

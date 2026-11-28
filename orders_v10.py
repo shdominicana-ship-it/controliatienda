@@ -1,5 +1,5 @@
 """CONTROLIA V10: transactional COD orders. Money stored in integer cents."""
-import json, secrets, re, time
+import json, secrets, re, time, hmac
 from decimal import Decimal, ROUND_HALF_UP
 from contextlib import closing
 import promotions_v12 as promo
@@ -14,6 +14,7 @@ def init(c):
     reports.init(c)
     c.execute("CREATE TABLE IF NOT EXISTS delivery_zones (id TEXT PRIMARY KEY, name TEXT NOT NULL, fee INTEGER NOT NULL, free_from INTEGER, enabled INTEGER NOT NULL, pickup INTEGER NOT NULL)")
     c.execute("CREATE TABLE IF NOT EXISTS cod_orders (ref TEXT PRIMARY KEY, request_id TEXT UNIQUE NOT NULL, request_json TEXT NOT NULL, data TEXT NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS order_tracking (ref TEXT PRIMARY KEY REFERENCES cod_orders(ref), token TEXT NOT NULL)")
 def cents(v):
     return int((Decimal(str(v))*100).quantize(Decimal('1'),rounding=ROUND_HALF_UP))
 def string(x,maxlen,required=True):
@@ -78,7 +79,7 @@ def create(connect,x,account_id=None):
         existing=c.execute("SELECT request_json,data FROM cod_orders WHERE request_id=?",(request_id,)).fetchone()
         if existing:
             if existing[0]!=fingerprint:raise ValueError("Referencia ya utilizada con otros datos.")
-            o=json.loads(existing[1]);return {"ref":o["ref"],"total":o["total"],"status":o["status"]}
+            o=json.loads(existing[1]);return receipt(c,o)
         _,d=snapshot(c);q=calculate(c,d,x,account_id)
         if q["total"]!=expected:raise ValueError("El total cambió. Revisa y cotiza nuevamente.")
         if not q["pickup"] and not address:raise ValueError("Indica la dirección de entrega.")
@@ -91,7 +92,30 @@ def create(connect,x,account_id=None):
         c.execute("INSERT INTO cod_orders VALUES(?,?,?,?)",(ref,request_id,fingerprint,json.dumps(o,ensure_ascii=False)))
         promo.redeem(c,ref,q["promotion"])
         reports.capture(c,ref,d,q)
-        return {"ref":ref,"total":q["total"],"status":"Solicitado"}
+        return receipt(c,o)
+def receipt(c,o):
+    row=c.execute("SELECT token FROM order_tracking WHERE ref=?",(o["ref"],)).fetchone()
+    if row:token=row[0]
+    else:
+        token=secrets.token_hex(16)
+        c.execute("INSERT INTO order_tracking VALUES(?,?)",(o["ref"],token))
+    return {"ref":o["ref"],"total":o["total"],"status":o["status"],"tracking_code":token}
+def track(c,x):
+    ref=x.get("ref");token=x.get("code")
+    if not isinstance(ref,str) or not isinstance(token,str):raise ValueError("Referencia o código inválido.")
+    ref=ref.strip().upper();token=token.strip().lower()
+    if not re.fullmatch(r"CTL-[A-F0-9]{16}",ref) or not re.fullmatch(r"[a-f0-9]{32}",token):return None
+    row=c.execute("SELECT t.token,o.data FROM order_tracking t JOIN cod_orders o ON o.ref=t.ref WHERE t.ref=?",(ref,)).fetchone()
+    if not row or not hmac.compare_digest(row[0],token):return None
+    o=json.loads(row[1])
+    return {"ref":o["ref"],"status":o["status"],"payment":o["payment"],"created":o["created"],"pickup":o["pickup"],"total":o["total"],"history":[{"status":h["status"],"at":h["at"]} for h in o["history"]]}
+def dashboard(c):
+    counts={k:0 for k in TRANSITIONS}
+    due=0
+    for (raw,) in c.execute("SELECT data FROM cod_orders"):
+        o=json.loads(raw);counts[o["status"]]+=1
+        if o["payment"]=="Pendiente" and o["status"] not in ("Entregado","Cancelado"):due+=o["total"]
+    return {"counts":counts,"pending_payment":due}
 def list_orders(c):
     return [json.loads(r[0]) for r in c.execute("SELECT data FROM cod_orders ORDER BY rowid DESC LIMIT 500")]
 def change(connect,x,actor=None):
