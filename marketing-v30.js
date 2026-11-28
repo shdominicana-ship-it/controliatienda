@@ -24,6 +24,8 @@ if(server.admin){
  document.querySelector('.serverbar')?.append(btn('Marketing y SEO',()=>{d.showModal();refresh()}));return;
 }
 const config=server.marketing,en=document.documentElement.lang==='en',L=(es,eng)=>en?eng:es;
+if(config.bestsellers.length){const o=el('option',L('Más vendidos','Best sellers'));o.value='bestsellers';document.getElementById('sort')?.append(o)}
+if(en&&config.seo_title_en)document.title=config.seo_title_en;
 const key='controlia-measurement-v30';let consent='';try{consent=localStorage.getItem(key)||''}catch{}
 let counted=false;
 function event(name){if(config.internal&&consent==='yes')fetch('/api/marketing/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:name,consent:true}),keepalive:true}).catch(()=>{})}
