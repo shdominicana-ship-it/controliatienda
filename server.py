@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http.cookies import SimpleCookie
 from urllib.parse import urlsplit, parse_qs
 from threading import Lock
+import orders_v10 as cod
 ROOT=Path(__file__).resolve().parent
 SEED=json.loads((ROOT/'seed.json').read_text(encoding='utf-8'))
 DB=Path(os.environ.get('CONTROLIA_DB',ROOT/'data'/'controlia.sqlite3'))
@@ -20,6 +21,7 @@ def init(password=None):
     DB.parent.mkdir(parents=True,exist_ok=True)
     with connect() as c:
         c.execute('CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, data TEXT NOT NULL)')
+        cod.init(c)
         c.execute('CREATE TABLE IF NOT EXISTS auth (id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, digest TEXT)')
         c.execute('INSERT OR IGNORE INTO settings VALUES(1,0,?)',(json.dumps(SEED,ensure_ascii=False),))
         if not c.execute('SELECT 1 FROM auth').fetchone():
@@ -71,6 +73,8 @@ def validate(d):
 def publish(rev,d):
     validate(d)
     with connect() as c:
+        c.execute('BEGIN IMMEDIATE')
+        cod.protect_reserved(c,d)
         cur=c.execute('UPDATE settings SET revision=revision+1,data=? WHERE id=1 AND revision=?',(json.dumps(d,ensure_ascii=False,allow_nan=False),rev))
         if cur.rowcount!=1:return None
     return rev+1
@@ -108,12 +112,27 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/':return self.page()
         if p=='/admin':return self.page(True) if self.session() else self.send(200,LOGIN)
         if p=='/logo.svg':return self.send(200,(ROOT/'logo.svg').read_bytes(),'image/svg+xml')
+        if p=='/orders-v10.js':return self.send(200,(ROOT/'orders-v10.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/api/zones':
+            with connect() as c:return self.api(200,cod.zones(c))
+        if p=='/api/admin/zones':
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            with connect() as c:return self.api(200,cod.zones(c,False))
+        if p=='/api/admin/orders':
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            with connect() as c:return self.api(200,cod.list_orders(c))
         if p=='/api/catalog':return self.api(200,public_data(snapshot()[1]))
         if p=='/api/admin':return self.api(200,snapshot()[1]) if self.session() else self.api(401,{'error':'No autorizado'})
         self.send(404,'No encontrado','text/plain; charset=utf-8')
     def do_POST(self):
         p=urlsplit(self.path).path
         if not self.same_origin():return self.api(403,{'error':'Origen no autorizado'})
+        if p in ('/api/quote','/api/order'):
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                return self.api(200 if p=='/api/quote' else 201,cod.quote(connect,x) if p=='/api/quote' else cod.create(connect,x))
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/login':
             ip=self.client_address[0];now=time.time()
             with LOCK:
@@ -132,6 +151,15 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/logout':
             with LOCK:SESSIONS.pop(self.token(),None)
             return self.send(200,'OK','text/plain',(('Set-Cookie','controlia_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
+        if p in ('/api/admin/zones','/api/admin/order'):
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                if p=='/api/admin/zones':
+                    with connect() as c: zid=cod.save_zone(c,x)
+                    return self.api(200,{'id':zid})
+                return self.api(200,cod.change(connect,x))
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/publish':
             try:
                 x=json.loads(self.body());rev=x['revision'];d=x['data']
