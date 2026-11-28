@@ -32,7 +32,7 @@ DB=Path(os.environ.get('CONTROLIA_DB',ROOT/'data'/'controlia.sqlite3'))
 MAX=4_000_000
 DEPLOY=deployment.settings()
 PUBLIC={'nexora-cats-v3','nexora-brands-v3','nexora-products-v2','nexora-identity-v2','nexora-hero-v3','controlia-store-contact-v4','controlia-store-content-v7','controlia-store-cod-v8'}
-PRODUCT_FIELDS={'id','name','brand','cat','sub','price','sale','stock','active','image','art','desc','model','sku','voltage','warranty','hub','verified','datasheet','tech','protocols','platforms','variant_group','variant_title','variant_type','variant_options'}
+PRODUCT_FIELDS={'id','name','brand','cat','sub','price','sale','stock','active','image','art','desc','model','sku','voltage','warranty','hub','verified','datasheet','tech','protocols','platforms','variant_group','variant_title','variant_type','variant_options','audio_role','audio_mount','audio_power_type','audio_ohms','audio_rms','audio_tv','audio_channels','audio_sub_skus','audio_rear_skus'}
 SESSIONS={}; LIMITS=security.RateLimits(); LOCK=Lock()
 SMTP=recovery.settings()
 
@@ -115,6 +115,19 @@ def validate(d):
         if p.get('sale',0)>0 and p['sale']>=p['price']:raise ValueError('Oferta inválida.')
         image=p.get('image','')
         if not isinstance(image,str) or (image and not re.match(r'^https://',image,re.I) and not media.PATH.fullmatch(image) and not (len(image)<=160000 and re.fullmatch(r'data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}',image))):raise ValueError('Imagen inválida.')
+
+        audio_limits={'audio_role':40,'audio_mount':40,'audio_power_type':20,'audio_ohms':20,'audio_rms':20,'audio_tv':100,'audio_channels':30,'audio_sub_skus':500,'audio_rear_skus':500}
+        for key,limit in audio_limits.items():
+            if key in p and (not isinstance(p[key],str) or len(p[key])>limit):raise ValueError('Ficha de audio inválida.')
+        for key,allowed in {'audio_role':('','bar','sub','rear','speaker','amp','accessory'),'audio_mount':('','ceiling','inwall','wall','floor','outdoor'),'audio_power_type':('','active','passive')}.items():
+            if p.get(key,'') not in allowed:raise ValueError('Clasificación de audio inválida.')
+        for key in ('audio_ohms','audio_rms'):
+            v=p.get(key,'')
+            if v and (not re.fullmatch(r'[0-9]{1,5}(\.[0-9]{1,3})?',v) or float(v)<=0):raise ValueError('Valor eléctrico de audio inválido.')
+        if p.get('audio_channels') and not re.fullmatch(r'[0-9]{1,2}\.[0-9]{1,2}(\.[0-9]{1,2})?',p['audio_channels']):raise ValueError('Canales de audio inválidos.')
+        if any(v.strip().lower() not in ('earc','arc','optical') for v in p.get('audio_tv','').split(',') if v.strip()):raise ValueError('Conexión de audio inválida.')
+        for key in ('audio_sub_skus','audio_rear_skus'):
+            if any(len(v.strip())>80 or any(ord(ch)<32 for ch in v) for v in p.get(key,'').split(',') if v.strip()):raise ValueError('SKU de audio inválido.')
     variants.validate(d)
     cod=d['controlia-store-cod-v8']; identity=d['nexora-identity-v2']
     if type(cod.get('enabled')) is not bool or not all(isinstance(cod.get(k),str) and len(cod[k])<=500 for k in ('headline','sub','terms')):raise ValueError('Condiciones de entrega inválidas.')
