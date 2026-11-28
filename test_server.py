@@ -28,6 +28,22 @@ with tempfile.TemporaryDirectory() as td:
   assert req('/api/admin',auth=False)[0]==401
   assert req('/api/publish',{},auth=False)[0]==401
   print('PASS: anonymous admin API and write denied')
+  # Only fixed static files may be cached, and only with revalidation.
+  for asset in ('/logo-controlia-06.svg','/orders-v10.js','/variants-v32b.js'):
+   with urllib.request.urlopen(base+asset) as f:
+    etag=f.headers['ETag'];assert f.status==200 and etag and f.read()
+    assert f.headers['Cache-Control']=='private, no-cache'
+   for match in (etag,'W/'+etag):
+    try:urllib.request.urlopen(urllib.request.Request(base+asset,headers={'If-None-Match':match}))
+    except urllib.error.HTTPError as e:
+     assert e.code==304 and e.read()==b'' and e.headers['ETag']==etag
+    else:raise AssertionError('Expected unchanged asset to return 304')
+   with urllib.request.urlopen(urllib.request.Request(base+asset,headers={'If-None-Match':'"old"'})) as f:
+    assert f.status==200 and f.headers['ETag']==etag and f.read()
+  for path in ('/','/admin','/api/catalog'):
+   with urllib.request.urlopen(urllib.request.Request(base+path,headers={'If-None-Match':'*'})) as f:
+    assert f.status==200 and f.headers['Cache-Control']=='no-store' and f.headers.get('ETag') is None
+  print('PASS: static asset revalidation; dynamic pages and catalog remain no-store')
   assert req('/login',b'password=wrong')[0]==401
   assert req('/login',b'password=test-only-password-123%21',origin=False)[0]==403
   code,html=req('/login',b'password=test-only-password-123%21');assert code==200

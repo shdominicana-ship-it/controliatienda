@@ -149,14 +149,26 @@ def publish(rev,d):
 def js_json(obj):return json.dumps(obj,ensure_ascii=True,allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
 LOGIN='''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CONTROLIA · Administración</title><style>body{font:16px Arial;background:#101d32;color:white;display:grid;place-items:center;min-height:90vh}form{display:grid;gap:15px;width:min(340px,84vw);background:white;color:#101d32;padding:28px;border-radius:16px}input,button{font:inherit;padding:12px;border-radius:8px;border:1px solid #9ca3af}button{background:#155eea;color:white;border:0}a{color:#155eea}</style><form method="post" action="/login"><h1>CONTROLIA</h1><b>Administración privada</b><label>Contraseña</label><input name="password" type="password" required autocomplete="current-password" maxlength="512"><button>Iniciar sesión</button><a href="/">Volver a tienda</a><small>Entorno de prueba local.</small></form></html>'''
 class Handler(BaseHTTPRequestHandler):
-    def send(self,status,body,ctype='text/html; charset=utf-8',headers=()):
+    def send(self,status,body,ctype='text/html; charset=utf-8',headers=(),cache='no-store'):
         if isinstance(body,str):body=body.encode('utf-8')
-        self.send_response(status); self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('X-Robots-Tag','noindex, nofollow');self.send_header('Referrer-Policy','same-origin');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
+        self.send_response(status); self.send_header('Content-Type',ctype)
+        if status!=304:self.send_header('Content-Length',str(len(body)))
+        self.send_header('Cache-Control',cache);self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('X-Robots-Tag','noindex, nofollow');self.send_header('Referrer-Policy','same-origin');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
         self.send_header('Permissions-Policy','camera=(), microphone=(), geolocation=()')
         for k,v in headers:
             if k.lower()=='set-cookie' and DEPLOY['secure']:v+='; Secure'
             self.send_header(k,v)
         self.end_headers();self.wfile.write(body)
+    def static_asset(self,path,ctype):
+        # Only fixed, non-personal JS and logo paths call this helper.
+        # Revalidate every time: updated code is never held for a stale TTL.
+        raw=(ROOT/path).read_bytes()
+        etag='"'+hashlib.sha256(raw).hexdigest()+'"'
+        cache='private, no-cache'
+        candidates=[v.strip().removeprefix('W/') for v in self.headers.get('If-None-Match','').split(',')]
+        if etag in candidates or '*' in candidates:
+            return self.send(304,b'',ctype,(('ETag',etag),),cache=cache)
+        return self.send(200,raw,ctype,(('ETag',etag),),cache=cache)
     def api(self,status,obj):self.send(status,json.dumps(obj,ensure_ascii=False),'application/json; charset=utf-8')
     def token(self):
         try:c=SimpleCookie(self.headers.get('Cookie',''));return c['controlia_session'].value if 'controlia_session' in c else ''
@@ -233,26 +245,26 @@ class Handler(BaseHTTPRequestHandler):
         if media.PATH.fullmatch(p):
             with closing(connect()) as c:raw=media.get(c,p)
             return self.send(200,raw,'image/jpeg') if raw else self.send(404,'No encontrado','text/plain')
-        if p=='/logo-controlia-06.svg':return self.send(200,(ROOT/'logo-controlia-06.svg').read_bytes(),'image/svg+xml')
-        if p=='/logo.svg':return self.send(200,(ROOT/'logo.svg').read_bytes(),'image/svg+xml')
-        if p=='/orders-v10.js':return self.send(200,(ROOT/'orders-v10.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/accounts-v11.js':return self.send(200,(ROOT/'accounts-v11.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/promotions-v12.js':return self.send(200,(ROOT/'promotions-v12.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/reports-v13.js':return self.send(200,(ROOT/'reports-v13.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/advisor-v14.js':return self.send(200,(ROOT/'advisor-v14.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/documents-v29b.js':return self.send(200,(ROOT/'documents-v29b.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/marketing-v30.js':return self.send(200,(ROOT/'marketing-v30.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/logo-controlia-06.svg':return self.static_asset('logo-controlia-06.svg','image/svg+xml')
+        if p=='/logo.svg':return self.static_asset('logo.svg','image/svg+xml')
+        if p=='/orders-v10.js':return self.static_asset('orders-v10.js','application/javascript; charset=utf-8')
+        if p=='/accounts-v11.js':return self.static_asset('accounts-v11.js','application/javascript; charset=utf-8')
+        if p=='/promotions-v12.js':return self.static_asset('promotions-v12.js','application/javascript; charset=utf-8')
+        if p=='/reports-v13.js':return self.static_asset('reports-v13.js','application/javascript; charset=utf-8')
+        if p=='/advisor-v14.js':return self.static_asset('advisor-v14.js','application/javascript; charset=utf-8')
+        if p=='/documents-v29b.js':return self.static_asset('documents-v29b.js','application/javascript; charset=utf-8')
+        if p=='/marketing-v30.js':return self.static_asset('marketing-v30.js','application/javascript; charset=utf-8')
         if p=='/robots.txt':return self.send(200,'User-agent: *\nDisallow: /\n','text/plain; charset=utf-8')
-        if p=='/variants-v32b.js':return self.send(200,(ROOT/'variants-v32b.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/readiness-v32.js':return self.send(200,(ROOT/'readiness-v32.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/variants-v32b.js':return self.static_asset('variants-v32b.js','application/javascript; charset=utf-8')
+        if p=='/readiness-v32.js':return self.static_asset('readiness-v32.js','application/javascript; charset=utf-8')
         if p=='/api/admin/readiness':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with closing(connect()) as c:
                 c.execute('BEGIN')
                 return self.api(200,readiness.audit(c,DEPLOY['secure'],bool(SMTP)))
-        if p=='/recovery-v31b.js':return self.send(200,(ROOT/'recovery-v31b.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/featured-offers-v31a.js':return self.send(200,(ROOT/'featured-offers-v31a.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/reviews-v30b.js':return self.send(200,(ROOT/'reviews-v30b.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/recovery-v31b.js':return self.static_asset('recovery-v31b.js','application/javascript; charset=utf-8')
+        if p=='/featured-offers-v31a.js':return self.static_asset('featured-offers-v31a.js','application/javascript; charset=utf-8')
+        if p=='/reviews-v30b.js':return self.static_asset('reviews-v30b.js','application/javascript; charset=utf-8')
         if p=='/api/reviews':
             try:
                 pid=int(parse_qs(urlsplit(self.path).query).get('id',['0'])[0])
@@ -268,11 +280,11 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/api/admin/document-config':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with closing(connect()) as c:return self.api(200,documents.read(c))
-        if p=='/store-i18n-v29a.js':return self.send(200,(ROOT/'store-i18n-v29a.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/site-v15.js':return self.send(200,(ROOT/'site-v15.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/banners-v22.js':return self.send(200,(ROOT/'banners-v22.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/recommendations-v24.js':return self.send(200,(ROOT/'recommendations-v24.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/kits-v25.js':return self.send(200,(ROOT/'kits-v25.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/store-i18n-v29a.js':return self.static_asset('store-i18n-v29a.js','application/javascript; charset=utf-8')
+        if p=='/site-v15.js':return self.static_asset('site-v15.js','application/javascript; charset=utf-8')
+        if p=='/banners-v22.js':return self.static_asset('banners-v22.js','application/javascript; charset=utf-8')
+        if p=='/recommendations-v24.js':return self.static_asset('recommendations-v24.js','application/javascript; charset=utf-8')
+        if p=='/kits-v25.js':return self.static_asset('kits-v25.js','application/javascript; charset=utf-8')
         if p=='/api/admin/kits':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with closing(connect()) as c:return self.api(200,kits.read(c))
@@ -327,9 +339,9 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/api/admin/zones':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with connect() as c:return self.api(200,cod.zones(c,False))
-        if p=='/tracking-v26.js':return self.send(200,(ROOT/'tracking-v26.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/wholesale-v27.js':return self.send(200,(ROOT/'wholesale-v27.js').read_bytes(),'application/javascript; charset=utf-8')
-        if p=='/retention-v28.js':return self.send(200,(ROOT/'retention-v28.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/tracking-v26.js':return self.static_asset('tracking-v26.js','application/javascript; charset=utf-8')
+        if p=='/wholesale-v27.js':return self.static_asset('wholesale-v27.js','application/javascript; charset=utf-8')
+        if p=='/retention-v28.js':return self.static_asset('retention-v28.js','application/javascript; charset=utf-8')
         if p=='/api/admin/cart-reminders':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with closing(connect()) as c,c:return self.api(200,retention.reminders(c))
