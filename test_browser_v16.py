@@ -31,7 +31,8 @@ with tempfile.TemporaryDirectory() as td:
             assert not errors,errors
             guest=browser.new_context(viewport={"width":1440,"height":900})
             p=guest.new_page();errors=[];p.on("pageerror",lambda error:errors.append(str(error)))
-            p.goto(base+"/")
+            p.goto(base+"/",wait_until="domcontentloaded")
+            expect(p.locator(".hero-photo-default")).to_be_attached()
             expect(p.locator(".product-art .photo-pending").first).to_be_visible()
             assert p.locator(".product-art svg").count()==0, "No usar ilustraciones como fotografías"
             expect(p.locator("#codheadline")).to_contain_text("paga al recibir",ignore_case=True)
@@ -39,7 +40,7 @@ with tempfile.TemporaryDirectory() as td:
             p.locator('[data-add="1"]').first.click()
             p.locator("#cartbtn").click()
             p.get_by_role("button",name="Hacer pedido · Paga al recibir",exact=True).click()
-            dialog=p.get_by_role("dialog").filter(has=p.get_by_role("button",name="Calcular total"))
+            dialog=p.locator("dialog[open]").filter(has=p.get_by_role("heading",name="Compra ahora y paga al recibir"))
             expect(dialog.get_by_label("Zona de entrega o retiro")).to_have_value(re.compile(".+"))
             dialog.get_by_label("Nombre",exact=True).fill("Cliente de prueba")
             dialog.get_by_label("Teléfono",exact=True).fill("8090000000")
