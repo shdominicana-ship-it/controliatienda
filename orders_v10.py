@@ -2,12 +2,14 @@
 import json, secrets, re, time
 from decimal import Decimal, ROUND_HALF_UP
 from contextlib import closing
+import promotions_v12 as promo
 
 TRANSITIONS={"Solicitado":["Confirmado","Cancelado"],"Confirmado":["En preparación","Cancelado"],"En preparación":["Enviado","Listo para retiro","Cancelado"],"Enviado":["Entregado","Cancelado"],"Listo para retiro":["Entregado","Cancelado"],"Entregado":[],"Cancelado":[]}
 PRODUCTS="nexora-products-v2"
 COD="controlia-store-cod-v8"
 
 def init(c):
+    promo.init(c)
     c.execute("CREATE TABLE IF NOT EXISTS delivery_zones (id TEXT PRIMARY KEY, name TEXT NOT NULL, fee INTEGER NOT NULL, free_from INTEGER, enabled INTEGER NOT NULL, pickup INTEGER NOT NULL)")
     c.execute("CREATE TABLE IF NOT EXISTS cod_orders (ref TEXT PRIMARY KEY, request_id TEXT UNIQUE NOT NULL, request_json TEXT NOT NULL, data TEXT NOT NULL)")
 def cents(v):
@@ -56,7 +58,8 @@ def calculate(c,d,x,account_id=None):
         lines.append({"id":pid,"name":p["name"],"qty":qty,"unit":unit,"total":unit*qty})
     subtotal=sum(l["total"] for l in lines)
     shipping=0 if z["pickup"] or (z["free_from"] is not None and subtotal>=z["free_from"]) else z["fee"]
-    return {"lines":lines,"subtotal":subtotal,"shipping":shipping,"total":subtotal+shipping,"zone":z["name"],"pickup":bool(z["pickup"]),"professional":professional}
+    promotion,discount,shipping_discount=promo.choose(c,lines,subtotal,shipping,x.get("coupon",""))
+    return {"lines":lines,"subtotal":subtotal,"shipping":shipping,"discount":discount,"shipping_discount":shipping_discount,"promotion":promotion,"total":subtotal+shipping-discount-shipping_discount,"zone":z["name"],"pickup":bool(z["pickup"]),"professional":professional}
 def quote(connect,x,account_id=None):
     with closing(connect()) as c:
         c.execute("BEGIN");_,d=snapshot(c)
@@ -84,6 +87,7 @@ def create(connect,x,account_id=None):
             p["stock"]-=quantities.get(p["id"],0)
         update_stock(c,d)
         c.execute("INSERT INTO cod_orders VALUES(?,?,?,?)",(ref,request_id,fingerprint,json.dumps(o,ensure_ascii=False)))
+        promo.redeem(c,ref,q["promotion"])
         return {"ref":ref,"total":q["total"],"status":"Solicitado"}
 def list_orders(c):
     return [json.loads(r[0]) for r in c.execute("SELECT data FROM cod_orders ORDER BY rowid DESC LIMIT 500")]
@@ -105,7 +109,7 @@ def change(connect,x,actor=None):
             for l in o["lines"]:
                 if l["id"] not in byid:raise ValueError("Restauración de inventario requiere recuperar el producto.")
                 byid[l["id"]]["stock"]+=l["qty"]
-            update_stock(c,d);o["payment"]="Cancelado"
+            update_stock(c,d);promo.release(c,ref);o["payment"]="Cancelado"
         o["status"]=status;o["history"].append({"status":status,"at":int(time.time()),"actor":actor or "owner"})
         c.execute("UPDATE cod_orders SET data=? WHERE ref=?",(json.dumps(o,ensure_ascii=False),ref))
         return o
