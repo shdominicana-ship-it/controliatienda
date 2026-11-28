@@ -33,8 +33,7 @@ def read(c):
     rev,raw=c.execute("SELECT revision,data FROM site_config WHERE id=1").fetchone()
     return {"revision":rev,"data":normalize(json.loads(raw))}
 def validate(c,x):
-    if not isinstance(x,dict) or set(x)-set(DEFAULT):raise ValueError("Configuración inválida.")
-    x=normalize(x)
+    if not isinstance(x,dict) or set(x)!=set(DEFAULT):raise ValueError("Configuración inválida.")
     support=text(x["support_whatsapp"],20)
     if support and not re.fullmatch(r"[1-9]\d{7,14}",support):raise ValueError("WhatsApp de soporte inválido.")
     for k,keys in (("flags",FLAGS),("socials",SOCIALS),("policies",POLICIES),("policies_en",POLICIES)):
