@@ -2,6 +2,7 @@ import copy, json, tempfile, unittest, sqlite3
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import orders_v10 as cod
+import documents_v29b as docs
 import retention_v28 as retention
 import time
 
@@ -115,5 +116,39 @@ class OrdersTest(unittest.TestCase):
             self.assertIsNone(retention.view(c,saved))
             retention.purge(c)
             self.assertEqual(c.execute("SELECT COUNT(*) FROM saved_carts").fetchone()[0],0)
+
+    def test_commercial_document_and_issuer_snapshot(self):
+        with self.connect() as c:
+            old=docs.read(c)
+            config={**old["data"],"legal_name":"Empresa de prueba","tax_id":"123456789"}
+            docs.save(c,{"revision":old["revision"],"data":config})
+        o=cod.create(self.connect,self.req)
+        with self.connect() as c:
+            p=docs.order(c,o["ref"])
+            self.assertTrue(p.startswith(b"%PDF-1.4"))
+            self.assertIn(b"NO ES COMPROBANTE FISCAL",p)
+            self.assertIn(b"Resumen comercial del pedido",p)
+            self.assertNotIn(b"Recibo comercial de pago",p)
+            self.assertIn(b"Empresa de prueba",p)
+            self.assertIn(b"RD$ 1,700.00",p)
+            self.assertNotIn(o["tracking_code"].encode(),p)
+            self.assertNotIn(b"8090000000",p)
+            self.assertIsNone(docs.order(c,"missing"))
+            x=docs.read(c)
+            docs.save(c,{"revision":x["revision"],"data":{**x["data"],"legal_name":"Nuevo emisor"}})
+            self.assertIn(b"Empresa de prueba",docs.order(c,o["ref"]))
+            self.assertNotIn(b"Nuevo emisor",docs.order(c,o["ref"]))
+        for status in ["Confirmado","En preparación","Enviado"]:
+            cod.change(self.connect,{"ref":o["ref"],"status":status})
+        cod.change(self.connect,{"ref":o["ref"],"status":"Entregado","received":170000})
+        with self.connect() as c:
+            p=docs.order(c,o["ref"])
+            self.assertIn(b"Recibo comercial de pago",p)
+            self.assertIn(b"Importe recibido: RD$ 1,700.00",p)
+        many=[{"name":"Concepto (especial) "+str(i),"qty":1,"unit":100,"total":100} for i in range(100)]
+        p=docs.pdf("Prueba","TEST",[],many,[("Total",10000)],["Texto largo "*200],docs.DEFAULT)
+        self.assertGreater(p.count(b"/Type /Page "),1)
+        offset=int(p.split(b"startxref\n")[-1].splitlines()[0])
+        self.assertEqual(p[offset:offset+4],b"xref")
 
 if __name__=='__main__':unittest.main()
