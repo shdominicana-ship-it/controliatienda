@@ -39,6 +39,8 @@ with tempfile.TemporaryDirectory() as td:
             expect(p.locator(".product-art .photo-pending").first).to_be_visible()
             assert p.locator(".product-art svg").count()==0, "No usar ilustraciones como fotografías"
             expect(p.locator("#codheadline")).to_contain_text("paga al recibir",ignore_case=True)
+            expect(p.locator("#codHeaderBadge")).to_be_visible()
+            expect(p.locator("#codHeaderBadge")).to_contain_text("PAGA AL RECIBIR")
             p.get_by_role("button",name="Contacto",exact=True).click()
             expect(p.get_by_role("heading",name="Compras al por mayor y profesionales")).to_be_visible()
             p.get_by_role("button",name="Solicitar cuenta profesional",exact=True).click()
@@ -105,6 +107,7 @@ with tempfile.TemporaryDirectory() as td:
             expect(m.locator("#codheadline")).to_be_visible()
             expect(m.locator("#cartbtn")).to_be_visible()
             expect(m.locator(".wa-float")).to_be_visible()
+            expect(m.locator("#codHeaderBadge")).to_be_visible()
             assert m.locator(".wa-float").evaluate("(e)=>getComputedStyle(e).position")== "fixed"
             assert not errors,errors
             browser.close()
