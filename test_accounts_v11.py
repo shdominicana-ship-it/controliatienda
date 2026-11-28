@@ -40,6 +40,22 @@ class AccountTests(unittest.TestCase):
         a.change(self.connect,{'id':me['id'],'action':'disable'})
         self.assertIsNone(a.session(self.connect,token))
         with self.assertRaises(ValueError):o.quote(self.connect,req,me['id'])
+    def test_professional_application(self):
+        profile=dict(type="Integrador",phone="8295550101",email="example@example.com",company="Empresa de prueba",city="Santo Domingo",specialty="Domótica",rnc="",notes="",consent=True)
+        with self.assertRaises(ValueError):a.create(self.connect,self.x,require_profile=True)
+        with self.assertRaises(ValueError):a.create(self.connect,{**self.x,"profile":{**profile,"consent":False}},require_profile=True)
+        a.create(self.connect,{**self.x,"profile":profile},require_profile=True)
+        token=a.login(self.connect,self.x)
+        me=a.session(self.connect,token)
+        self.assertEqual(me["approval"],"pending")
+        self.assertNotIn("profile",me)
+        with self.connect() as c:
+            row=a.list_accounts(c)[0]
+            self.assertEqual(row["profile"],profile)
+        a.change(self.connect,{"id":me["id"],"action":"approved"})
+        self.assertEqual(a.session(self.connect,token)["approval"],"approved")
+        a.change(self.connect,{"id":me["id"],"action":"rejected"})
+        self.assertEqual(a.session(self.connect,token)["approval"],"rejected")
     def test_roles(self):
         with self.assertRaises(ValueError):a.create(self.connect,{**self.x,'kind':'orders'})
         a.create(self.connect,self.x,staff=True)

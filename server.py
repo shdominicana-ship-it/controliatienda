@@ -53,10 +53,20 @@ def check_password(p):
 def snapshot():
     with connect() as c: r,d=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
     return r,json.loads(d)
-def public_data(d):
+def public_data(d,professional=False):
     result={k:d[k] for k in PUBLIC if k in d}
     result['nexora-products-v2']=[{k:v for k,v in p.items() if k in PRODUCT_FIELDS} for p in d['nexora-products-v2'] if p.get('active',True)]
+    if professional:
+        by_id={p['id']:p for p in d['nexora-products-v2']}
+        for p in result['nexora-products-v2']:
+            src=by_id[p['id']];pro=src.get('proPrice')
+            if type(pro) in (int,float) and 0<pro<=src['price']:
+                retail=src['sale'] if 0<src.get('sale',0)<src['price'] else src['price']
+                p['professionalPrice']=min(retail,pro)
     return result
+
+def approved_professional(a):
+    return bool(a and a['role']=='professional' and a['approval']=='approved' and a['enabled'])
 
 def validate(d):
     if not isinstance(d,dict) or set(d)!=set(SEED): raise ValueError('Campos de configuración inválidos.')
@@ -133,7 +143,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(n)
     def page(self,admin=False):
         rev,d=snapshot();sess=self.session() if admin else None
-        payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d),'csrf':sess['csrf'] if sess else ''}
+        professional=approved_professional(self.account()) if not admin else False
+        payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d,professional),'csrf':sess['csrf'] if sess else '','professional':professional}
         with closing(connect()) as c:cfg=site.read(c)
         payload['site']=cfg
         html=(ROOT/'index.html').read_text(encoding='utf-8')
@@ -209,7 +220,7 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/api/admin/orders':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with connect() as c:return self.api(200,cod.list_orders(c))
-        if p=='/api/catalog':return self.api(200,public_data(snapshot()[1]))
+        if p=='/api/catalog':return self.api(200,public_data(snapshot()[1],approved_professional(self.account())))
         if p=='/api/admin':return self.api(200,snapshot()[1]) if self.session() else self.api(401,{'error':'No autorizado'})
         self.send(404,'No encontrado','text/plain; charset=utf-8')
     def do_POST(self):
@@ -223,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
                 if p.endswith('register'):
                     with closing(connect()) as c:
                         if not site.read(c)['data']['flags']['registration']:return self.api(403,{'error':'Registro temporalmente deshabilitado.'})
-                    return self.api(201,accounts.create(connect,x))
+                    return self.api(201,accounts.create(connect,x,require_profile=True))
                 if p.endswith('recover'):return self.api(200,accounts.recover(connect,x))
                 token=accounts.login(connect,x)
                 if self.account_token():accounts.logout(connect,self.account_token())
