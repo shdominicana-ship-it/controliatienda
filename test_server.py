@@ -49,4 +49,26 @@ with tempfile.TemporaryDirectory() as td:
   print('PASS: logout invalidates session')
   proc.terminate();proc.wait();proc=start();assert json.loads(req('/api/catalog',auth=False)[1])['nexora-products-v2'][0]['price']==2000
   print('PASS: SQLite persists after restart')
+  account={'login':'test-retail','name':'Prueba','password':'test-account-password','kind':'retail'}
+  assert req('/api/account/register',{**account,'kind':'orders'})[0]==400
+  assert req('/api/account/register',account)[0]==201
+  assert req('/api/account/login',account)[0]==200
+  me=json.loads(req('/api/account')[1]);assert me['role']=='retail'
+  assert req('/api/admin')[0]==401 and req('/api/admin/accounts')[0]==401
+  assert req('/api/staff/orders')[0]==403
+  assert req('/api/staff/order',{},me['csrf'])[0]==403
+  assert req('/api/account/history')[0]==200
+  assert req('/api/account/logout',{},me['csrf'])[0]==200
+  assert req('/api/account')[0]==401
+  code,html=req('/login',b'password=test-only-password-123%21');assert code==200
+  csrf=json.loads(re.search(r'window.CONTROLIA_SERVER=(.*?);</script>',html).group(1))['csrf']
+  staff={'login':'test-operator','name':'Operador prueba','password':'test-account-password'}
+  assert req('/api/admin/staff',staff,csrf)[0]==200
+  assert req('/logout',b'',csrf)[0]==200
+  assert req('/api/account/login',staff)[0]==200
+  assert req('/api/staff/orders')[0]==200
+  assert req('/api/admin')[0]==401 and req('/api/admin/accounts')[0]==401
+  assert req('/api/account/history')[0]==403
+  assert req('/api/staff/order',{})[0]==403
+  print('PASS: customer and staff HTTP permissions, CSRF and logout')
  finally:proc.terminate();proc.wait()
