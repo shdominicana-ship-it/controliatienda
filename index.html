@@ -769,6 +769,11 @@ if(serverMode?.admin){
 #planner35 .p35bom th,#planner35 .p35bom td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 #planner35 .p35bom td small{display:block;color:var(--muted);margin-top:3px}
 #planner35 .p35bom .p35bomwarn{color:#9a5911}
+#planner35 .p35steps{font-weight:600;font-size:13px;color:#0755a6;margin:0}
+#planner35 .p35advanced{padding:7px;border:1px solid var(--line);border-radius:6px;font-size:12px}
+#planner35 .p35advanced summary{cursor:pointer;font-weight:600}
+#planner35 .p35devicepanel .p35advanced{width:100%}
+#planner35 .p35bomcontent button{padding:7px 10px;border-radius:6px}
 #planner35 .p35stage{position:relative;flex:none;line-height:0;max-width:none}
 #planner35 .p35stage svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}
 #planner35 .p35editor{border:1px solid var(--line);border-radius:10px;padding:10px}
@@ -808,7 +813,7 @@ const button=(t,fn,cls)=>{const n=make('button',t,cls);n.type='button';n.addEven
 const en=()=>document.documentElement.lang==='en',L=(es,eng)=>en()?eng:es;
 const d=make('dialog');d.id='planner35';d.dataset.noTranslate='1';d.setAttribute('aria-labelledby','p35-title');
 const head=make('div',undefined,'p35head'),title=make('h2','CONTROLIA Smart Planner');title.id='p35-title';
-const close=button('×',()=>d.close(),'close');close.setAttribute('aria-label','Cerrar / Close');head.append(title,close);
+const close=button('×',()=>{if((devices.length||accessories.length||geometry.objects.length)&&!confirm(L('¿Cerrar y perder el diseño temporal?','Close and lose the temporary design?')))return;d.close()},'close');close.setAttribute('aria-label','Cerrar / Close');head.append(title,close);
 const body=make('div',undefined,'p35body'),intro=make('p'),privacy=make('p',undefined,'p35privacy');
 const drop=make('div',undefined,'p35drop'),dropTitle=make('h3'),dropText=make('p');
 const input=make('input');input.type='file';input.accept='.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';input.hidden=true;
@@ -927,7 +932,7 @@ function deviceLabels(){
 function renderDevices(){
  if(!overlay||!image)return;
  devicePanel.hidden=false;renderQuickSymbols();
- devicePicker.hidden=mode!=='device';productSearch.hidden=mode!=='device';productPicker.hidden=mode!=='device';
+ devicePicker.hidden=false;selectDetails.hidden=mode!=='device';deviceDetails.hidden=!devices.length;deviceDetailsTitle.textContent=L('Editar dispositivos colocados','Edit placed devices')+' ('+devices.length+')';
  deviceLegend.replaceChildren();deviceList.replaceChildren();
  const counts=deviceCounts(devices);
  for(const [k,count] of counts){const v=kindInfo(k);const chip=make('span',v[1]+' · '+deviceLabel(k)+' × '+count);chip.style.borderLeft='4px solid '+v[4];deviceLegend.append(chip)}
@@ -950,7 +955,7 @@ function renderDevices(){
  }
 }
 productSearch.addEventListener('input',()=>refreshProductPicker());
-devicePicker.addEventListener('change',()=>{productPicker.value='';renderQuickSymbols()});
+devicePicker.addEventListener('change',()=>chooseSymbol(devicePicker.value));
 devicePanel.append(quickSymbols,devicePicker,productSearch,productPicker,deviceLegend,deviceList);
 
 
@@ -1023,7 +1028,7 @@ function renderBOM(){
  if(!image)return;
  const rows=currentBOM(),units=devices.length,manual=accessories.reduce((n,a)=>n+a.qty,0);
  const pending=rows.filter(r=>r.unit===null).reduce((n,r)=>n+r.qty,0),total=rows.reduce((n,r)=>n+(r.subtotal??0),0);
- bomTitle.textContent=L('Volumetría y materiales','Bill of materials')+' · '+units+' '+L('dispositivos','devices')+(manual?' + '+manual+' '+L('accesorios','accessories'):'');
+ bomTitle.textContent=L('Presupuesto y materiales','Estimate and materials')+' · '+units+' '+L('dispositivos','devices')+(manual?' + '+manual+' '+L('accesorios','accessories'):'');
  bomContent.replaceChildren();
  bomContent.append(make('p',L('Cada símbolo equivale a un dispositivo físico. Revisa unidades de venta, kits y pares antes de cotizar.','Each marker represents one physical device. Verify sales units, kits and pairs before quoting.')));
  const table=make('table'),head=make('thead'),tr=make('tr');
@@ -1031,7 +1036,7 @@ function renderBOM(){
  head.append(tr);table.append(head);const tb=make('tbody');
  for(const r of rows){
   const row=make('tr'),label=r.productId?(r.product?productLabel(r.product):L('Referencia no disponible #','Unavailable reference #')+r.productId):deviceLabel(r.kind)+' · '+L('Sin asignar','Unassigned');
-  const a=make('td',(kindInfo(r.kind)?.[1]||r.kind)+' — '+label),detail=make('small',r.areas.map(([k,q])=>areaName(k)+': '+q).join(' · '));a.append(detail);
+  const a=make('td',(kindInfo(r.kind)?.[1]||r.kind)+' — '+label),detail=make('small',r.areas.map(([k,q])=>areaName(k)+': '+q).join(' · '));a.append(detail);if(!r.productId){const assign=button(L('Elegir producto','Choose product'),()=>{assign.remove();groupPicker(r.kind,a)});a.append(assign)}
   if(r.productId&&(!r.active||rows.filter(x=>x.productId===r.productId).reduce((n,x)=>n+x.qty,0)>r.stock))a.append(make('small',L('Disponibilidad insuficiente o referencia oculta.','Insufficient stock or hidden reference.'),'p35bomwarn'));
   if(r.productId&&rows.some(x=>x.productId===r.productId&&x.kind!==r.kind))a.append(make('small',L('Misma referencia asignada a tipos diferentes: revisar.','Same reference assigned to different device types: review.'),'p35bomwarn'));
   row.append(a,make('td',String(r.qty)),make('td',r.unit===null?'—':money(r.unit)),make('td',r.subtotal===null?'—':money(r.subtotal)));tb.append(row);
@@ -1040,22 +1045,79 @@ function renderBOM(){
  table.append(tb);const wrap=make('div',undefined,'p35bomscroll');wrap.append(table);bomContent.append(wrap,make('strong',L('Subtotal estimado de referencias con precio: ','Estimated subtotal of priced references: ')+money(total)));
  if(pending)bomContent.append(make('p',pending+' '+L('unidades sin precio o modelo disponible; no incluidas en el subtotal.','units without a price or available model; excluded from subtotal.'),'p35bomwarn'));
  bomContent.append(make('p',L('No incluye instalación, envío ni accesorios por definir. Inventario no reservado.','Excludes installation, shipping and undefined accessories. Stock is not reserved.')));
- const notes=accessoryNeeds(devices);
- if(notes.length){bomContent.append(make('h3',L('Accesorios a verificar','Accessories to verify')));for(const k of notes)bomContent.append(make('p',needText[k][en()?1:0]))}
- bomContent.append(make('h3',L('Agregar accesorios manualmente','Add accessories manually')));
+ const transfer=button(L('Agregar presupuesto al carrito','Add estimate to cart'),transferPlanner,'primary');transfer.disabled=!plannerTransfer(rows,cart).ok;bomContent.append(transfer);
+ const optional=make('details',undefined,'p35advanced');optional.append(make('summary',L('Accesorios y recomendaciones (opcional)','Accessories and recommendations (optional)')));bomContent.append(optional);
+ const notes=accessoryNeeds(devices);if(notes.length){for(const k of notes)optional.append(make('p',needText[k][en()?1:0]))}
+ optional.append(make('h3',L('Agregar accesorios manualmente','Add accessories manually')));
  accessorySearch.placeholder=L('Buscar referencia','Search reference');accessorySearch.setAttribute('aria-label',accessorySearch.placeholder);
  accessoryProduct.setAttribute('aria-label',L('Producto accesorio','Accessory product'));accessoryQty.setAttribute('aria-label',L('Cantidad del accesorio','Accessory quantity'));addAccessory.textContent=L('Agregar','Add');
- refreshAccessoryPicker();bomContent.append(accessoryForm);
- for(const a of accessories){const row=make('div',undefined,'p35object');row.append(make('span',a.qty+' × '+(deviceProduct(a.productId)?.name||'#'+a.productId)),button(L('Quitar','Remove'),()=>{accessories=accessories.filter(v=>v.id!==a.id);renderBOM()}));bomContent.append(row)}
+ refreshAccessoryPicker();optional.append(accessoryForm);
+ for(const a of accessories){const row=make('div',undefined,'p35object');row.append(make('span',a.qty+' × '+(deviceProduct(a.productId)?.name||'#'+a.productId)),button(L('Quitar','Remove'),()=>{accessories=accessories.filter(v=>v.id!==a.id);renderBOM()}));optional.append(row)}
 }
 
 
+
+/* V35F sales-focused layout: simple placement, group assignment, reviewed cart transfer. */
+function plannerTransfer(rows,current){
+ const totals=new Map(),pending=rows.filter(r=>!r.productId||r.unit===null);
+ for(const r of rows){
+  if(!r.productId||r.unit===null)continue;
+  const prev=totals.get(r.productId)||{qty:0,stock:Math.min(1000,r.stock),active:r.active};
+  prev.qty+=r.qty;prev.stock=Math.min(prev.stock,r.stock,1000);prev.active=prev.active&&r.active;totals.set(r.productId,prev);
+ }
+ const issues=[],next={...current};
+ for(const [id,v] of totals){const existing=Number(current[id]||0);
+  if(!v.active||!Number.isSafeInteger(v.qty)||v.qty<1||!Number.isSafeInteger(existing)||existing<0||existing+v.qty>v.stock)issues.push(id);
+  else next[id]=existing+v.qty;
+ }
+ return {ok:totals.size>0&&!issues.length&&!pending.length,issues,pending:pending.reduce((n,r)=>n+r.qty,0),next,qty:[...totals.values()].reduce((n,r)=>n+r.qty,0)};
+}
+function assignKind(rows,kind,productId){let count=0;for(const d of rows)if(d.kind===kind&&!d.productId){d.productId=productId;count++}return count}
+const stepLine=make('p',undefined,'p35steps'),simpleBar=make('div',undefined,'p35tools'),advanced=make('details',undefined,'p35advanced'),advancedTitle=make('summary');
+const deviceDetails=make('details',undefined,'p35advanced'),deviceDetailsTitle=make('summary');
+const selectDetails=make('details',undefined,'p35advanced'),selectDetailsTitle=make('summary');
+const budgetBtn=button('',()=>{bom.open=true;bom.scrollIntoView({block:'nearest',behavior:'smooth'})},'primary');
+const panBtn=button('',()=>{mode='pan';modeSelect.value=mode;draft=[];selectedDevice=null;drawGeometry()});
+const moveBtn=button('',()=>{mode='moveDevice';modeSelect.value=mode;draft=[];selectedDevice=null;drawGeometry()});
+const extraLabel=make('span');
+simpleBar.append(panBtn,moveBtn,budgetBtn);
+advanced.append(advancedTitle,editorBar,editorList);
+deviceDetails.append(deviceDetailsTitle,deviceList);
+selectDetails.append(selectDetailsTitle,productSearch,productPicker);
+function simpleLabels(){
+ stepLine.textContent=L('1. Cargar plano   →   2. Marcar dispositivos   →   3. Elegir productos   →   4. Presupuesto','1. Upload plan   →   2. Place devices   →   3. Choose products   →   4. Estimate');
+ advancedTitle.textContent=L('Herramientas opcionales de medición','Optional measuring tools');
+ deviceDetailsTitle.textContent=L('Editar dispositivos colocados','Edit placed devices');
+ selectDetailsTitle.textContent=L('Asignar producto al colocar (opcional)','Assign product while placing (optional)');
+ extraLabel.textContent=L('Otros símbolos:','Other symbols:');
+ panBtn.textContent=L('Desplazar plano','Pan plan');moveBtn.textContent=L('Mover símbolos','Move symbols');budgetBtn.textContent=L('Ver presupuesto','View estimate');
+}
+function groupPicker(kind,row){
+ const search=make('input'),sel=make('select'),actions=make('div',undefined,'p35tools');
+ search.placeholder=L('Buscar nombre, marca o SKU','Search name, brand or SKU');search.setAttribute('aria-label',search.placeholder);sel.setAttribute('aria-label',L('Seleccionar referencia','Select reference'));
+ function refresh(){
+  const q=search.value.trim().toLowerCase();sel.replaceChildren();const first=make('option',L('Elegir producto','Choose product'));first.value='';sel.append(first);
+  for(const p of products.filter(p=>p.active!==false&&(!q||productLabel(p).toLowerCase().includes(q))).slice(0,100)){const o=make('option',productLabel(p));o.value=String(p.id);sel.append(o)}
+ }
+ search.addEventListener('input',refresh);refresh();
+ actions.append(search,sel,button(L('Asignar a todos','Assign to all'),()=>{
+  const id=Number(sel.value);if(!deviceProduct(id)){inform(L('Selecciona un producto.','Choose a product.'),true);return}
+  assignKind(devices,kind,id);drawGeometry();bom.open=true;
+ }),button(L('Cancelar','Cancel'),renderBOM));row.append(actions);
+}
+function transferPlanner(){
+ const plan=plannerTransfer(currentBOM(),cart);
+ if(!plan.ok){inform(plan.pending?L('Asigna un producto disponible a cada símbolo antes de enviar al carrito.','Assign an available product to each symbol before adding to cart.'):L('Revisa las existencias y las cantidades que ya están en el carrito.','Review stock and quantities already in the cart.'),true);return}
+ if(!confirm(L('¿Agregar '+plan.qty+' unidades al carrito? Confirma que las referencias, kits o pares y cantidades de venta son correctos. Se cerrará el plano y se perderán sus marcas temporales.','Add '+plan.qty+' units to cart? Confirm references, kits or pairs and sales quantities. The plan will close and its temporary marks will be lost.')))return;
+ cart=plan.next;updateCart();d.close();openCart();
+}
+
 const finish=button('',()=>completeRoom()),cancelDraft=button('',()=>{draft=[];drawGeometry()}),clear=button('',()=>{if(!confirm(L('¿Eliminar todas las marcas y la escala?','Remove all marks and scale?')))return;resetGeometry();resetDevices();drawGeometry()});
-editorBar.append(modeSelect,metersInput,roomInput,materialSelect,finish,cancelDraft,clear);editor.append(editorBar,editorHint,editorList,devicePanel,bom);
+editorBar.append(modeSelect,metersInput,roomInput,materialSelect,finish,cancelDraft,clear);editor.append(stepLine,devicePanel,simpleBar,editorHint,advanced);devicePanel.replaceChildren(quickSymbols,extraLabel,devicePicker,selectDetails,deviceLegend,deviceDetails);
 function resetGeometry(){geometry={scale:null,reference:null,objects:[]};draft=[];mode='pan';modeSelect.value='pan';dragPan=null}
-function resetEditor(){resetGeometry();resetDevices();stage=null;overlay=null;editor.hidden=true;editorList.replaceChildren();editorHint.textContent=''}
+function resetEditor(){advanced.open=false;deviceDetails.open=false;selectDetails.open=false;bom.hidden=true;drop.hidden=false;resetGeometry();resetDevices();stage=null;overlay=null;editor.hidden=true;editorList.replaceChildren();editorHint.textContent=''}
 function editorLabels(){
- optionFill(modeSelect,modes);optionFill(materialSelect,materials);deviceLabels();modeSelect.setAttribute('aria-label',L('Herramienta de dibujo','Drawing tool'));
+ optionFill(modeSelect,modes);optionFill(materialSelect,materials);deviceLabels();simpleLabels();modeSelect.setAttribute('aria-label',L('Herramienta de dibujo','Drawing tool'));
  metersInput.setAttribute('aria-label',L('Distancia de referencia en metros','Reference distance in meters'));metersInput.title=L('Distancia real en metros','Real distance in meters');
  roomInput.placeholder=L('Nombre habitación','Room name');roomInput.setAttribute('aria-label',L('Nombre de habitación','Room name'));materialSelect.setAttribute('aria-label',L('Material de pared','Wall material'));
  finish.textContent=L('Cerrar habitación','Finish room');cancelDraft.textContent=L('Cancelar trazado','Cancel drawing');clear.textContent=L('Borrar marcas','Clear marks');
@@ -1064,7 +1126,7 @@ modeSelect.onchange=()=>{mode=modeSelect.value;draft=[];selectedDevice=null;movi
 function pointAt(clientX,clientY,rect,w,h){return {x:Math.max(0,Math.min(w,(clientX-rect.left)*w/rect.width)),y:Math.max(0,Math.min(h,(clientY-rect.top)*h/rect.height))}}
 function attachEditor(img){
  stage=make('div',undefined,'p35stage');overlay=svgNode('svg',{viewBox:'0 0 '+img.naturalWidth+' '+img.naturalHeight,preserveAspectRatio:'none','aria-label':L('Superficie de dibujo del plano','Floor plan drawing surface')});
- img.draggable=false;stage.append(img,overlay);preview.append(stage);editor.hidden=false;editorLabels();resetGeometry();drawGeometry();
+ img.draggable=false;stage.append(img,overlay);preview.append(stage);editor.hidden=false;bom.hidden=false;drop.hidden=true;editorLabels();resetGeometry();drawGeometry();
  overlay.addEventListener('pointerdown',e=>{
   if(e.button!==0&&e.pointerType==='mouse')return;
   if(mode==='pan'){dragPan={x:e.clientX,y:e.clientY,left:preview.scrollLeft,top:preview.scrollTop};overlay.setPointerCapture(e.pointerId);return}
@@ -1107,7 +1169,7 @@ function completeRoom(){
 function drawGeometry(){
  if(!overlay)return;
  metersInput.hidden=mode!=='scale';roomInput.hidden=mode!=='room';materialSelect.hidden=mode!=='wall';finish.hidden=mode!=='room';cancelDraft.hidden=mode==='pan';overlay.style.cursor=mode==='pan'?'grab':'crosshair';
- editorHint.textContent=(geometry.scale?L('Escala: ','Scale: ')+(1/geometry.scale).toFixed(2)+' px/m. ':L('Sin escala. ','Not calibrated. '))+
+ editorHint.textContent=(advanced.open?(geometry.scale?L('Escala: ','Scale: ')+(1/geometry.scale).toFixed(2)+' px/m. ':L('Sin escala. ','Not calibrated. ')):'')+
  ({pan:L('Arrastra para desplazarte.','Drag to pan.'),scale:L('Introduce metros reales y pulsa dos puntos conocidos.','Enter real meters and click two known points.'),measure:L('Pulsa inicio y fin.','Click start and end.'),room:L('Pulsa los vértices y cierra la habitación.','Click vertices then finish the room.'),wall:L('Elige material y marca los extremos de la pared.','Choose material and mark wall endpoints.'),device:L('Elige un tipo y opcionalmente un producto; pulsa el plano para colocar una unidad.','Choose a type and optional product; click the plan to place one unit.'),moveDevice:L('Arrastra un símbolo o selecciona Mover y pulsa su nueva posición.','Drag a marker or select Move and click its new position.')}[mode]);
  overlay.replaceChildren();editorList.replaceChildren();
  const draw=(points,color,closed=false,dashed=false)=>{
@@ -1139,7 +1201,7 @@ const minus=button('−',()=>{zoom=Math.max(.25,zoom/1.25);applyZoom()});
 const plus=button('+',()=>{zoom=Math.min(4,zoom*1.25);applyZoom()});
 const zoomText=make('span');
 const openLink=make('a');openLink.target='_blank';openLink.rel='noopener noreferrer';
-const remove=button('',()=>{revision++;revoke();inform(L('Plano retirado de la sesión.','Plan removed from this session.'))});
+const remove=button('',()=>{if((devices.length||accessories.length||geometry.objects.length)&&!confirm(L('¿Retirar el plano y perder sus marcas?','Remove the plan and lose its marks?')))return;revision++;revoke();inform(L('Plano retirado de la sesión.','Plan removed from this session.'))});
 tools.append(minus,fit,plus,zoomText,openLink,remove);
 function applyZoom(){
  if(!image)return;
@@ -1179,7 +1241,7 @@ async function load(file){
   for(const control of [minus,fit,plus,zoomText])control.hidden=!img;
   if(img){
    image=img;baseWidth=img.naturalWidth;attachEditor(img);applyZoom();
-   inform(L('Imagen lista. Calibra la escala para medir y dibujar.','Image ready. Calibrate scale to measure and draw.'));
+   inform(L('Plano listo. Selecciona un símbolo y marca su ubicación; no necesitas calibrar la escala para contar dispositivos.','Plan ready. Choose a symbol and mark its location; calibration is not required to count devices.'));
   }else{
    const frame=make('iframe');frame.title=L('Visor PDF local','Local PDF viewer');frame.referrerPolicy='no-referrer';frame.src=url;preview.append(frame);
    inform(L('PDF cargado. Usa el visor para cambiar de página. Para dibujar, convierte la página deseada en JPG o PNG y cárgala. Si no aparece, abre el archivo local.','PDF loaded. Use the viewer to change pages. To draw, convert the desired page to JPG or PNG and load it. If not displayed, open the local file.'));
@@ -1194,11 +1256,12 @@ input.addEventListener('change',()=>load(input.files?.[0]));
 for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add('drag')});
 drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
 drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag');const files=e.dataTransfer?.files;if(files?.length!==1){inform(L('Selecciona un solo archivo.','Select one file.'),true);return}load(files[0])});
-body.append(intro,drop,meta,status,tools,editor,preview,privacy);d.append(head,body);document.body.append(d);
+bom.hidden=true;body.append(intro,drop,meta,status,tools,editor,preview,bom,privacy);d.append(head,body);document.body.append(d);
+d.addEventListener('cancel',e=>{if((devices.length||accessories.length||geometry.objects.length)&&!confirm(L('¿Cerrar y perder el diseño temporal?','Close and lose the temporary design?')))e.preventDefault()});
 d.addEventListener('close',()=>{revision++;revoke();inform('');if(priorFocus?.isConnected)priorFocus.focus()});
 function open(){if(d.open)return;priorFocus=document.activeElement;labels();d.showModal();choose.focus()}
 document.addEventListener('click',e=>{if(e.target.closest('#planner35nav')){e.preventDefault();open()}});
-window.CONTROLIA_PLANNER_V35=Object.freeze({open,identify,checkFile,MAX_BYTES,MAX_PIXELS,distance,calibration,polygonArea,simplePolygon,pointAt,inBounds,nearestDevice,deviceCounts,pointInRoom,buildBOM,accessoryNeeds,cleanSymbol,restoreSymbols});
+window.CONTROLIA_PLANNER_V35=Object.freeze({open,identify,checkFile,MAX_BYTES,MAX_PIXELS,distance,calibration,polygonArea,simplePolygon,pointAt,inBounds,nearestDevice,deviceCounts,pointInRoom,buildBOM,accessoryNeeds,cleanSymbol,restoreSymbols,plannerTransfer,assignKind});
 })();
 
 </script>
