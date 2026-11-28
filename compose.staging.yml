@@ -4,6 +4,7 @@ services:
     restart: unless-stopped
     environment:
       CONTROLIA_MODE: staging
+      CONTROLIA_TRUSTED_PROXY: 172.31.240.2
       CONTROLIA_ORIGIN: https://${STAGING_HOST:?Define STAGING_HOST}
       CONTROLIA_ADMIN_PASSWORD: ${CONTROLIA_ADMIN_PASSWORD:?Define CONTROLIA_ADMIN_PASSWORD}
     volumes:
@@ -27,7 +28,10 @@ services:
       - ./Caddyfile.staging:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
-    networks: [private,edge]
+    networks:
+      private:
+        ipv4_address: 172.31.240.2
+      edge: {}
     depends_on:
       app:
         condition: service_healthy
@@ -48,6 +52,9 @@ services:
 networks:
   private:
     internal: true
+    ipam:
+      config:
+        - subnet: 172.31.240.0/28
   edge: {}
 volumes:
   database:
