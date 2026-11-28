@@ -196,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
             if marketing_cfg['social_image']:og+='<meta property="og:image" content="'+escape(marketing_cfg['social_image'],quote=True)+'">'
             html=html.replace('</head>',og+'</head>',1)
         html=html.replace('</head>',site.meta(cfg['data'])+'<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/documents-v29b.js"></script><script src="/store-i18n-v29a.js"></script><script src="/marketing-v30.js"></script><script src="/reviews-v30b.js"></script></body>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/documents-v29b.js"></script><script src="/store-i18n-v29a.js"></script><script src="/marketing-v30.js"></script><script src="/reviews-v30b.js"></script><script src="/featured-offers-v31a.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         if not deployment.allowed_host(DEPLOY,self.headers.get('Host',''),self.server.server_port):return self.api(403,{'error':'Host no autorizado'})
@@ -221,6 +221,7 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/documents-v29b.js':return self.send(200,(ROOT/'documents-v29b.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/marketing-v30.js':return self.send(200,(ROOT/'marketing-v30.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/robots.txt':return self.send(200,'User-agent: *\nDisallow: /\n','text/plain; charset=utf-8')
+        if p=='/featured-offers-v31a.js':return self.send(200,(ROOT/'featured-offers-v31a.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/reviews-v30b.js':return self.send(200,(ROOT/'reviews-v30b.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/api/reviews':
             try:
