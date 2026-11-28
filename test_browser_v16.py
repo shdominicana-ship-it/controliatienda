@@ -68,6 +68,8 @@ with tempfile.TemporaryDirectory() as td:
             p=guest.new_page();errors=[];p.on("pageerror",lambda error:errors.append(str(error)))
             p.goto(base+"/",wait_until="domcontentloaded")
             expect(p.locator(".hero-photo-default")).to_be_attached()
+            assert p.evaluate("window.CONTROLIA_SERVER.email_recovery") is False
+            assert guest.request.post(base+"/api/recovery/request",headers={"Origin":base},data={"login":"noaccount"}).status==503
             expect(p.locator("#ofertas-destacadas")).to_be_visible()
             expect(p.locator(".offer-feature-card").filter(has_text="Interruptor táctil inteligente")).to_contain_text("2,000")
             expect(p.locator(".offer-feature-card").first.locator("del")).to_be_visible()
