@@ -2,6 +2,8 @@ import copy, json, tempfile, unittest, sqlite3
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import orders_v10 as cod
+import retention_v28 as retention
+import time
 
 class OrdersTest(unittest.TestCase):
     def setUp(self):
@@ -75,5 +77,43 @@ class OrdersTest(unittest.TestCase):
         cod.change(self.connect,{"ref":o["ref"],"status":"Cancelado"})
         with self.connect() as c:
             self.assertEqual(cod.dashboard(c)["pending_payment"],0)
+
+    def test_saved_cart_consent_and_conversion(self):
+        req={"request_id":"saved-cart-test-0001","consent":True,"reminder":True,"phone":"8295550101","items":[{"id":1,"qty":1}]}
+        saved=retention.save(self.connect,req)
+        self.assertEqual(saved,retention.save(self.connect,req))
+        self.assertEqual(self.stock(),2)
+        with self.connect() as c:
+            self.assertIsNone(retention.view(c,{**saved,"code":"0"*32}))
+            view=retention.view(c,saved)
+            self.assertTrue(view["items"][0]["available"])
+            self.assertNotIn("phone",view)
+            self.assertEqual(retention.reminders(c),[])
+            c.execute("UPDATE saved_carts SET created=? WHERE ref=?",(int(time.time())-86401,saved["ref"]))
+            self.assertEqual(len(retention.reminders(c)),1)
+        cod.create(self.connect,{**self.req,"saved_cart":{"ref":saved["ref"],"code":saved["code"]}})
+        with self.connect() as c:
+            self.assertIsNone(retention.view(c,saved))
+            self.assertEqual(retention.reminders(c),[])
+        self.assertEqual(self.stock(),1)
+    def test_saved_cart_expiry_and_revocation(self):
+        req={"request_id":"saved-cart-test-0002","consent":True,"reminder":False,"phone":"8295550101","items":[{"id":1,"qty":1}]}
+        with self.assertRaises(ValueError):retention.save(self.connect,{**req,"consent":False})
+        saved=retention.save(self.connect,req)
+        with self.connect() as c:
+            self.assertEqual(retention.find(c,saved)[1]["phone"],"")
+            self.assertTrue(retention.delete(c,saved))
+            self.assertFalse(retention.delete(c,saved))
+        saved=retention.save(self.connect,{**req,"request_id":"saved-cart-test-0003","reminder":True})
+        with self.connect() as c:
+            c.execute("UPDATE saved_carts SET created=? WHERE ref=?",(int(time.time())-86401,saved["ref"]))
+            retention.contacted(c,saved["ref"])
+            self.assertEqual(retention.reminders(c),[])
+            self.assertEqual(retention.find(c,saved)[1]["phone"],"")
+            with self.assertRaises(ValueError):retention.contacted(c,saved["ref"])
+            c.execute("UPDATE saved_carts SET created=? WHERE ref=?",(int(time.time())-retention.TTL-1,saved["ref"]))
+            self.assertIsNone(retention.view(c,saved))
+            retention.purge(c)
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM saved_carts").fetchone()[0],0)
 
 if __name__=='__main__':unittest.main()
