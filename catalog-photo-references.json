@@ -1,0 +1,93 @@
+{
+  "notice": "Referencias de revisión. No importar automáticamente. Confirmar modelo, disponibilidad, derechos de uso y fotografía exacta antes de publicar. URL externa puede dejar de funcionar. No representa inventario CONTROLIA.",
+  "products": [
+    {
+      "brand": "Shelly",
+      "model": "1 Gen4",
+      "name": "Shelly 1 Gen4",
+      "source": "https://www.shelly.com/products/shelly-1-gen4",
+      "photo": "https://www.shelly.com/cdn/shop/files/Shelly-1-Gen4-main-image.png?v=1739456230&width=1946",
+      "approved": false
+    },
+    {
+      "brand": "Shelly",
+      "model": "2PM Gen4",
+      "name": "Shelly 2PM Gen4",
+      "source": "https://www.shelly.com/products/shelly-2pm-gen4",
+      "photo": "https://www.shelly.com/cdn/shop/files/Shelly-2PM-Gen4-main-image.png?v=1747723952&width=1946",
+      "approved": false
+    },
+    {
+      "brand": "MOES",
+      "model": "CCP-TY-EU-LN",
+      "name": "Panel Touch 4 pulgadas",
+      "source": "https://teknopolis.com.do/inicio/105-ccp-ty-eu-ln-panel-touch-4-pulg-con-gateway-zigbee-y-alexa-integrados.html",
+      "photo": "https://moeshouse.com/cdn/shop/products/tuya-wifi-smart-touch-screen-center-control-panel-with-voice-control-alexa-built-in-zigbee-gateway-built-in-116493.jpg?v=1688695158&width=1946",
+      "approved": false
+    },
+    {
+      "brand": "Polk Audio",
+      "model": "MagniFi Mini",
+      "name": "Polk MagniFi Mini",
+      "source": "https://teknopolis.com.do/3-audio",
+      "photo": "https://www.polkaudio.com/dw/image/v2/BGJH_PRD/on/demandware.static/-/Sites-master-catalog-soundunited/default/dw8f232a04/polk/PDP_Images/Sound-Bars/Magnifi/Magnifi-Mini-Black/Magnifi-Mini-Black_Image_complete-set-front-angle.png?sw=768",
+      "approved": false
+    },
+    {
+      "brand": "iEAST",
+      "model": "AudioCast Pro M50",
+      "name": "AudioCast Pro M50",
+      "source": "https://teknopolis.com.do/inicio/89-ieast-audiocast-pro-m50-streamer-receptor-inalambrico-multi-ambientes.html",
+      "photo": "https://www.standardaudio.se/13093-thickbox_default/audiocast-pro-m50.jpg",
+      "approved": false
+    },
+    {
+      "brand": "Qyvix",
+      "model": "J41",
+      "name": "Cerradura inteligente",
+      "source": "https://technogar-rd.com/product/cerradura-j41-qyvix/",
+      "photo": "",
+      "approved": false
+    },
+    {
+      "brand": "Qyvix",
+      "model": "N222",
+      "name": "Cerradura inteligente",
+      "source": "https://technogar-rd.com/product/cerradura-inteligente-n222/",
+      "photo": "",
+      "approved": false
+    },
+    {
+      "brand": "Qyvix",
+      "model": "H002",
+      "name": "Cerradura inteligente",
+      "source": "https://technogar-rd.com/product/la-cerradura-inteligente-h002/",
+      "photo": "",
+      "approved": false
+    },
+    {
+      "brand": "Qyvix",
+      "model": "H32",
+      "name": "Cerradura inteligente",
+      "source": "https://technogar-rd.com/product/cerradura-inteligente-h32/",
+      "photo": "",
+      "approved": false
+    },
+    {
+      "brand": "Qyvix",
+      "model": "C949",
+      "name": "Cerradura inteligente",
+      "source": "https://technogar-rd.com/product/cerradura-inteligente-c949/",
+      "photo": "",
+      "approved": false
+    },
+    {
+      "brand": "Qyvix",
+      "model": "X77",
+      "name": "Cerradura inteligente",
+      "source": "https://technogar-rd.com/product/cerradura-inteligente-x77/",
+      "photo": "",
+      "approved": false
+    }
+  ]
+}
