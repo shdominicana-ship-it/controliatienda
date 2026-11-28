@@ -21,3 +21,7 @@ jobs:
       - run: node --check catalog-v9.js
       - run: python test_server.py
       - run: python -m unittest -v test_orders_v10
+
+      - run: python -m py_compile accounts_v11.py
+      - run: node --check accounts-v11.js
+      - run: python -m unittest -v test_accounts_v11
