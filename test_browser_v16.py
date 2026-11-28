@@ -28,6 +28,11 @@ with tempfile.TemporaryDirectory() as td:
             page.get_by_role("button",name="Configuración web",exact=True).click()
             expect(page.get_by_text("Políticas comerciales",exact=True)).to_be_visible()
             page.get_by_role("button",name="Cerrar",exact=True).last.click()
+            page.get_by_role("button",name="Banners y campañas",exact=True).click()
+            expect(page.get_by_role("heading",name="Banners y campañas")).to_be_visible()
+            expect(page.get_by_label("Segundos por escena (5–30)")).to_have_value("7")
+            expect(page.get_by_role("button",name="Guardar y publicar banners")).to_be_visible()
+            page.get_by_role("button",name="Cerrar",exact=True).last.click()
             assert not errors,errors
             guest=browser.new_context(viewport={"width":1440,"height":900})
             p=guest.new_page();errors=[];p.on("pageerror",lambda error:errors.append(str(error)))
@@ -41,6 +46,14 @@ with tempfile.TemporaryDirectory() as td:
             expect(p.locator("#codheadline")).to_contain_text("paga al recibir",ignore_case=True)
             expect(p.locator("#codHeaderBadge")).to_be_visible()
             expect(p.locator("#codHeaderBadge")).to_contain_text("PAGA AL RECIBIR")
+            expect(p.get_by_role("button",name="Pausar carrusel")).to_be_visible()
+            p.get_by_role("button",name="Pausar carrusel").click()
+            p.get_by_role("button",name="Banner siguiente").click()
+            expect(p.locator("#herotitle")).to_contain_text("Protege lo que más quieres.")
+            p.get_by_role("button",name="Banner anterior").click()
+            expect(p.locator("#herotitle")).to_contain_text("Un hogar más inteligente.")
+            assert guest.request.get(base+"/api/admin/banners").status==401
+
             p.get_by_role("button",name="Contacto",exact=True).click()
             expect(p.get_by_role("heading",name="Compras al por mayor y profesionales")).to_be_visible()
             p.get_by_role("button",name="Solicitar cuenta profesional",exact=True).click()
