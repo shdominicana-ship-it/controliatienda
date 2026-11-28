@@ -40,4 +40,18 @@ class AdvisorTest(unittest.TestCase):
         plan={**self.plan,'goals':['lighting','energy'],'verified_only':False,'platform':'','protocol':'','budget':500000}
         with self.assertRaises(ValueError):a.request_service(self.connect,{**self.req,'plan':plan,'selections':[{'goal':'lighting','id':1},{'goal':'energy','id':5}]})
 
+    def test_catalog_installation(self):
+        req={**self.req,"source":"catalog","items":[{"id":1,"qty":2},{"id":2,"qty":1}]}
+        r=a.request_service(self.connect,req)
+        self.assertEqual(a.request_service(self.connect,req),r)
+        with self.connect() as c:
+            row=a.list_requests(c)[0]
+            self.assertEqual(row["plan"]["source"],"catalog")
+            self.assertEqual([p["quantity"] for p in row["lines"]],[2,1])
+            self.assertEqual(json.loads(c.execute("SELECT data FROM settings").fetchone()[0])[a.PRODUCTS][0]["stock"],10)
+        for items in ([],[{"id":99999,"qty":1}],[{"id":1,"qty":0}],[{"id":1,"qty":1},{"id":1,"qty":1}]):
+            with self.assertRaises(ValueError):a.request_service(self.connect,{**req,"request_id":"service-test-0002","items":items})
+        with self.connect() as c:a.save_config(c,{**a.config(c),"installation":False})
+        with self.assertRaises(ValueError):a.request_service(self.connect,{**req,"request_id":"service-test-0003"})
+
 if __name__=='__main__':unittest.main()

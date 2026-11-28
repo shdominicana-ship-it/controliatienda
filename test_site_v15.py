@@ -3,6 +3,7 @@ from pathlib import Path
 import site_v15 as site
 import banners_v22 as banners
 import recommendations_v24 as rec
+import kits_v25 as kits
 import media_v16 as media
 from datetime import datetime, timezone
 
@@ -75,5 +76,23 @@ class SiteTests(unittest.TestCase):
         self.c.execute("UPDATE settings SET data=?",(json.dumps(d),))
         self.assertEqual(rec.public(self.c)["links"],{})
         self.assertEqual(rec.admin(self.c)["data"]["links"],{"1":[3]})
+
+    def test_kit_visibility_and_inventory(self):
+        kits.init(self.c)
+        self.assertEqual(kits.public(self.c),[])
+        item={"name":"Kit prueba","description":"Paquete de prueba","enabled":True,"items":[{"id":1,"qty":2},{"id":2,"qty":1}]}
+        saved=kits.save(self.c,0,[item])
+        self.assertEqual(saved["revision"],1)
+        self.assertEqual(kits.public(self.c)[0]["items"],item["items"])
+        self.assertIsNone(kits.save(self.c,0,[item]))
+        with self.assertRaises(ValueError):kits.save(self.c,1,[{**item,"items":[{"id":1,"qty":1},{"id":1,"qty":1}]}])
+        data=json.loads(self.c.execute("SELECT data FROM settings").fetchone()[0])
+        data["nexora-products-v2"][0]["stock"]=1
+        self.c.execute("UPDATE settings SET data=?",(json.dumps(data),))
+        self.assertEqual(kits.public(self.c),[])
+        data["nexora-products-v2"][0]["stock"]=10
+        data["nexora-products-v2"][1]["name"]="Reemplazado"
+        self.c.execute("UPDATE settings SET data=?",(json.dumps(data),))
+        self.assertEqual(kits.public(self.c),[])
 
 if __name__=='__main__':unittest.main()

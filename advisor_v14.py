@@ -76,18 +76,36 @@ def request_service(connect,x):
             return {"ref":json.loads(old[1])["ref"]}
         cfg=config(c)
         if not cfg["enabled"] or kind=="installation" and not cfg["installation"]:raise ValueError("Servicio no disponible.")
-        d=json.loads(c.execute("SELECT data FROM settings WHERE id=1").fetchone()[0]);suggestions=recommend(d,plan)
-        groups={g["goal"]:{p["id"]:p for p in g["options"]} for g in suggestions["groups"]};lines=[];seen=set()
-        for s in selections:
-            goal=s.get("goal");pid=integer(s.get("id"),1,2**53-1)
-            if not isinstance(goal,str) or goal in seen or pid not in groups.get(goal,{}):raise ValueError("Actualiza la selección del asistente.")
-            seen.add(goal);lines.append({"goal":goal,**groups[goal][pid]})
-        total=sum(l["subtotal"] for l in lines)
-        if suggestions["budget"] and total>suggestions["budget"]:raise ValueError("La selección supera el presupuesto.")
-        combined={}
-        for l in lines:combined[l["id"]]=combined.get(l["id"],0)+l["quantity"]
-        stock={p["id"]:p["stock"] for p in d[PRODUCTS]}
-        if any(q>stock[pid] for pid,q in combined.items()):raise ValueError("Inventario insuficiente.")
+        if x.get("source")=="catalog":
+            if kind!="installation":raise ValueError("Servicio inválido.")
+            items=x.get("items")
+            if not isinstance(items,list) or not 1<=len(items)<=12:raise ValueError("Selecciona productos para instalar.")
+            d=json.loads(c.execute("SELECT data FROM settings WHERE id=1").fetchone()[0])
+            known={p["id"]:p for p in d[PRODUCTS] if p.get("active",True)}
+            lines=[];seen=set()
+            for item in items:
+                if not isinstance(item,dict):raise ValueError("Producto inválido.")
+                pid=integer(item.get("id"),1,2**53-1);qty=integer(item.get("qty"),1,100)
+                p=known.get(pid)
+                if not p or pid in seen:raise ValueError("Producto no disponible o duplicado.")
+                seen.add(pid)
+                unit=effective(p)
+                lines.append({"id":pid,"name":p["name"],"model":p.get("model",""),"quantity":qty,"subtotal":unit*qty})
+            total=sum(l["subtotal"] for l in lines)
+            plan={"goals":[],"platform":"","protocol":"","source":"catalog"}
+        else:
+            d=json.loads(c.execute("SELECT data FROM settings WHERE id=1").fetchone()[0]);suggestions=recommend(d,plan)
+            groups={g["goal"]:{p["id"]:p for p in g["options"]} for g in suggestions["groups"]};lines=[];seen=set()
+            for s in selections:
+                goal=s.get("goal");pid=integer(s.get("id"),1,2**53-1)
+                if not isinstance(goal,str) or goal in seen or pid not in groups.get(goal,{}):raise ValueError("Actualiza la selección del asistente.")
+                seen.add(goal);lines.append({"goal":goal,**groups[goal][pid]})
+            total=sum(l["subtotal"] for l in lines)
+            if suggestions["budget"] and total>suggestions["budget"]:raise ValueError("La selección supera el presupuesto.")
+            combined={}
+            for l in lines:combined[l["id"]]=combined.get(l["id"],0)+l["quantity"]
+            stock={p["id"]:p["stock"] for p in d[PRODUCTS]}
+            if any(q>stock[pid] for pid,q in combined.items()):raise ValueError("Inventario insuficiente.")
         ref="SRV-"+secrets.token_hex(8).upper();now=int(time.time())
         row={"ref":ref,"name":name,"phone":phone,"zone":zone,"note":note,"kind":kind,"plan":plan,"lines":lines,"estimate":total,"status":"Pendiente","created":now,"history":[{"status":"Pendiente","at":now}]}
         c.execute("INSERT INTO service_requests VALUES(?,?,?,?)",(ref,request_id,fingerprint,json.dumps(row,ensure_ascii=False)))
