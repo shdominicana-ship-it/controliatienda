@@ -1,0 +1,88 @@
+/* V32B: one family card, explicit sellable combinations, individual SKU and stock. */
+(()=>{
+const server=window.CONTROLIA_SERVER;if(!server)return;
+const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
+const btn=(t,fn)=>{const b=el('button',t);b.type='button';b.className='adbtn';b.onclick=fn;return b};
+const en=document.documentElement.lang==='en',L=(es,eng)=>en?eng:es;
+const colorNames=['Blanco','Negro','Gris oscuro','Dorado'];
+const family=p=>products.filter(v=>v.variant_group===p.variant_group);
+window.CONTROLIA_GROUP_VARIANTS=list=>{const out=[],map=new Map();for(const p of list){if(!p.variant_group){out.push(p);continue}const i=map.get(p.variant_group);if(i===undefined){map.set(p.variant_group,out.length);out.push(p)}else{const old=out[i];if((p.stock>0&&old.stock===0)||((p.stock>0)===(old.stock>0)&&effective(p)<effective(old)))out[i]=p}}return out};
+window.CONTROLIA_VARIANT_FAV=p=>!!p.variant_group&&family(p).some(v=>favs.has(v.id));
+const style=el('style');style.textContent='.variant-selectors{display:grid;gap:10px;margin:14px 0;padding:12px;border:1px solid #d6dce2;border-radius:8px}.variant-selectors label,.variant-admin label{display:grid;gap:4px;font-size:13px;font-weight:600}.variant-selectors select,.variant-admin input,.variant-admin select{width:100%;min-width:0;padding:8px;border:1px solid #aab8c8;border-radius:5px;background:white;color:#081a39}.variant-admin{display:grid;gap:10px}.variant-entry{border:1px solid #d6dce2;padding:12px;border-radius:8px;display:grid;gap:8px;margin:10px 0}.variant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.variant-selectors .variant-stock{font-weight:700;color:#375f40}.variant-selectors .variant-unavailable{color:#a83b04}';document.head.append(style);
+if(!server.admin){
+ const original=detail;
+ detail=function(id){
+ const p=products.find(x=>x.id===id&&x.active!==false);if(!p)return;
+ original(id);if(!p.variant_group)return;
+ const host=document.querySelector('#modalcontent .detailgrid>div:nth-child(2)');if(!host)return;
+ host.querySelector('h2').textContent=p.variant_title;
+ const available=family(p).filter(v=>v.active!==false);
+ const keys=p.variant_type==='switch'?['Color','Botones']:Object.keys(p.variant_options);
+ const section=el('section');section.className='variant-selectors';section.dataset.noTranslate='1';section.append(el('strong',L('Selecciona la variante','Choose your variant')));
+ for(const [i,k] of keys.entries()){
+  const prior=keys.slice(0,i);const valid=available.filter(v=>prior.every(a=>v.variant_options[a]===p.variant_options[a]));
+  const values=[...new Set(valid.map(v=>v.variant_options[k]))];
+  const label=el('label',k==='Botones'?L('Cantidad de botones','Number of buttons'):k==='Color'?L('Color','Color'):k),s=el('select');
+  s.setAttribute('aria-label',label.textContent);
+  for(const v of values){const option=el('option',v);option.value=v;s.append(option)}s.value=p.variant_options[k];
+  s.onchange=()=>{const candidates=valid.filter(v=>v.variant_options[k]===s.value);const compatible=candidates.filter(v=>keys.slice(i+1).every(a=>v.variant_options[a]===p.variant_options[a]));const next=compatible.find(v=>v.stock>0)||compatible[0]||candidates.find(v=>v.stock>0)||candidates[0];if(next){detail(next.id);document.querySelectorAll('.variant-selectors select')[i]?.focus()}};
+  label.append(s);section.append(label)
+ }
+ const stock=el('p',p.stock>0?L('Disponible','In stock'):L('Agotado','Out of stock'));stock.className=p.stock>0?'variant-stock':'variant-unavailable';section.append(stock);host.querySelector('h2').after(section);
+ };
+ render();return;
+}
+const d=el('dialog');d.className='v5dialog';const head=el('div');head.className='v5head';head.append(el('h2','Variantes de productos'),btn('Cerrar',()=>d.close()));const body=el('div'),msg=el('p');msg.setAttribute('role','status');d.append(head,body,msg);document.body.append(d);
+const field=(parent,label,type,value='')=>{const l=el('label',label),i=el('input');i.type=type;i.value=value??'';l.append(i);parent.append(l);return i};
+const select=(parent,label,options,value)=>{const l=el('label',label),i=el('select');i.setAttribute('aria-label',label);for(const [v,t] of options){const o=el('option',t);o.value=v;i.append(o)}i.value=value??options[0]?.[0]??'';l.append(i);parent.append(l);return i};
+function open(){
+ d.showModal();body.replaceChildren();msg.textContent='';
+ body.append(el('p','Crea primero la ficha base en Productos. Luego define aquí únicamente las combinaciones que existen. La ficha base se oculta al crear las referencias individuales. No se transfiere automáticamente su inventario.'));
+ const options=[['','Selecciona producto o familia']];const seen=new Set();
+ for(const p of products){if(p.variant_group){if(seen.has(p.variant_group))continue;seen.add(p.variant_group);options.push(['g:'+p.variant_group,p.brand+' · '+p.variant_title+' (familia)'])}else if(!p.variant_template_hidden)options.push(['p:'+p.id,p.brand+' · '+p.name])}
+ const choice=select(body,'Producto o familia',options,'');const editor=el('div');editor.className='variant-admin';body.append(editor);
+ choice.onchange=()=>{
+ editor.replaceChildren();msg.textContent='';if(!choice.value)return;
+ const existing=choice.value.startsWith('g:');const groupId=existing?choice.value.slice(2):Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+ const base=existing?products.find(p=>p.variant_group===groupId):products.find(p=>p.id===Number(choice.value.slice(2)));if(!base)return;
+ const old=existing?family(base):[];
+ const title=existing?base.variant_title:base.name;
+ const kind=select(editor,'Tipo de variante',[['switch','Interruptor: botones y color'],['custom','Atributos personalizados']],existing?base.variant_type:'switch');kind.disabled=existing;
+ const attrs=field(editor,'Atributos personalizados (separados por coma)','text',existing?Object.keys(base.variant_options).join(', '):'Tamaño, Color');attrs.disabled=existing;
+ const rowsBox=el('div');editor.append(rowsBox);let rows=[];
+ function keys(){return kind.value==='switch'?['Botones','Color']:attrs.value.split(',').map(v=>v.trim()).filter(Boolean)}
+ function row(p=null){
+ const keysNow=keys();if(keysNow.length<1||keysNow.length>4||new Set(keysNow.map(v=>v.toLowerCase())).size!==keysNow.length){msg.textContent='Define entre uno y cuatro atributos diferentes.';return}
+ const wrap=el('div');wrap.className='variant-entry';const grid=el('div');grid.className='variant-grid';wrap.append(grid);const fields={};
+ for(const k of keysNow){const v=p?.variant_options?.[k]||'';fields[k]=kind.value==='switch'?select(grid,k,(k==='Botones'?['1','2','3','4']:colorNames).map(v=>[v,v]),v||undefined):field(grid,k,'text',v);if(p)fields[k].disabled=true}
+ const sku=field(grid,'SKU','text',p?.sku||'');sku.disabled=!!p;const price=field(grid,'Precio RD$','number',p?.price??'');const sale=field(grid,'Oferta RD$','number',p?.sale||'');const pro=field(grid,'Precio profesional RD$','number',p?.proPrice??'');const cost=field(grid,'Costo RD$','number',p?window.CONTROLIA_VARIANT_COSTS?.get(p.id)??'':'');const stock=field(grid,'Existencias','number',p?.stock??0);for(const i of [price,sale,pro,cost]){i.min='0';i.step='.01'}stock.min='0';stock.step='1';
+ const image=field(wrap,'Fotografía HTTPS (opcional)','text',p?.image||'');const visible=select(wrap,'Visibilidad',[['true','Visible'],['false','Oculta']],p?.active===false?'false':'true');
+ const r={p,wrap,fields,sku,price,sale,pro,cost,stock,image,visible};rows.push(r);if(!p)wrap.append(btn('Quitar combinación',()=>{rows=rows.filter(x=>x!==r);wrap.remove()}));rowsBox.append(wrap)
+ }
+ const update=()=>{attrs.parentElement.hidden=kind.value!=='custom';if(!existing){rows=[];rowsBox.replaceChildren()}};kind.onchange=update;attrs.onchange=update;update();for(const p of old)row(p);
+ editor.append(btn('Añadir combinación',()=>row()),btn('Guardar variantes en borrador',()=>{
+ try{
+ if(!rows.length)throw Error('Añade al menos una combinación.');
+ if(title.length>80)throw Error('Acorta el nombre de la ficha base a 80 caracteres.');
+ const axis=keys();if(axis.some(k=>k.length>24)||axis.length<1||axis.length>4||new Set(axis.map(v=>v.toLowerCase())).size!==axis.length)throw Error('Atributos inválidos.');
+ const ids=new Set(products.map(p=>p.id));const combos=new Set();const skuSet=new Set(products.filter(p=>!old.includes(p)).map(p=>String(p.sku||'').trim().toUpperCase()).filter(Boolean));
+ const next=[];const costs=[];
+ for(const r of rows){
+ const opts=Object.fromEntries(axis.map(k=>[k,r.fields[k]?.value.trim()||'']));
+ const ck=JSON.stringify(Object.values(opts).map(v=>v.toLowerCase()));if(Object.values(opts).some(v=>!v||v.length>40)||combos.has(ck))throw Error('Combinación incompleta o repetida.');combos.add(ck);
+ const sku=r.sku.value.trim();if(!sku||skuSet.has(sku.toUpperCase()))throw Error('Cada variante necesita un SKU único.');skuSet.add(sku.toUpperCase());
+ let id=r.p?.id;if(!id){do{id=crypto.getRandomValues(new Uint32Array(1))[0]+1}while(ids.has(id));ids.add(id)}
+ const price=Number(r.price.value),sale=Number(r.sale.value||0),pro=r.pro.value===''?null:Number(r.pro.value),stock=Number(r.stock.value),cost=r.cost.value===''?null:Number(r.cost.value);
+ if(!r.price.value||!r.stock.value||price<=0||[price,sale,pro,cost].some(v=>v!==null&&(!Number.isFinite(v)||v<0||v>99999999||Math.abs(v*100-Math.round(v*100))>0.00001))||!Number.isInteger(stock)||stock<0||stock>999999)throw Error('Verifica precios, costo e inventario.');
+ const p={...(r.p||base),id,variant_group:groupId,variant_title:title,variant_type:kind.value,variant_options:opts,name:title+' · '+Object.values(opts).join(' · '),sku,price,sale,proPrice:pro,stock,image:r.image.value.trim(),active:r.visible.value==='true'};delete p.variant_template_hidden;
+ if(!validProduct(p))throw Error('Verifica los datos de '+p.name);next.push(p);costs.push([id,cost])
+ }
+ products=products.filter(p=>!old.includes(p));if(!existing)products=products.map(p=>p.id===base.id?{...p,active:false,variant_template_hidden:true}:p);products.push(...next);
+ for(const [id,cost] of costs)window.CONTROLIA_VARIANT_COSTS?.set(id,cost);persist();msg.textContent='Variantes guardadas en borrador. Cierra esta ventana y usa Guardar y publicar.';
+ choice.replaceChildren();choice.append(el('option','Variantes guardadas; vuelve a abrir el editor'));editor.replaceChildren();
+ }catch(e){msg.textContent=e.message}
+ }));
+ };
+}
+document.querySelector('.serverbar')?.append(btn('Variantes de productos',open));
+})();
