@@ -4,6 +4,8 @@ import site_v15 as site
 import banners_v22 as banners
 import recommendations_v24 as rec
 import kits_v25 as kits
+import wholesale_v27 as wholesale
+import time
 import media_v16 as media
 from datetime import datetime, timezone
 
@@ -94,5 +96,31 @@ class SiteTests(unittest.TestCase):
         data["nexora-products-v2"][1]["name"]="Reemplazado"
         self.c.execute("UPDATE settings SET data=?",(json.dumps(data),))
         self.assertEqual(kits.public(self.c),[])
+
+    def test_wholesale_offer_and_privacy(self):
+        wholesale.init(self.c);self.c.commit()
+        connect=lambda:sqlite3.connect(self.path)
+        req={"request_id":"wholesale-test-0001","name":"Prueba","company":"Empresa","phone":"8290000000","email":"test@example.com","note":"","consent":True,"items":[{"id":1,"qty":500}]}
+        q=wholesale.create(connect,req)
+        self.assertEqual(q,wholesale.create(connect,req))
+        with self.assertRaises(ValueError):wholesale.create(connect,{**req,"company":"Otra"})
+        self.assertIsNone(wholesale.view(self.c,{**q,"code":"0"*32}))
+        view=wholesale.view(self.c,q)
+        self.assertEqual(view["status"],"Solicitada")
+        self.assertNotIn("phone",view);self.assertNotIn("account_id",view)
+        self.assertNotIn("code",wholesale.list_admin(self.c)[0])
+        before=json.loads(self.c.execute("SELECT data FROM settings").fetchone()[0])
+        offer={"ref":q["ref"],"revision":0,"action":"offer","lines":[{"name":"Equipo","qty":500,"unit":150000}],"shipping":10000,"expires":int(time.time())+3600,"terms":"Total incluye los impuestos aplicables en esta prueba."}
+        saved=wholesale.update(self.c,offer)
+        self.assertEqual(saved["offer"]["total"],75010000)
+        self.assertIsNone(wholesale.update(self.c,offer))
+        with self.assertRaises(ValueError):wholesale.interest(self.c,{**q,"revision":0})
+        accepted=wholesale.interest(self.c,{**q,"revision":1})
+        self.assertEqual(accepted["status"],"Interés confirmado")
+        self.assertEqual(accepted["revision"],2)
+        self.assertEqual(before,json.loads(self.c.execute("SELECT data FROM settings").fetchone()[0]))
+        self.assertEqual(wholesale.update(self.c,{"ref":q["ref"],"revision":2,"action":"review"})["status"],"En revisión")
+        self.assertIsNone(wholesale.view(self.c,q)["offer"])
+        with self.assertRaises(ValueError):wholesale.update(self.c,{**offer,"revision":3,"expires":1})
 
 if __name__=='__main__':unittest.main()
