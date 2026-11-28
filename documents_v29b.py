@@ -50,7 +50,7 @@ def pdf(title,ref,meta,lines,totals,notes,company):
         if y-n<60:start()
     def paragraph(s,bold=False,size=10):
         nonlocal y
-        for row in wrap(s,76 if size<=10 else 66):
+        for row in wrap(s,54 if size<=10 else 44):
             need(15);put(42,y,row,size,bold);y-=15
     def gap(n=8):
         nonlocal y
@@ -63,7 +63,7 @@ def pdf(title,ref,meta,lines,totals,notes,company):
     gap()
     paragraph("Detalle de productos / conceptos",True,12);gap(3)
     for line in lines:
-        name=wrap(line["name"],74)
+        name=wrap(line["name"],54)
         need(30+len(name)*15)
         for row in name:paragraph(row,True)
         paragraph(str(line["qty"])+" x "+money(line["unit"])+"  =  "+money(line["total"]))
