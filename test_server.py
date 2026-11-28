@@ -1,0 +1,52 @@
+"""Integration test with temporary DB and no real credentials."""
+import os,subprocess,tempfile,time,json,urllib.request,urllib.error,http.cookiejar,re,sys,socket
+from pathlib import Path
+ROOT=Path(__file__).resolve().parent
+with tempfile.TemporaryDirectory() as td:
+ env={**os.environ,'CONTROLIA_DB':td+'/test.sqlite','CONTROLIA_ADMIN_PASSWORD':'test-only-password-123!'}
+ with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
+ base=f'http://127.0.0.1:{port}'
+ def start():
+  p=subprocess.Popen([sys.executable,str(ROOT/'server.py'),'--port',str(port)],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+  for _ in range(60):
+   try:urllib.request.urlopen(base+'/api/catalog',timeout=1).close();return p
+   except:time.sleep(.1)
+  p.terminate();raise RuntimeError('server failed to start')
+ proc=start()
+ jar=http.cookiejar.CookieJar();client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+ def req(path,body=None,csrf=None,origin=True,auth=True):
+  headers={}
+  if origin:headers['Origin']=base
+  if csrf:headers['X-CSRF-Token']=csrf
+  if isinstance(body,dict):body=json.dumps(body).encode();headers['Content-Type']='application/json'
+  if isinstance(body,bytes) and path=='/login':headers['Content-Type']='application/x-www-form-urlencoded'
+  r=urllib.request.Request(base+path,data=body,headers=headers)
+  try:
+   with (client.open(r) if auth else urllib.request.urlopen(r)) as f:return f.status,f.read().decode()
+  except urllib.error.HTTPError as e:return e.code,e.read().decode()
+ try:
+  assert req('/api/admin',auth=False)[0]==401
+  assert req('/api/publish',{},auth=False)[0]==401
+  print('PASS: anonymous admin API and write denied')
+  assert req('/login',b'password=wrong')[0]==401
+  assert req('/login',b'password=test-only-password-123%21',origin=False)[0]==403
+  code,html=req('/login',b'password=test-only-password-123%21');assert code==200
+  payload=json.loads(re.search(r'window.CONTROLIA_SERVER=(.*?);</script>',html).group(1));assert payload['admin']
+  csrf=payload['csrf']; rev=payload['revision']; data=payload['data']
+  assert req('/api/publish',{'revision':rev,'data':data})[0]==403
+  print('PASS: password, session and CSRF checks')
+  data['nexora-products-v2'][0].update(price=2000,sale=0,proPrice=1100)
+  data['controlia-store-commercial-v7']['1']={'cost':900,'supplier':'PRIVATE TEST'}
+  data['controlia-store-customers-v6'].append({'email':'PRIVATE_EMAIL_TEST'})
+  data['controlia-store-cod-v8']['headline']='Paga cuando recibas tu pedido'
+  body={'revision':rev,'data':data}
+  assert req('/api/publish',body,csrf)[0]==200
+  assert req('/api/publish',body,csrf)[0]==409
+  code,text=req('/api/catalog',auth=False);d=json.loads(text);assert code==200 and d['nexora-products-v2'][0]['price']==2000 and 'proPrice' not in d['nexora-products-v2'][0];assert 'PRIVATE TEST' not in text and 'PRIVATE_EMAIL_TEST' not in text and 'commercial' not in text
+  public=req('/',auth=False)[1];assert 'PRIVATE TEST' not in public and 'PRIVATE_EMAIL_TEST' not in public and 'Paga cuando recibas' in public
+  print('PASS: publication, stale revision conflict, public privacy and payment message')
+  assert req('/logout',b'',csrf)[0]==200 and req('/api/admin')[0]==401
+  print('PASS: logout invalidates session')
+  proc.terminate();proc.wait();proc=start();assert json.loads(req('/api/catalog',auth=False)[1])['nexora-products-v2'][0]['price']==2000
+  print('PASS: SQLite persists after restart')
+ finally:proc.terminate();proc.wait()
