@@ -71,3 +71,6 @@ Las nuevas fotos cargadas desde el formulario en modo servidor se guardan como J
 - Almacenamiento de objetos/CDN según volumen; copia cifrada fuera del servidor, monitorización y prueba de restauración.
 - Catálogo real (sin productos demo activos), costos, existencias, condiciones comerciales, contacto, zonas/tarifas y políticas; revisar impuestos/facturación y privacidad aplicables.
 - Dominio, alojamiento y certificados comprobados; SEO e indexación solo cuando se autorice el lanzamiento.
+
+## V24: productos relacionados y ventas complementarias
+En administración, abre **Productos relacionados**. Configura hasta ocho vínculos por producto publicado; son unidireccionales. Se muestran hasta cuatro sugerencias en la ficha y el carrito, primero las manuales y luego las de la misma categoría (opcional). No se recomienda stock agotado, productos ocultos, referencias inexistentes ni productos ya seleccionados. Se invalidan vínculos si cambia nombre, SKU o modelo. Los precios conservan el tipo de cliente y el checkout calcula el importe en servidor. Las relaciones no certifican compatibilidad; deben revisarse técnicamente. La configuración tiene revisión propia y se incluye en el respaldo SQLite. Los cambios se aplican al recargar la tienda. Demo estática: referencias de categoría sin precios ni compras reales. Pruebas: test_site_v15 y test_browser_v16.

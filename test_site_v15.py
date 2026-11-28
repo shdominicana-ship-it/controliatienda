@@ -2,6 +2,7 @@ import copy,json,sqlite3,tempfile,unittest
 from pathlib import Path
 import site_v15 as site
 import banners_v22 as banners
+import recommendations_v24 as rec
 import media_v16 as media
 from datetime import datetime, timezone
 
@@ -52,5 +53,27 @@ class SiteTests(unittest.TestCase):
             bad=copy.deepcopy(cfg);bad["banners"][0][key]=value
             with self.assertRaises(ValueError):banners.save(self.c,1,bad)
         self.assertEqual(banners.read(self.c)["revision"],1)
+
+    def test_recommendations_privacy_and_catalog_changes(self):
+        rec.init(self.c)
+        self.assertTrue(rec.public(self.c)["automatic"])
+        data={"enabled":True,"automatic":False,"links":{"1":[2,3]}}
+        result=rec.save(self.c,0,data)
+        self.assertEqual(result["revision"],1)
+        self.assertEqual(rec.public(self.c)["links"],{"1":[2,3]})
+        self.assertIsNone(rec.save(self.c,0,data))
+        for targets in ([1],[2,2],[99999],["2"]):
+            with self.assertRaises(ValueError):rec.save(self.c,1,{**data,"links":{"1":targets}})
+        d=json.loads(self.c.execute("SELECT data FROM settings").fetchone()[0])
+        d["nexora-products-v2"][1]["stock"]=0
+        d["nexora-products-v2"][2]["active"]=False
+        self.c.execute("UPDATE settings SET data=?",(json.dumps(d),))
+        self.assertEqual(rec.public(self.c)["links"],{})
+        self.assertEqual(rec.admin(self.c)["data"]["links"],{"1":[2,3]})
+        d["nexora-products-v2"][1]["stock"]=5
+        d["nexora-products-v2"][1]["name"]="Producto reemplazado"
+        self.c.execute("UPDATE settings SET data=?",(json.dumps(d),))
+        self.assertEqual(rec.public(self.c)["links"],{})
+        self.assertEqual(rec.admin(self.c)["data"]["links"],{"1":[3]})
 
 if __name__=='__main__':unittest.main()

@@ -33,6 +33,13 @@ with tempfile.TemporaryDirectory() as td:
             expect(page.get_by_label("Segundos por escena (5–30)")).to_have_value("7")
             expect(page.get_by_role("button",name="Guardar y publicar banners")).to_be_visible()
             page.get_by_role("button",name="Cerrar",exact=True).last.click()
+            page.get_by_role("button",name="Productos relacionados",exact=True).click()
+            expect(page.get_by_role("heading",name="Productos relacionados")).to_be_visible()
+            page.get_by_label("Producto principal").select_option("1")
+            page.locator(".rec-choices label").filter(has_text="Interruptor táctil inteligente").locator("input").check()
+            page.get_by_role("button",name="Guardar recomendaciones").click()
+            expect(page.get_by_text("Recomendaciones guardadas.",exact=False)).to_be_visible()
+            page.get_by_role("button",name="Cerrar",exact=True).last.click()
             assert not errors,errors
             guest=browser.new_context(viewport={"width":1440,"height":900})
             p=guest.new_page();errors=[];p.on("pageerror",lambda error:errors.append(str(error)))
@@ -107,6 +114,9 @@ with tempfile.TemporaryDirectory() as td:
             expect(p.get_by_role("button",name="Diseña tu hogar inteligente",exact=True)).to_be_visible()
             p.locator('[data-add="1"]').first.click()
             p.locator("#cartbtn").click()
+            expect(p.locator("#cartitems .recommendations")).to_be_visible()
+            expect(p.locator("#cartitems .recommendation-card").first).to_contain_text("Interruptor táctil inteligente")
+            assert guest.request.get(base+"/api/admin/recommendations").status==401
             p.get_by_role("button",name="Hacer pedido · Paga al recibir",exact=True).click()
             dialog=p.locator("dialog[open]").filter(has=p.get_by_role("heading",name="Compra ahora y paga al recibir"))
             expect(dialog.get_by_label("Zona de entrega o retiro")).to_have_value(re.compile(".+"))
