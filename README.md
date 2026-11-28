@@ -117,3 +117,6 @@ V32C sustituye el selector de idioma por banderas SVG y flecha, abreviatura solo
 
 ## V32E: cantidades directamente en la ficha
 Selector de unidades con botones −/+, entrada numérica entera, subtotal según precio público/profesional y máximo disponible descontando unidades ya en carrito (hasta 1000 por referencia y pedido, consistente con backend). Cada cambio de variante reinicia el selector. El carrito conserva sus controles y valida las cantidades; el servidor confirma precio e inventario en cotización y pedido. El demo separado permite seleccionar unidades para una consulta por WhatsApp, sin afirmar precios, stock ni procesar pedidos. Pendiente CI y confirmación de publicación en Pages.
+
+## V32F: cierre cómodo de ventanas
+Ficha de producto con cabecera independiente del área desplazable y X de 44px, cierre por clic exterior y Escape. Las cabeceras de diálogos v5 permanecen visibles durante el desplazamiento, conservando sus botones de cierre; las políticas tienen X superior. No se agrega cierre por clic exterior a formularios administrativos, contacto o pedidos para reducir cierres accidentales; los diálogos nativos conservan Escape. Demo de producto y contacto actualizado por separado. Pruebas de navegador incluidas, pendiente CI y confirmación de publicación Pages.
