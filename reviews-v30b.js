@@ -46,9 +46,10 @@ const previous=detail;detail=function(id){
  const section=el('section');section.className='review-section';section.dataset.noTranslate='1';section.append(el('h3',L('Opiniones de compradores','Buyer reviews')));host.append(section);
  api('/api/reviews?id='+encodeURIComponent(id)).then(r=>{
  if(!section.isConnected)return;
+ if(r.family)section.append(el('p',L('Opiniones de las variantes visibles de este modelo. Cada opinión indica la combinación comprada.','Reviews for visible variants of this model. Each review identifies the purchased combination.')));
  if(!r.count){section.append(el('p',L('Aún no hay opiniones publicadas.','No published reviews yet.')));return}
  const score=el('p',r.average.toFixed(1)+'/5 · '+r.count+' '+L('opiniones','reviews'));score.className='review-stars';section.append(score);
- for(const v of r.reviews){const c=el('article');c.className='review-card';c.append(el('strong',v.alias+' · '+stars(v.rating)),el('p',L('Compra verificada','Verified purchase')),el('p',v.comment));if(v.edited)c.append(el('small',L('Texto editado por moderación','Text edited by moderator')));if(v.reply)c.append(el('p','CONTROLIA: '+v.reply));section.append(c)}
+ for(const v of r.reviews){const c=el('article');c.className='review-card';c.append(el('strong',v.alias+' · '+stars(v.rating)),el('p',L('Compra verificada','Verified purchase')),el('p',v.comment));if(v.variant){const variant=el('small',L('Variante comprada: ','Purchased variant: ')+Object.entries(v.variant).map(([k,val])=>k+': '+val).join(' · '));c.insertBefore(variant,c.lastChild)}if(v.edited)c.append(el('small',L('Texto editado por moderación','Text edited by moderator')));if(v.reply)c.append(el('p','CONTROLIA: '+v.reply));section.append(c)}
  }).catch(()=>section.append(el('p',L('Opiniones no disponibles.','Reviews unavailable.'))));
 };
 })();
