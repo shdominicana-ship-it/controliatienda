@@ -3,6 +3,7 @@ import json, secrets, re, time
 from decimal import Decimal, ROUND_HALF_UP
 from contextlib import closing
 import promotions_v12 as promo
+import reports_v13 as reports
 
 TRANSITIONS={"Solicitado":["Confirmado","Cancelado"],"Confirmado":["En preparación","Cancelado"],"En preparación":["Enviado","Listo para retiro","Cancelado"],"Enviado":["Entregado","Cancelado"],"Listo para retiro":["Entregado","Cancelado"],"Entregado":[],"Cancelado":[]}
 PRODUCTS="nexora-products-v2"
@@ -10,6 +11,7 @@ COD="controlia-store-cod-v8"
 
 def init(c):
     promo.init(c)
+    reports.init(c)
     c.execute("CREATE TABLE IF NOT EXISTS delivery_zones (id TEXT PRIMARY KEY, name TEXT NOT NULL, fee INTEGER NOT NULL, free_from INTEGER, enabled INTEGER NOT NULL, pickup INTEGER NOT NULL)")
     c.execute("CREATE TABLE IF NOT EXISTS cod_orders (ref TEXT PRIMARY KEY, request_id TEXT UNIQUE NOT NULL, request_json TEXT NOT NULL, data TEXT NOT NULL)")
 def cents(v):
@@ -58,7 +60,7 @@ def calculate(c,d,x,account_id=None):
         lines.append({"id":pid,"name":p["name"],"qty":qty,"unit":unit,"total":unit*qty})
     subtotal=sum(l["total"] for l in lines)
     shipping=0 if z["pickup"] or (z["free_from"] is not None and subtotal>=z["free_from"]) else z["fee"]
-    promotion,discount,shipping_discount=promo.choose(c,lines,subtotal,shipping,x.get("coupon",""))
+    promotion,discount,shipping_discount=promo.choose(c,lines,subtotal,shipping,x.get("coupon",""),guard=lambda discount: reports.protected(d,lines,discount))
     return {"lines":lines,"subtotal":subtotal,"shipping":shipping,"discount":discount,"shipping_discount":shipping_discount,"promotion":promotion,"total":subtotal+shipping-discount-shipping_discount,"zone":z["name"],"pickup":bool(z["pickup"]),"professional":professional}
 def quote(connect,x,account_id=None):
     with closing(connect()) as c:
@@ -88,6 +90,7 @@ def create(connect,x,account_id=None):
         update_stock(c,d)
         c.execute("INSERT INTO cod_orders VALUES(?,?,?,?)",(ref,request_id,fingerprint,json.dumps(o,ensure_ascii=False)))
         promo.redeem(c,ref,q["promotion"])
+        reports.capture(c,ref,d,q)
         return {"ref":ref,"total":q["total"],"status":"Solicitado"}
 def list_orders(c):
     return [json.loads(r[0]) for r in c.execute("SELECT data FROM cod_orders ORDER BY rowid DESC LIMIT 500")]
