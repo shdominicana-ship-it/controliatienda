@@ -1,0 +1,15 @@
+# Optional overlay: enable only after configuring a trusted SMTP provider.
+services:
+  app:
+    environment:
+      CONTROLIA_SMTP_ENABLED: "1"
+      CONTROLIA_SMTP_HOST: ${CONTROLIA_SMTP_HOST:?Define SMTP host}
+      CONTROLIA_SMTP_PORT: ${CONTROLIA_SMTP_PORT:-465}
+      CONTROLIA_SMTP_USER: ${CONTROLIA_SMTP_USER:?Define SMTP user}
+      CONTROLIA_SMTP_PASSWORD: ${CONTROLIA_SMTP_PASSWORD:?Define SMTP password}
+      CONTROLIA_SMTP_FROM: ${CONTROLIA_SMTP_FROM:?Define verified sender}
+    networks:
+      private: {}
+      smtp_egress: {}
+networks:
+  smtp_egress: {}
