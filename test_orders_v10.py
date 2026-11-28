@@ -1,3 +1,4 @@
+import smart_advisor_v34a as smart_advisor
 import copy, json, tempfile, unittest, sqlite3
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -264,5 +265,29 @@ class OrdersTest(unittest.TestCase):
             cod.update_stock(c,d)
             self.assertEqual(reviews.public(c,10003)["count"],0)
 
+
+    def test_smart_advisor_explicit_evidence(self):
+        with self.connect() as c:
+            smart_advisor.init(c)
+            _,d=cod.snapshot(c)
+            base=d[cod.PRODUCTS][0]
+            base.update(model="Test A",sku="TEST-A",protocols="Zigbee")
+            other={**base,"id":909090,"name":"Test B","model":"Test B","sku":"TEST-B"}
+            d[cod.PRODUCTS].append(other)
+            cod.update_stock(c,d)
+            pair={"a":base["id"],"b":other["id"]}
+            self.assertEqual(smart_advisor.check(c,pair)["status"],"unknown")
+            rule={**pair,"status":"requires","scope":"Prueba de integración","conditions":"Requiere controlador y modo probado","evidence":"https://example.com/manual","reverify":True}
+            cfg=smart_advisor.read(c)
+            with self.assertRaises(ValueError):smart_advisor.save(c,{"revision":cfg["revision"],"data":{"enabled":True,"rules":[{**rule,"reverify":False}]}})
+            result=smart_advisor.save(c,{"revision":cfg["revision"],"data":{"enabled":True,"rules":[rule]}})
+            self.assertEqual(smart_advisor.check(c,pair)["status"],"requires")
+            self.assertEqual(smart_advisor.check(c,{"a":pair["b"],"b":pair["a"]})["scope"],rule["scope"])
+            self.assertIsNone(smart_advisor.save(c,{"revision":cfg["revision"],"data":result["data"]}))
+            other["protocols"]="Wi-Fi"
+            cod.update_stock(c,d)
+            self.assertEqual(smart_advisor.check(c,pair)["status"],"unknown")
+            smart_advisor.save(c,{"revision":result["revision"],"data":result["data"]})
+            self.assertEqual(smart_advisor.check(c,pair)["status"],"unknown")
 
 if __name__=='__main__':unittest.main()
