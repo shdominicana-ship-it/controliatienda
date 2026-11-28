@@ -19,6 +19,7 @@ import kits_v25 as kits
 import wholesale_v27 as wholesale
 import retention_v28 as retention
 import documents_v29b as documents
+import marketing_v30 as marketing
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
 SEED=json.loads((ROOT/'seed.json').read_text(encoding='utf-8'))
@@ -46,6 +47,7 @@ def init(password=None):
         kits.init(c)
         wholesale.init(c)
         retention.init(c)
+        marketing.init(c)
         c.execute('CREATE TABLE IF NOT EXISTS auth (id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, digest TEXT)')
         c.execute('INSERT OR IGNORE INTO settings VALUES(1,0,?)',(json.dumps(SEED,ensure_ascii=False),))
         rev,raw=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
@@ -163,6 +165,8 @@ class Handler(BaseHTTPRequestHandler):
         payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d,professional),'csrf':sess['csrf'] if sess else '','professional':professional}
         with closing(connect()) as c:
             cfg=site.read(c)
+            payload['marketing']=marketing.public(c)
+            marketing_cfg=marketing.read(c)['data']
             payload['banners']=banners.public(c)
             payload['recommendations']=recommendations.public(c)
             payload['kits']=kits.public(c)
@@ -170,8 +174,17 @@ class Handler(BaseHTTPRequestHandler):
         payload['site']=cfg
         html=(ROOT/'index.html').read_text(encoding='utf-8')
         html=re.sub(r'<title>.*?</title>',lambda m:'<title>'+site.title(cfg['data'],d['nexora-identity-v2'])+'</title>',html,count=1)
+        lang=parse_qs(urlsplit(self.path).query).get('lang',['es'])[0]
+        if not admin and lang=='en':
+            cfg={'revision':cfg['revision'],'data':{**cfg['data'],'seo_title':marketing_cfg['seo_title_en'] or cfg['data']['seo_title'],'seo_description':marketing_cfg['seo_description_en'] or cfg['data']['seo_description']}}
+            html=html.replace('<html lang="es">','<html lang="en">',1)
+        if not admin:
+            from html import escape
+            og='<meta property="og:type" content="website"><meta property="og:title" content="'+site.title(cfg['data'],d['nexora-identity-v2'])+'"><meta property="og:description" content="'+escape(cfg['data']['seo_description'],quote=True)+'">'
+            if marketing_cfg['social_image']:og+='<meta property="og:image" content="'+escape(marketing_cfg['social_image'],quote=True)+'">'
+            html=html.replace('</head>',og+'</head>',1)
         html=html.replace('</head>',site.meta(cfg['data'])+'<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/documents-v29b.js"></script><script src="/store-i18n-v29a.js"></script></body>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/documents-v29b.js"></script><script src="/store-i18n-v29a.js"></script><script src="/marketing-v30.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         if not deployment.allowed_host(DEPLOY,self.headers.get('Host',''),self.server.server_port):return self.api(403,{'error':'Host no autorizado'})
@@ -194,6 +207,11 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/reports-v13.js':return self.send(200,(ROOT/'reports-v13.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/advisor-v14.js':return self.send(200,(ROOT/'advisor-v14.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/documents-v29b.js':return self.send(200,(ROOT/'documents-v29b.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/marketing-v30.js':return self.send(200,(ROOT/'marketing-v30.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/robots.txt':return self.send(200,'User-agent: *\nDisallow: /\n','text/plain; charset=utf-8')
+        if p=='/api/admin/marketing':
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            with closing(connect()) as c:return self.api(200,{'config':marketing.read(c),'report':marketing.report(c)})
         if p=='/api/admin/document-config':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with closing(connect()) as c:return self.api(200,documents.read(c))
@@ -342,6 +360,15 @@ class Handler(BaseHTTPRequestHandler):
                     result=retention.view(c,x) if p.endswith('view') else {'ok':True} if retention.delete(c,x) else None
                 return self.api(200,result) if result else self.api(404,{'error':'Carrito vencido o código incorrecto.'})
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p=='/api/marketing/event':
+            if not self.allow_attempt(p,120):return self.api(429,{'error':'Demasiados eventos.'})
+            try:
+                x=json.loads(self.body())
+                with closing(connect()) as c,c:
+                    c.execute('BEGIN IMMEDIATE')
+                    result=marketing.event(c,x)
+                return self.api(200,{'recorded':result})
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/document/pdf':
             if not self.allow_attempt(p,30):return self.api(429,{'error':'Demasiadas solicitudes. Intenta en cinco minutos.'})
             try:
@@ -414,6 +441,15 @@ class Handler(BaseHTTPRequestHandler):
                 with closing(connect()) as c,c:
                     url=media.store(c,x.get('image'))
                 return self.api(201,{'url':url})
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p=='/api/admin/marketing':
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                with closing(connect()) as c,c:
+                    c.execute('BEGIN IMMEDIATE')
+                    result=marketing.save(c,x)
+                return self.api(200,result) if result else self.api(409,{'error':'Configuración modificada. Actualiza antes de guardar.'})
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/admin/document-config':
             try:
