@@ -76,6 +76,29 @@ with tempfile.TemporaryDirectory() as td:
             assert guest.request.get(base+"/api/admin/banners").status==401
             expect(p.locator(".kit-card")).to_contain_text("Kit de prueba")
             assert guest.request.get(base+"/api/admin/kits").status==401
+            p.get_by_role("button",name="Cotizar al por mayor",exact=True).click()
+            quote_form=p.locator("dialog[open] .wholesale-form")
+            quote_form.get_by_label("Nombre",exact=True).fill("Cliente mayorista")
+            quote_form.get_by_label("Teléfono",exact=True).fill("8295550101")
+            quote_form.get_by_label("Describe tu necesidad",exact=False).fill("Necesito equipos para un proyecto")
+            quote_form.get_by_label("Autorizo a CONTROLIA a contactarme para esta solicitud").check()
+            quote_form.get_by_role("button",name="Enviar solicitud mayorista").click()
+            expect(p.locator("dialog[open]").get_by_role("heading",name="Solicitud recibida")).to_be_visible()
+            quote_code=p.locator(".wholesale-receipt").inner_text()
+            assert re.fullmatch("[a-f0-9]{32}",quote_code)
+            qlist=admin.request.get(base+"/api/admin/wholesale")
+            assert qlist.ok and len(qlist.json())==1
+            assert guest.request.get(base+"/api/admin/wholesale").status==401
+            qref=qlist.json()[0]["ref"]
+            qoffer=admin.request.post(base+"/api/admin/wholesale",headers={"Origin":base,"X-CSRF-Token":csrf},data={"ref":qref,"revision":0,"action":"offer","lines":[{"name":"Equipo de prueba","qty":10,"unit":10000}],"shipping":0,"expires":int(time.time())+3600,"terms":"Prueba sin compromiso"})
+            assert qoffer.ok,qoffer.text()
+            p.get_by_role("button",name="Consultar mi cotización").click()
+            expect(p.locator("dialog[open]").get_by_text("Equipo de prueba",exact=False)).to_be_visible()
+            p.once("dialog",lambda dialog:dialog.accept())
+            p.get_by_role("button",name="Confirmar interés en esta oferta").click()
+            expect(p.locator("dialog[open]").get_by_text("Interés registrado.",exact=False)).to_be_visible()
+            p.locator("dialog[open]").get_by_role("button",name="Cerrar",exact=True).click()
+
             p.get_by_role("button",name="Cotizar instalación del kit").click()
             form=p.locator("dialog[open] .kit-form")
             form.get_by_label("Nombre",exact=True).fill("Cliente prueba")
