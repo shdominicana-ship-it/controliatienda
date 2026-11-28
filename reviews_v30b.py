@@ -45,13 +45,20 @@ def moderate(c,x):
 def admin(c):
     return [{**json.loads(raw),"revision":rev,"audit":[{"revision":r,"data":json.loads(v),"at":t} for r,v,t in c.execute("SELECT revision,data,at FROM review_audit WHERE review_id=? ORDER BY revision DESC LIMIT 20",(rid,))]} for rid,rev,raw in c.execute("SELECT id,revision,data FROM product_reviews ORDER BY rowid DESC LIMIT 200")]
 def public(c,pid):
-    p=catalog(c).get(pid)
+    known=catalog(c);p=known.get(pid)
     if not p:return {"count":0,"average":None,"reviews":[]}
-    identity=[p["name"],p.get("sku",""),p.get("model","")]
+    group=p.get("variant_group")
+    members={k:v for k,v in known.items() if v.get("variant_group")==group} if group else {pid:p}
     count=total=0;items=[]
-    for (raw,) in c.execute("SELECT data FROM product_reviews WHERE product_id=? ORDER BY rowid DESC",(pid,)):
+    placeholders=",".join("?" for _ in members)
+    for product_id,raw in c.execute("SELECT product_id,data FROM product_reviews WHERE product_id IN ("+placeholders+") ORDER BY rowid DESC",tuple(members)):
+        variant=members[product_id]
+        identity=[variant["name"],variant.get("sku",""),variant.get("model","")]
         d=json.loads(raw)
         if d["status"]!="published" or d["identity"]!=identity:continue
         rating=d["original"]["rating"];count+=1;total+=rating
-        if len(items)<50:items.append({"alias":d["alias"],"rating":rating,"comment":d["comment"],"edited":d["comment"]!=d["original"]["comment"],"reply":d["reply"],"created":d["created"]})
-    return {"count":count,"average":round(total/count,1) if count else None,"reviews":items}
+        if len(items)<50:
+            item={"alias":d["alias"],"rating":rating,"comment":d["comment"],"edited":d["comment"]!=d["original"]["comment"],"reply":d["reply"],"created":d["created"]}
+            if group:item["variant"]=variant["variant_options"]
+            items.append(item)
+    return {"count":count,"average":round(total/count,1) if count else None,"reviews":items,"family":bool(group)}
