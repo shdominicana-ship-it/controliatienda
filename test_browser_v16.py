@@ -33,6 +33,9 @@ with tempfile.TemporaryDirectory() as td:
             p=guest.new_page();errors=[];p.on("pageerror",lambda error:errors.append(str(error)))
             p.goto(base+"/",wait_until="domcontentloaded")
             expect(p.locator(".hero-photo-default")).to_be_attached()
+            expect(p.locator("#herotitle")).to_contain_text("Un hogar más inteligente.")
+            expect(p.locator(".wa-header")).to_be_visible()
+            expect(p.locator(".wa-header")).to_have_attribute("href",re.compile(r"^https://wa\.me/18297584030\?text="))
             expect(p.locator(".product-art .photo-pending").first).to_be_visible()
             assert p.locator(".product-art svg").count()==0, "No usar ilustraciones como fotografías"
             expect(p.locator("#codheadline")).to_contain_text("paga al recibir",ignore_case=True)
