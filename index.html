@@ -76,7 +76,7 @@ function familyRepresentative(key){const members=products.filter(p=>p.active!==f
 function isFavorite(p){return favs.has(familyKey(p))||familyMembers(p).some(v=>favs.has(v.id))}
 function toggleFavorite(p){if(!p)return;const was=isFavorite(p);favs.delete(familyKey(p));for(const v of familyMembers(p))favs.delete(v.id);if(!was)favs.add(familyKey(p));save('nexora-favs',[...favs])}
 let toastTimer;function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2100)}
-function rebuildNav(){$('nav').innerHTML=`<button class="navbtn active" data-cat="Todas">Inicio</button>${cats.map(c=>`<div class="navitem"><button class="navbtn" data-cat="${esc(c.name)}">${esc(c.name)}${c.subs.length?icon('chevron'):''}</button>${c.subs.length?`<div class="dropdown">${c.subs.map(s=>`<button data-cat="${esc(c.name)}" data-sub="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}</div>`).join('')}<button class="navbtn offer" id="offersnav">Ofertas ↗</button>${serverMode&&!serverMode.admin?`<button class="navbtn" data-contact-menu>Contacto</button>`:""}`;
+function rebuildNav(){$('nav').innerHTML=`<button class="navbtn active" data-cat="Todas">Inicio</button>${cats.map(c=>`<div class="navitem"><button class="navbtn" data-cat="${esc(c.name)}">${esc(c.name)}${c.subs.length?icon('chevron'):''}</button>${c.subs.length?`<div class="dropdown">${c.subs.map(s=>`<button data-cat="${esc(c.name)}" data-sub="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}</div>`).join('')}<button class="navbtn offer" id="offersnav">Ofertas ↗</button><button type="button" class="navbtn" id="a34nav">Asesor CONTROLIA</button>${serverMode&&!serverMode.admin?`<button class="navbtn" data-contact-menu>Contacto</button>`:""}`;
 $('categories').innerHTML=cats.map(c=>`<button class="cat" data-cat="${esc(c.name)}">${icon(c.icon)}<strong>${esc(c.name)}</strong><small>${esc(c.desc)}</small></button>`).join('');$('footcats').innerHTML=cats.map(c=>`<button data-cat="${esc(c.name)}">${esc(c.name)}</button>`).join('');
 document.querySelector('.brandstrip').innerHTML='<span>Marcas de domótica</span>'+allBrands('Domótica').map(b=>`<button data-brand="${esc(b)}">${esc(b)}</button>`).join('');}rebuildNav();
 function go(cat='Todas',sub='',brand=''){state={...state,cat,sub,brand,q:'',fav:false,offers:false,protocol:'',platform:''};$('search').value='';render();$('catalogo').scrollIntoView({behavior:'smooth',block:'start'})}function filterbtn(name,attr,value,active){return `<button ${attr}="${esc(value)}" class="${active?'active':''}">${esc(name)}</button>`}
@@ -235,4 +235,115 @@ if(typeof document!=='undefined'&&(!serverMode||serverMode.admin)){
  const img=af.elements.image;img.type='text';img.closest('label').firstChild.textContent='Foto HTTPS o archivo cargado ';const up=document.createElement('label');up.innerHTML='Subir fotografía JPG, PNG o WebP<input type="file" id="v9photo" accept="image/jpeg,image/png,image/webp"><small id="v9photostatus">Se comprime a JPEG para el piloto. Guarda el producto para aplicar.</small>';img.closest('label').after(up);$('v9photo').onchange=async()=>{const status=$('v9photostatus'),f=$('v9photo').files[0];let bitmap;try{if(!f||!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>8000000)throw Error('Foto inválida o superior a 8 MB');const productAtStart=editing;bitmap=await createImageBitmap(f);const canvas=document.createElement('canvas'),scale=Math.min(1,900/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);let data='';for(let q=.85;q>=.25;q-=.1){data=canvas.toDataURL('image/jpeg',q);if(validProductImage(data))break}if(!validProductImage(data))throw Error('No se pudo comprimir; usa una foto menor');if(editing!==productAtStart||$('adeditor').hidden)throw Error('El producto cambió; selecciona la foto nuevamente');if(serverMode?.admin){const response=await fetch('/api/admin/photo',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':serverMode.csrf},body:JSON.stringify({image:data})});const out=await response.json();if(!response.ok)throw Error(out.error||'No se pudo cargar la foto');if(editing!==productAtStart||$('adeditor').hidden)throw Error('El producto cambió; selecciona la foto nuevamente');data=out.url}img.value=data;status.textContent='Foto lista. Guarda el producto y publica.'}catch(e){status.textContent=e.message}finally{bitmap?.close();$('v9photo').value=''}};
 }
 
-</script><script>document.getElementById("codHeaderBadge").addEventListener("click",()=>document.getElementById("codlearn").click());</script></body></html>
+</script><script>document.getElementById("codHeaderBadge").addEventListener("click",()=>document.getElementById("codlearn").click());</script>
+<style>
+#advisor34{border:0;border-radius:18px;padding:0;width:min(900px,94vw);max-height:88vh;color:var(--ink);box-shadow:0 20px 75px #10203955}
+#advisor34::backdrop{background:#101d3299}
+#a34nav{color:#087f70;font-weight:800;white-space:nowrap}
+#a34nav:hover{background:#e6faf5}
+.a34head{position:sticky;top:0;background:#101d32;color:white;display:flex;justify-content:space-between;align-items:center;padding:16px 22px;z-index:2;gap:12px}
+.a34head h2{margin:0;font-size:20px}.a34head button{border:0;background:#ffffff20;color:white;border-radius:9px;padding:8px 12px}
+.a34body{padding:22px}.a34body h3{margin:0 0 8px}.a34body p{line-height:1.5}
+.a34grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.a34tile,.a34result{border:1px solid var(--line);background:#fff;border-radius:12px;padding:14px;text-align:left;color:var(--ink)}
+.a34tile:hover{border-color:#159b85;background:#f3fffc}.a34tile strong{display:block;margin-bottom:6px}.a34tile span,.a34note{color:var(--muted);font-size:13px}
+.a34form{display:grid;gap:12px;margin:16px 0}.a34form label{display:grid;gap:5px;font-size:14px;font-weight:600}.a34form select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}
+.a34results{display:grid;gap:10px}.a34result p{margin:7px 0}.a34result button,.a34back{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:white;color:var(--ink)}
+.a34status{display:inline-block;font-size:12px;font-weight:700;padding:5px 8px;border-radius:6px;background:#edf1f6;color:#334155}
+.a34status.additional{background:#fff1d5;color:#875600}.a34status.incompatible{background:#fee5e5;color:#9f2424}
+@media(max-width:540px){.a34grid{grid-template-columns:1fr}.a34body{padding:15px}.a34head{padding:13px 15px}}
+</style>
+<script>
+/* V34A: conservative compatibility foundation and independent customer menu.
+   Catalog metadata is not an explicit model-to-model compatibility registry. */
+(()=>{
+'use strict';
+const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const list=(p,k)=>String(p?.[k]??'').split(',').map(norm).filter(Boolean);
+const reviewed=p=>p?.verified==='true'&&!!String(p.model??'').trim()&&/^https:\/\//i.test(String(p.datasheet??''));
+const states={compatible:'Compatible',additional:'Requisitos adicionales',incompatible:'No compatible',unknown:'Por confirmar'};
+function evaluate(p,protocol='',platform=''){
+ const pp=list(p,'protocols'),pf=list(p,'platforms');
+ if(!reviewed(p))return {status:'unknown',reason:'Ficha sin modelo y documentación revisados. Confirma antes de comprar.'};
+ if(protocol&&pp.length&&!pp.includes(norm(protocol)))return {status:'incompatible',reason:'El protocolo elegido no figura entre los protocolos declarados del modelo. No coincide como conexión nativa; podría requerir un puente.'};
+ if(platform&&pf.length&&!pf.includes(norm(platform)))return {status:'unknown',reason:'La plataforma elegida no figura en la ficha; confirma si existe una integración o puente.'};
+ if(protocol&&!pp.length||platform&&!pf.length)return {status:'unknown',reason:'Faltan datos técnicos del protocolo o plataforma seleccionados.'};
+ const hub=norm(p.hub);
+ if((hub&&!['no','no requiere','no requerido','no aplica','ninguno','n/a'].includes(hub)&&!hub.includes('confirmar'))||pp.includes('zigbee')||pp.includes('z-wave'))return {status:'additional',reason:'Confirma el coordinador, controlador o puente compatible con este modelo y sus funciones.'};
+ return {status:'unknown',reason:'La ficha puede coincidir con tus preferencias; todavía se deben confirmar modelo, alimentación, carga y compatibilidad del sistema.'};
+}
+function pair(a,b,mode='bridge'){
+ if(!a||!b||a.id===b.id)return {status:'unknown',reason:'Selecciona dos equipos diferentes.'};
+ if(!reviewed(a)||!reviewed(b))return {status:'unknown',reason:'Al menos un equipo carece de ficha técnica revisada; no se puede confirmar compatibilidad.'};
+ if(a.cat==='Audio'||b.cat==='Audio')return {status:'unknown',reason:'Comprueba impedancia, potencia RMS, tipo de altavoz (activo/pasivo), entradas y salidas del amplificador, y conexiones. La categoría o marca no acredita compatibilidad.'};
+ const pa=list(a,'protocols'),pb=list(b,'protocols'),shared=pa.filter(x=>pb.includes(x)),common=list(a,'platforms').filter(x=>list(b,'platforms').includes(x));
+ if(!pa.length||!pb.length)return {status:'unknown',reason:'Faltan los protocolos declarados de uno o ambos equipos.'};
+ if(!shared.length&&mode==='direct')return {status:'incompatible',reason:'No comparten protocolo declarado para comunicación directa. Evalúa un controlador o puente compatible con los modelos.'};
+ if(!shared.length)return {status:'additional',reason:'Protocolos distintos: se requiere comprobar una integración mediante controlador o puente. '+(common.length?'Plataforma declarada en ambos: '+common.join(', ')+'. No acredita funciones compartidas.':'No se ha documentado una plataforma común.')};
+ if(shared.some(x=>['zigbee','z-wave','thread'].includes(x)))return {status:'additional',reason:'Protocolo en común; confirma coordinador/controlador, perfiles, versión y soporte de los modelos.'};
+ return {status:'unknown',reason:'Comparten '+shared.join(', ')+', pero no existe una regla documentada para este par de modelos. No se garantiza interoperabilidad.'};
+}
+window.CONTROLIA_ADVISOR_V34=Object.freeze({evaluate,pair,reviewed,states:Object.freeze(states)});
+const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n};
+const btn=(t,fn,cls)=>{const n=el('button',t,cls);n.type='button';n.addEventListener('click',fn);return n};
+const dlg=el('dialog');dlg.id='advisor34';dlg.setAttribute('aria-labelledby','a34title');
+const header=el('div',undefined,'a34head'),heading=el('h2','Asesor CONTROLIA');heading.id='a34title';
+header.append(heading,btn('Cerrar ×',()=>dlg.close()));
+const body=el('div',undefined,'a34body');dlg.append(header,body);document.body.append(dlg);
+const active=()=>products.filter(p=>p.active!==false);
+const label=p=>[p.brand,p.name,p.model,p.variant_color,p.variant_buttons?String(p.variant_buttons)+' botones':''].filter(Boolean).join(' · ');
+function select(parent,title,options){const l=el('label',title),s=el('select');for(const [v,t] of options){const o=el('option',t);o.value=String(v);s.append(o)}l.append(s);parent.append(l);return s}
+function start(title){body.replaceChildren(btn('← Inicio del asesor',home,'a34back'),el('h3',title));}
+function badge(r){return el('span',states[r.status],'a34status '+r.status)}
+function note(t){return el('p',t,'a34note')}
+function tile(t,sub,fn){const b=btn('',fn,'a34tile');b.append(el('strong',t),el('span',sub));return b}
+function home(){
+ body.replaceChildren(el('h3','¿Qué deseas instalar?'),el('p','Te ayudamos a elegir según tus necesidades, protocolos y requisitos técnicos.'));
+ const g=el('div',undefined,'a34grid');
+ g.append(tile('Domótica inteligente','Elige lo que deseas automatizar y tu plataforma.',()=>browse('Domótica')),tile('Sistemas de audio','Explora amplificadores, bocinas y accesorios.',()=>browse('Audio')),tile('Verificar compatibilidad','Compara dos modelos antes de comprarlos.',compare),tile('Diseñar mi proyecto','Organiza las necesidades y solicita apoyo técnico.',project));
+ body.append(g,note('Las sugerencias son preliminares. Solo se confirmará compatibilidad cuando exista evidencia técnica explícita para los modelos y condiciones de instalación.'));
+}
+function browse(category){
+ start(category==='Audio'?'Sistemas de audio':'Domótica inteligente');
+ const f=el('div',undefined,'a34form'),subs=cats.find(c=>c.name===category)?.subs||[];
+ const goal=select(f,'¿Qué necesitas?',[['','Todas las opciones'],...subs.map(s=>[s,s])]);
+ const proto=category==='Domótica'?select(f,'¿Qué protocolo utilizas?',[['','No sé / sin preferencia'],...protocolOptions.map(s=>[s,s])]):null;
+ const plat=category==='Domótica'?select(f,'¿Con qué plataforma deseas controlar?',[['','No sé / sin preferencia'],...platformOptions.map(s=>[s,s])]):null;
+ const out=el('div',undefined,'a34results');out.setAttribute('aria-live','polite');
+ function show(){
+  out.replaceChildren();const items=active().filter(p=>p.cat===category&&(!goal.value||p.sub===goal.value)&&p.stock>0).map(p=>({p,r:evaluate(p,proto?.value,plat?.value)})).filter(x=>x.r.status!=='incompatible');
+  items.sort((a,b)=>Number(reviewed(b.p))-Number(reviewed(a.p))||effective(a.p)-effective(b.p));
+  if(!items.length)out.append(note('No hay productos disponibles para estos filtros.'));
+  for(const {p,r} of items){const c=el('div',undefined,'a34result');c.append(el('strong',label(p)),el('p',money(effective(p))),badge(r),el('p',r.reason),btn('Ver ficha y elegir cantidad',()=>{dlg.close();detail(p.id)}));out.append(c)}
+ }
+ f.addEventListener('change',show);body.append(f);
+ if(category==='Audio')body.append(note('Antes de comprar, verifica impedancia, potencia RMS, amplificación activa/pasiva, conectores y cantidad de zonas.'));
+ body.append(out);show();
+}
+function compare(){
+ start('Verificador de compatibilidad');const f=el('div',undefined,'a34form'),opts=[['','Seleccionar equipo'],...active().filter(p=>p.cat==='Domótica'||p.cat==='Audio').map(p=>[p.id,label(p)])];
+ const a=select(f,'Primer equipo',opts),b=select(f,'Segundo equipo',opts),mode=select(f,'Tipo de integración',[['bridge','Mediante plataforma o puente'],['direct','Comunicación directa']]);
+ const out=el('div',undefined,'a34result');out.setAttribute('aria-live','polite');
+ function check(){out.replaceChildren();if(!a.value||!b.value){out.append(note('Selecciona dos productos para evaluar.'));return}const r=pair(active().find(p=>String(p.id)===a.value),active().find(p=>String(p.id)===b.value),mode.value);out.append(badge(r),el('p',r.reason))}
+ f.addEventListener('change',check);body.append(f,out);check();
+}
+function project(){
+ start('Diseñar mi proyecto');body.append(el('p','Empieza seleccionando una categoría. La primera etapa organiza las necesidades y permite revisar los productos del catálogo.'));
+ const g=el('div',undefined,'a34grid');g.append(tile('Proyecto de domótica','Revisar necesidades y equipos.',()=>browse('Domótica')),tile('Proyecto de audio','Explorar equipos de sonido.',()=>browse('Audio')));
+ body.append(g,note('Las cotizaciones integradas y el guardado de proyectos llegarán en una fase posterior. El servicio de asesoría existente permanece disponible en la instalación con servidor.'));
+}
+function open(){home();if(!dlg.open)dlg.showModal()}
+document.addEventListener('click',e=>{if(e.target.closest('#a34nav')){e.preventDefault();open()}});
+if(serverMode?.admin){
+ const bar=document.querySelector('.serverbar');
+ if(bar)bar.append(btn('Asesor CONTROLIA · Fichas técnicas',()=>{
+  start('Control técnico del catálogo');
+  const relevant=active().filter(p=>p.cat==='Domótica'||p.cat==='Audio');
+  body.append(el('p',relevant.filter(reviewed).length+' de '+relevant.length+' fichas revisadas con modelo y enlace técnico.'));
+  for(const p of relevant.filter(p=>!reviewed(p))){const c=el('div',undefined,'a34result');c.append(el('strong',label(p)),note('Pendiente de revisión: completar modelo, protocolos, plataforma, alimentación, hub y documentación en el editor de productos.'));body.append(c)}
+  if(!dlg.open)dlg.showModal()
+ }));
+}
+})();
+</script>
+</body></html>
