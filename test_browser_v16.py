@@ -34,8 +34,8 @@ with tempfile.TemporaryDirectory() as td:
             p.goto(base+"/",wait_until="domcontentloaded")
             expect(p.locator(".hero-photo-default")).to_be_attached()
             expect(p.locator("#herotitle")).to_contain_text("Un hogar más inteligente.")
-            expect(p.locator(".wa-header")).to_be_visible()
-            expect(p.locator(".wa-header")).to_have_attribute("href",re.compile(r"^https://wa\.me/18297584030\?text="))
+            expect(p.locator(".wa-float")).to_be_visible()
+            expect(p.locator(".wa-float")).to_have_attribute("href",re.compile(r"^https://wa\.me/18297584030\?text="))
             expect(p.locator(".product-art .photo-pending").first).to_be_visible()
             assert p.locator(".product-art svg").count()==0, "No usar ilustraciones como fotografías"
             expect(p.locator("#codheadline")).to_contain_text("paga al recibir",ignore_case=True)
@@ -104,6 +104,8 @@ with tempfile.TemporaryDirectory() as td:
             m.goto(base+"/")
             expect(m.locator("#codheadline")).to_be_visible()
             expect(m.locator("#cartbtn")).to_be_visible()
+            expect(m.locator(".wa-float")).to_be_visible()
+            assert m.locator(".wa-float").evaluate("(e)=>getComputedStyle(e).position")== "fixed"
             assert not errors,errors
             browser.close()
             print("PASS: navegador escritorio/móvil, administración y pedido contra entrega")
