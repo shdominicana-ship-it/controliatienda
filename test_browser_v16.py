@@ -32,6 +32,8 @@ with tempfile.TemporaryDirectory() as td:
             guest=browser.new_context(viewport={"width":1440,"height":900})
             p=guest.new_page();errors=[];p.on("pageerror",lambda error:errors.append(str(error)))
             p.goto(base+"/")
+            expect(p.locator(".product-art .photo-pending").first).to_be_visible()
+            assert p.locator(".product-art svg").count()==0, "No usar ilustraciones como fotografías"
             expect(p.locator("#codheadline")).to_contain_text("paga al recibir",ignore_case=True)
             expect(p.get_by_role("button",name="Diseña tu hogar inteligente",exact=True)).to_be_visible()
             p.locator('[data-add="1"]').first.click()
