@@ -30,6 +30,28 @@ class DeploymentTests(unittest.TestCase):
         self.assertTrue(lim.take("login","a",1));self.assertFalse(lim.take("login","a",1))
         self.assertTrue(lim.take("login","b",1));self.assertFalse(lim.take("login","c",1))
         now[0]=301;self.assertTrue(lim.take("login","c",1))
+    def test_rate_limit_concurrent_and_exact_expiry(self):
+        from concurrent.futures import ThreadPoolExecutor
+        now=[0]
+        limiter=security.RateLimits(capacity=8,window=300,clock=lambda:now[0])
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            decisions=list(pool.map(lambda _:limiter.take("login","192.0.2.5",5),range(40)))
+        self.assertEqual(sum(decisions),5)
+        self.assertTrue(limiter.take("quote","192.0.2.5",1))
+        self.assertTrue(limiter.take("login","192.0.2.6",5))
+        now[0]=299
+        self.assertFalse(limiter.take("login","192.0.2.5",5))
+        now[0]=300
+        self.assertTrue(limiter.take("login","192.0.2.5",5))
+
+    def test_forwarded_identity_validation(self):
+        proxy="172.31.240.2"
+        for supplied in ("", "garbage", "192.0.2.1:1234", "192.0.2.1, 192.0.2.2"):
+            self.assertEqual(security.client_ip(proxy,supplied,proxy),proxy)
+        self.assertEqual(security.client_ip("192.0.2.5","192.0.2.8",proxy),"192.0.2.5")
+        self.assertEqual(security.client_ip(proxy,"2001:db8::1",proxy),"2001:db8::1")
+        self.assertEqual(security.client_ip("invalid","192.0.2.1",proxy),"unknown")
+
     def test_readiness_is_private_advisory_and_readonly(self):
         c=sqlite3.connect(":memory:")
         try:
