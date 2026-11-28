@@ -261,6 +261,9 @@ if(typeof document!=='undefined'&&(!serverMode||serverMode.admin)){
 .a34status{display:inline-block;font-size:12px;font-weight:700;padding:5px 8px;border-radius:6px;background:#edf1f6;color:#334155}
 .a34status.additional{background:#fff1d5;color:#875600}.a34status.incompatible{background:#fee5e5;color:#9f2424}
 @media(max-width:540px){.a34grid{grid-template-columns:1fr}.a34body{padding:15px}.a34head{padding:13px 15px}}
+.a34projectline{display:grid;grid-template-columns:minmax(0,1fr) 68px auto;align-items:center;gap:8px;margin:8px 0}
+.a34projectline input,.a34form input,.a34form textarea,.a34result input[type=number]{min-width:0;max-width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.a34result textarea{width:100%;font:inherit}
 #cart-review-v34{padding:10px 20px;border-bottom:1px solid var(--line);background:#f6fafc}
 #cart-review-v34[hidden]{display:none}
 #cart-review-v34 small{display:block;font-size:11px;color:var(--muted);margin-top:4px}
@@ -307,12 +310,12 @@ const body=el('div',undefined,'a34body');dlg.append(header,body);document.body.a
 const active=()=>products.filter(p=>p.active!==false);
 const label=p=>[p.brand,p.name,p.model,p.variant_color,p.variant_buttons?String(p.variant_buttons)+' botones':''].filter(Boolean).join(' · ');
 function select(parent,title,options){const l=el('label',title),s=el('select');for(const [v,t] of options){const o=el('option',t);o.value=String(v);s.append(o)}l.append(s);parent.append(l);return s}
-function start(title){body.replaceChildren(btn('← Inicio del asesor',home,'a34back'),el('h3',title));}
+function start(title){body.replaceChildren(btn('← Inicio del asesor',home,'a34back'),el('h3',title));if(projectAreaId&&typeof projectArea==='function'&&projectArea()&&title!=='Mi proyecto inteligente')body.append(btn('Volver a mi proyecto · '+projectArea().name,project,'a34back'));}
 function badge(r){return el('span',states[r.status],'a34status '+r.status)}
 function note(t){return el('p',t,'a34note')}
 function tile(t,sub,fn){const b=btn('',fn,'a34tile');b.append(el('strong',t),el('span',sub));return b}
 function home(){
- body.replaceChildren(el('h3','¿Qué deseas instalar?'),el('p','Te ayudamos a elegir según tus necesidades, protocolos y requisitos técnicos.'));
+ projectAreaId=null;body.replaceChildren(el('h3','¿Qué deseas instalar?'),el('p','Te ayudamos a elegir según tus necesidades, protocolos y requisitos técnicos.'));
  const g=el('div',undefined,'a34grid');
  g.append(tile('Domótica inteligente','Elige lo que deseas automatizar y tu plataforma.',guidedDomotics),tile('Sistemas de audio','Explora amplificadores, bocinas y accesorios.',guidedAudio),tile('Verificar compatibilidad','Compara dos modelos antes de comprarlos.',compare),tile('Diseñar mi proyecto','Organiza las necesidades y solicita apoyo técnico.',project));
  body.append(g,note('Las sugerencias son preliminares. Solo se confirmará compatibilidad cuando exista evidencia técnica explícita para los modelos y condiciones de instalación.'));
@@ -412,7 +415,7 @@ window.CONTROLIA_AUDIO_V34=Object.freeze({audioOptions,approvedAudio});
 function audioCatalogSection(title,rows){
  const section=el('section',undefined,'a34results');section.append(el('h3',title));
  if(!rows.length)section.append(note('No hay fichas clasificadas disponibles. Solicita asesoría; no se sustituirá por un producto genérico.'));
- for(const p of rows){const c=el('div',undefined,'a34result');c.append(el('strong',label(p)),el('p',money(effective(p))+' por referencia de venta'),note((reviewed(p)?'Ficha revisada.':'Ficha pendiente de revisión.')+' · '+[p.audio_power_type==='active'?'Activa':p.audio_power_type==='passive'?'Pasiva':'',p.audio_ohms?p.audio_ohms+' Ω':'',p.audio_rms?p.audio_rms+' W RMS':''].filter(Boolean).join(' · ')),btn('Ver ficha y elegir cantidad',()=>{dlg.close();detail(p.id)}));section.append(c)}
+ for(const p of rows){const c=el('div',undefined,'a34result');c.append(el('strong',label(p)),el('p',money(effective(p))+' por referencia de venta'),note((reviewed(p)?'Ficha revisada.':'Ficha pendiente de revisión.')+' · '+[p.audio_power_type==='active'?'Activa':p.audio_power_type==='passive'?'Pasiva':'',p.audio_ohms?p.audio_ohms+' Ω':'',p.audio_rms?p.audio_rms+' W RMS':''].filter(Boolean).join(' · ')),btn('Ver ficha y elegir cantidad',()=>{dlg.close();detail(p.id)}),projectAddButton(p));section.append(c)}
  body.append(section);
 }
 function tvCatalog(state){
@@ -424,13 +427,13 @@ function tvCatalog(state){
  function change(){
   out.replaceChildren();const b=bars.find(p=>String(p.id)===bar.value);
   if(!b){out.append(note(bars.length?'Elige un modelo para revisar sus accesorios.':'No hay barras revisadas con la conexión indicada. Completa las fichas del catálogo.'));return}
-  const c=el('div',undefined,'a34result');c.append(el('strong',label(b)),el('p','Canales declarados: '+(b.audio_channels||'Por confirmar')),btn('Ver ficha de barra',()=>{dlg.close();detail(b.id)}));out.append(c);
+  const c=el('div',undefined,'a34result');c.append(el('strong',label(b)),el('p','Canales declarados: '+(b.audio_channels||'Por confirmar')),btn('Ver ficha de barra',()=>{dlg.close();detail(b.id)}),projectAddButton(b));out.append(c);
   for(const [role,needed,title] of [['sub',state.sub,'Subwoofer'],['rear',state.rear,'Bocinas traseras']]){
    if(!needed)continue;
    const rows=audioOptions(active(),role,role==='rear'?mount:'').filter(p=>approvedAudio(b,p,role,products,role==='rear'?mount:''));
    const group=el('div',undefined,'a34result');group.append(el('h3',title));
    if(!rows.length)group.append(note('No hay accesorios aprobados y disponibles para esta barra y montaje.'));
-   for(const p of rows)group.append(el('p',label(p)+' · '+money(effective(p))),note('SKU aprobado según la ficha. Confirma unidades por empaque, conexión y módulos adicionales.'),btn('Ver ficha '+p.name,()=>{dlg.close();detail(p.id)}));
+   for(const p of rows)group.append(el('p',label(p)+' · '+money(effective(p))),note('SKU aprobado según la ficha. Confirma unidades por empaque, conexión y módulos adicionales.'),btn('Ver ficha '+p.name,()=>{dlg.close();detail(p.id)}),projectAddButton(p));
    out.append(group)
   }
  }
@@ -475,7 +478,7 @@ function browse(category,prefs={}){
   out.replaceChildren();const items=active().filter(p=>p.cat===category&&(!goal.value||p.sub===goal.value)&&p.stock>0).map(p=>({p,r:evaluate(p,proto?.value,plat?.value)})).filter(x=>x.r.status!=='incompatible');
   items.sort((a,b)=>Number(reviewed(b.p))-Number(reviewed(a.p))||effective(a.p)-effective(b.p));
   if(!items.length)out.append(note('No hay productos disponibles para estos filtros.'));
-  for(const {p,r} of items){const c=el('div',undefined,'a34result');c.append(el('strong',label(p)),el('p',money(effective(p))),badge(r),el('p',r.reason),btn('Ver ficha y elegir cantidad',()=>{dlg.close();detail(p.id)}));out.append(c)}
+  for(const {p,r} of items){const c=el('div',undefined,'a34result');c.append(el('strong',label(p)),el('p',money(effective(p))),badge(r),el('p',r.reason),btn('Ver ficha y elegir cantidad',()=>{dlg.close();detail(p.id)}),projectAddButton(p));out.append(c)}
  }
  f.addEventListener('change',show);body.append(f);
  if(category==='Audio')body.append(note('Antes de comprar, verifica impedancia, potencia RMS, amplificación activa/pasiva, conectores y cantidad de zonas.'));
@@ -488,10 +491,147 @@ function compare(){
  function check(){out.replaceChildren();if(!a.value||!b.value){out.append(note('Selecciona dos productos para evaluar.'));return}const r=pair(active().find(p=>String(p.id)===a.value),active().find(p=>String(p.id)===b.value),mode.value);out.append(badge(r),el('p',r.reason))}
  f.addEventListener('change',check);body.append(f,out);check();
 }
+
+/* V34E: one local project, room-level product selections, live catalog pricing.
+   Never silently remove unavailable references or change the customer's cart. */
+const PROJECT_KEY='controlia-project-v34e';
+function cleanProject(raw){
+ const empty={name:'Mi proyecto',areas:[]};
+ if(!raw||typeof raw!=='object'||!Array.isArray(raw.areas))return empty;
+ const seen=new Set(),areas=[];
+ for(const a of raw.areas.slice(0,30)){
+  if(!a||typeof a.id!=='string'||!a.id||a.id.length>80||seen.has(a.id))continue;
+  seen.add(a.id);
+  const items=Object.create(null);
+  if(a.items&&typeof a.items==='object')for(const [k,v] of Object.entries(a.items).slice(0,200)){
+   if(/^[1-9]\d{0,14}$/.test(k)&&Number.isSafeInteger(+k)&&Number.isSafeInteger(v)&&v>=1&&v<=1000)items[k]=v;
+  }
+  areas.push({id:a.id,name:String(a.name||'Área').trim().slice(0,80)||'Área',notes:String(a.notes||'').slice(0,500),items});
+ }
+ return {name:String(raw.name||empty.name).trim().slice(0,100)||empty.name,areas};
+}
+function consolidateProject(project,rows,price){
+ const counts=new Map();
+ for(const a of project.areas)for(const [id,q] of Object.entries(a.items))counts.set(+id,(counts.get(+id)||0)+q);
+ const lookup=new Map(rows.map(p=>[p.id,p]));
+ return [...counts].map(([id,qty])=>{
+  const p=lookup.get(id),available=!!p&&p.active!==false,unit=available?price(p):null;
+  return {id,qty,p,available,stock:available?Math.min(1000,p.stock):0,unit,subtotal:unit===null?null:Math.round(unit*100)*qty/100};
+ });
+}
+function planTransfer(lines,cart){
+ const issues=[],next={...cart};
+ for(const l of lines){
+  const current=Number(cart[l.id]||0);
+  if(!l.available)issues.push({id:l.id,reason:'unavailable'});
+  else if(!Number.isSafeInteger(current)||current<0||!Number.isSafeInteger(l.qty)||l.qty<1||current+l.qty>l.stock)issues.push({id:l.id,reason:'stock'});
+  else next[l.id]=current+l.qty;
+ }
+ return {ok:lines.length>0&&!issues.length,issues,next:issues.length?null:next};
+}
+window.CONTROLIA_PROJECT_V34=Object.freeze({cleanProject,consolidateProject,planTransfer});
+let projectData;try{projectData=cleanProject(JSON.parse(localStorage.getItem(PROJECT_KEY)||'null'))}catch{projectData=cleanProject(null)}
+let projectAreaId=null,projectStorageOK=true;
+function storeProject(){try{localStorage.setItem(PROJECT_KEY,JSON.stringify(projectData));projectStorageOK=true}catch{projectStorageOK=false}return projectStorageOK}
+function projectMsg(s){const n=document.getElementById('a34projectmsg');if(n)n.textContent=s;else toast(s)}
+function projectArea(){return projectData.areas.find(a=>a.id===projectAreaId)}
+function projectLines(){return consolidateProject(projectData,products,effective)}
+function projectName(p,id){return p?label(p):'Referencia #'+id+' (no disponible)'}
+function appendProjectProduct(p,q=1){
+ const a=projectArea();
+ if(!a||!p||p.active===false||!Number.isSafeInteger(q)||q<1)return false;
+ const current=Number(a.items[p.id]||0);
+ if(current+q>1000||(!a.items[p.id]&&Object.keys(a.items).length>=200)){projectMsg('Límite de referencias o unidades por área alcanzado.');return false}
+ a.items[p.id]=current+q;
+ projectMsg(storeProject()?'Agregado a '+a.name+'.':'Agregado en memoria; no se pudo guardar en el navegador.');
+ return true;
+}
+function projectAddButton(p){
+ if(!projectArea())return el('span');
+ return btn('Agregar a '+projectArea().name,()=>appendProjectProduct(p),'a34back');
+}
+function projectField(parent,title,value,max,fn,multiline=false){
+ const l=el('label',title),n=el(multiline?'textarea':'input');n.value=value;n.maxLength=max;
+ n.addEventListener('change',()=>{fn(n.value);storeProject();});l.append(n);parent.append(l);return n;
+}
 function project(){
- start('Diseñar mi proyecto');body.append(el('p','Empieza seleccionando una categoría. La primera etapa organiza las necesidades y permite revisar los productos del catálogo.'));
- const g=el('div',undefined,'a34grid');g.append(tile('Proyecto de domótica','Revisar necesidades y equipos.',guidedDomotics),tile('Proyecto de audio','Explorar equipos de sonido.',guidedAudio));
- body.append(g,note('Las cotizaciones integradas y el guardado de proyectos llegarán en una fase posterior. El servicio de asesoría existente permanece disponible en la instalación con servidor.'));
+ start('Mi proyecto inteligente');
+ const msg=el('p');msg.id='a34projectmsg';msg.setAttribute('role','status');
+ const f=el('div',undefined,'a34form');projectField(f,'Nombre del proyecto',projectData.name,100,v=>projectData.name=v.trim()||'Mi proyecto');
+ const areaName=el('input');areaName.placeholder='Ej. Sala, terraza, cocina';areaName.maxLength=80;areaName.setAttribute('aria-label','Nombre de la nueva área');
+ const newRow=el('div',undefined,'a34form');newRow.append(areaName,btn('Agregar área',()=>{
+  const name=areaName.value.trim();if(!name){projectMsg('Escribe un nombre para el área.');return}
+  if(projectData.areas.length>=30){projectMsg('Máximo 30 áreas por proyecto.');return}
+  const id=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  projectData.areas.push({id,name,notes:'',items:{}});projectAreaId=id;storeProject();project();
+ },'primary'));
+ body.append(el('p','Organiza tus productos por espacio. No se reserva inventario al guardar un proyecto.'),f,newRow,msg);
+ if(!projectStorageOK)msg.textContent='El navegador no permite guardar el proyecto. Los cambios están solo en memoria.';
+ const grid=el('div',undefined,'a34results');
+ for(const a of projectData.areas){
+  const c=el('div',undefined,'a34result');c.append(el('h3',a.name));
+  const edit=el('div',undefined,'a34form');
+  projectField(edit,'Nombre del área',a.name,80,v=>{a.name=v.trim()||'Área';c.querySelector('h3').textContent=a.name});
+  projectField(edit,'Notas y necesidades',a.notes,500,v=>a.notes=v,true);c.append(edit);
+  for(const [id,q] of Object.entries(a.items)){
+   const p=products.find(p=>p.id===+id),line=el('div',undefined,'a34projectline'),n=el('input');
+   n.type='number';n.min='1';n.max='1000';n.step='1';n.value=String(q);n.setAttribute('aria-label','Cantidad de '+projectName(p,id));
+   n.onchange=()=>{const v=n.valueAsNumber;if(!Number.isSafeInteger(v)||v<1||v>1000){n.value=String(a.items[id]);projectMsg('Cantidad inválida.');return}a.items[id]=v;storeProject();project()};
+   line.append(el('span',projectName(p,id)+(p&&p.active!==false?' · '+money(effective(p)):' · No disponible')),n,btn('Quitar',()=>{delete a.items[id];storeProject();project()}));c.append(line);
+  }
+  const actions=el('div',undefined,'a34grid');
+  actions.append(tile('Elegir productos','Buscar en el inventario.',()=>{projectAreaId=a.id;projectCatalog()}),tile('Asistente de domótica','Seleccionar por necesidad y protocolo.',()=>{projectAreaId=a.id;guidedDomotics()}),tile('Asistente de audio','Diseñar sonido ambiental o TV.',()=>{projectAreaId=a.id;guidedAudio()}));
+  c.append(actions,btn('Eliminar área',()=>{if(!confirm('¿Eliminar esta área y sus selecciones?'))return;projectData.areas=projectData.areas.filter(x=>x.id!==a.id);if(projectAreaId===a.id)projectAreaId=null;storeProject();project()},'a34back'));
+  grid.append(c);
+ }
+ body.append(grid);
+ const lines=projectLines(),summary=el('div',undefined,'a34result');summary.append(el('h3','Resumen consolidado'));
+ let total=0;
+ for(const l of lines){
+  if(l.subtotal!==null)total+=l.subtotal;
+  summary.append(el('p',l.qty+' × '+projectName(l.p,l.id)+' · '+(l.subtotal===null?'Precio no disponible':money(l.subtotal))));
+  if(!l.available||l.qty>l.stock)summary.append(note('Disponibilidad insuficiente: revisa esta referencia.'));
+ }
+ if(!lines.length)summary.append(note('Agrega productos a un área para preparar el resumen.'));
+ summary.append(el('strong','Subtotal de equipos con precio: '+money(total)),note('No incluye instalación, envío ni cargos pendientes. La cotización no constituye reserva.'));
+ const advisories=projectData.areas.flatMap(a=>inspectCart(Object.keys(a.items).map(id=>products.find(p=>p.id===+id)).filter(Boolean),products).filter(i=>i.severity!=='documented').map(i=>({area:a.name,...i})));
+ if(advisories.length){
+  const det=el('details'),title=el('summary','Revisión técnica por área · '+advisories.length+' avisos');det.append(title);
+  for(const i of advisories)det.append(note(i.area+' · '+reviewText[i.code][0]+' '+i.items.slice(0,4).join(' · ')));
+  summary.append(det);
+ }
+ const copy=btn('Copiar resumen para cotización',async()=>{
+  const text=projectQuoteText();try{await navigator.clipboard.writeText(text);projectMsg('Resumen copiado. Puedes enviarlo a CONTROLIA.')}catch{const t=el('textarea');t.value=text;t.readOnly=true;t.rows=8;t.setAttribute('aria-label','Resumen del proyecto');summary.append(t);t.focus();t.select();projectMsg('Selecciona y copia el resumen.')}
+ },'a34back');copy.disabled=!lines.length;
+ const transfer=btn('Agregar proyecto al carrito',()=>{
+  const fresh=projectLines(),plan=planTransfer(fresh,cart);
+  if(!plan.ok){projectMsg('No se agregó ningún producto. Revisa stock, referencias y cantidades existentes en el carrito.');return}
+  if(!confirm('Se sumarán las cantidades del proyecto al carrito actual. ¿Continuar?'))return;
+  cart=plan.next;updateCart();dlg.close();openCart();toast('Proyecto agregado al carrito');
+ },'primary');transfer.disabled=!lines.length;
+ body.append(summary,copy,transfer,note('Para preparar una cotización formal, agrega el proyecto al carrito y utiliza “Preparar cotización”. Si ya hay otros productos, también se incluirán.'),btn('Guardar proyecto',()=>projectMsg(storeProject()?'Proyecto guardado en este navegador.':'No fue posible guardar; copia el resumen.'),'a34back'),btn('Nuevo proyecto',()=>{if(!confirm('¿Reemplazar el proyecto guardado?'))return;projectData=cleanProject(null);projectAreaId=null;storeProject();project()},'a34back'));
+}
+function projectQuoteText(){
+ const out=[projectData.name,'Solicitud de cotización · CONTROLIA'];
+ for(const a of projectData.areas){out.push('',a.name);if(a.notes)out.push(a.notes);for(const [id,q] of Object.entries(a.items)){const p=products.find(x=>x.id===+id);out.push(q+' × '+projectName(p,id)+' · '+(p&&p.active!==false?money(Math.round(effective(p)*100)*q/100):'Por confirmar'))}}
+ const lines=projectLines();out.push('','Subtotal estimado: '+money(lines.reduce((n,l)=>n+(l.subtotal??0),0)),'Precios, disponibilidad, instalación y compatibilidad por confirmar.');return out.join('\n');
+}
+function projectCatalog(){
+ const a=projectArea();if(!a){project();return}
+ start('Elegir productos · '+a.name);
+ const f=el('div',undefined,'a34form'),cat=select(f,'Categoría',[['','Todas'],...cats.map(c=>[c.name,c.name])]),q=el('input');q.placeholder='Buscar nombre, marca o SKU';q.setAttribute('aria-label','Buscar producto');
+ const out=el('div',undefined,'a34results'),msg=el('p');msg.id='a34projectmsg';msg.setAttribute('role','status');
+ function draw(){
+  out.replaceChildren();
+  const needle=norm(q.value),all=active().filter(p=>(!cat.value||p.cat===cat.value)&&(!needle||norm([p.name,p.brand,p.sku,p.model].join(' ')).includes(needle)));
+  if(!all.length)out.append(note('No hay productos para esta búsqueda.'));
+  if(all.length>60)out.append(note('Primeras 60 referencias. Refina la búsqueda.'));
+  for(const p of all.slice(0,60)){
+   const c=el('div',undefined,'a34result'),qty=el('input');qty.type='number';qty.min='1';qty.max='1000';qty.step='1';qty.value='1';qty.setAttribute('aria-label','Cantidad de '+p.name);
+   c.append(el('strong',label(p)),el('p',money(effective(p))+' · '+p.stock+' disponibles'),qty,btn('Agregar al área',()=>{if(!appendProjectProduct(p,qty.valueAsNumber))projectMsg('Revisa la cantidad.')}));out.append(c);
+  }
+ }
+ f.append(q);f.addEventListener('change',draw);q.addEventListener('input',draw);body.append(f,msg,btn('← Volver al proyecto',project,'a34back'),out);draw();
 }
 
 /* V34D: advisory-only cart review. Items may belong to unrelated installations.
@@ -557,7 +697,7 @@ function refreshCartReview(){
  cartReviewHost.replaceChildren(b,hint);
 }
 function showCartReview(){
- start(tr('Revisión técnica del carrito','Cart technical review'));
+ projectAreaId=null;start(tr('Revisión técnica del carrito','Cart technical review'));
  body.append(el('p',tr('Considera estos avisos si los equipos formarán parte de una misma instalación. Si ya tienes accesorios o controladores, comprueba sus modelos.','Consider these notices if the items form one installation. Check the models of accessories or controllers you already own.')));
  const issues=inspectCart(currentRows(),products),g=el('div',undefined,'a34results');
  if(!issues.length)g.append(note(tr('No se detectaron avisos con las reglas actuales. No equivale a una certificación de compatibilidad.','No notices were detected by the current rules. This is not a compatibility certification.')));
