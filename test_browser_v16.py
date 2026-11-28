@@ -162,6 +162,17 @@ with tempfile.TemporaryDirectory() as td:
             p.locator('[data-add="1"]').first.click()
             p.locator("#cartbtn").click()
             expect(p.locator("#cartitems .recommendations")).to_be_visible()
+            p.get_by_role("button",name="Guardar carrito",exact=True).click()
+            saved_form=p.locator("dialog[open] .retention-form")
+            saved_form.get_by_label("Autorizo guardar este carrito durante siete días.").check()
+            saved_form.get_by_role("button",name="Guardar mi carrito").click()
+            expect(p.locator(".retention-receipt")).to_be_visible()
+            p.get_by_role("button",name="Consultar carrito guardado").click()
+            expect(p.get_by_role("button",name="Restaurar carrito")).to_be_enabled()
+            p.locator("dialog[open]").get_by_role("button",name="Cerrar",exact=True).click()
+            assert guest.request.get(base+"/api/admin/cart-reminders").status==401
+            assert admin.request.get(base+"/api/admin/cart-reminders").json()==[]
+
             expect(p.locator("#cartitems .recommendation-card").first).to_contain_text("Interruptor táctil inteligente")
             assert guest.request.get(base+"/api/admin/recommendations").status==401
             p.get_by_role("button",name="Hacer pedido · Paga al recibir",exact=True).click()

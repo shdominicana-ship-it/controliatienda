@@ -17,6 +17,7 @@ import banners_v22 as banners
 import recommendations_v24 as recommendations
 import kits_v25 as kits
 import wholesale_v27 as wholesale
+import retention_v28 as retention
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
 SEED=json.loads((ROOT/'seed.json').read_text(encoding='utf-8'))
@@ -43,6 +44,7 @@ def init(password=None):
         recommendations.init(c)
         kits.init(c)
         wholesale.init(c)
+        retention.init(c)
         c.execute('CREATE TABLE IF NOT EXISTS auth (id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, digest TEXT)')
         c.execute('INSERT OR IGNORE INTO settings VALUES(1,0,?)',(json.dumps(SEED,ensure_ascii=False),))
         rev,raw=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
@@ -168,7 +170,7 @@ class Handler(BaseHTTPRequestHandler):
         html=(ROOT/'index.html').read_text(encoding='utf-8')
         html=re.sub(r'<title>.*?</title>',lambda m:'<title>'+site.title(cfg['data'],d['nexora-identity-v2'])+'</title>',html,count=1)
         html=html.replace('</head>',site.meta(cfg['data'])+'<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script></body>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         if not deployment.allowed_host(DEPLOY,self.headers.get('Host',''),self.server.server_port):return self.api(403,{'error':'Host no autorizado'})
@@ -250,6 +252,10 @@ class Handler(BaseHTTPRequestHandler):
             with connect() as c:return self.api(200,cod.zones(c,False))
         if p=='/tracking-v26.js':return self.send(200,(ROOT/'tracking-v26.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/wholesale-v27.js':return self.send(200,(ROOT/'wholesale-v27.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/retention-v28.js':return self.send(200,(ROOT/'retention-v28.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/api/admin/cart-reminders':
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            with closing(connect()) as c,c:return self.api(200,retention.reminders(c))
         if p=='/api/admin/wholesale':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with closing(connect()) as c:return self.api(200,wholesale.list_admin(c))
@@ -318,6 +324,18 @@ class Handler(BaseHTTPRequestHandler):
                     result=wholesale.interest(c,x) if p.endswith('interest') else wholesale.view(c,x)
                 return self.api(200,result) if result else self.api(404,{'error':'Referencia o código incorrecto.'})
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p in ('/api/cart/save','/api/cart/view','/api/cart/delete'):
+            if not self.allow_attempt(p,8 if p.endswith('save') else 20):return self.api(429,{'error':'Demasiadas solicitudes. Intenta en cinco minutos.'})
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                if p.endswith('save'):return self.api(201,retention.save(connect,x))
+                with closing(connect()) as c,c:
+                    c.execute('BEGIN IMMEDIATE')
+                    retention.purge(c)
+                    result=retention.view(c,x) if p.endswith('view') else {'ok':True} if retention.delete(c,x) else None
+                return self.api(200,result) if result else self.api(404,{'error':'Carrito vencido o código incorrecto.'})
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/order/track':
             if not self.allow_attempt(p,20):return self.api(429,{'error':'Demasiadas consultas. Intenta en cinco minutos.'})
             try:
@@ -362,6 +380,15 @@ class Handler(BaseHTTPRequestHandler):
                 with closing(connect()) as c,c:
                     url=media.store(c,x.get('image'))
                 return self.api(201,{'url':url})
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p=='/api/admin/cart-reminders':
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict) or not isinstance(x.get('ref'),str):raise ValueError('Solicitud inválida')
+                with closing(connect()) as c,c:
+                    c.execute('BEGIN IMMEDIATE')
+                    result=retention.contacted(c,x['ref'])
+                return self.api(200,result)
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/admin/wholesale':
             try:
