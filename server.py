@@ -25,6 +25,7 @@ import security_v31a as security
 import recovery_v31b as recovery
 import readiness_v32 as readiness
 import variants_v32b as variants
+import smart_advisor_v34a as smart_advisor
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
 SEED=json.loads((ROOT/'seed.json').read_text(encoding='utf-8'))
@@ -47,6 +48,7 @@ def init(password=None):
         accounts.init(c)
         recovery.init(c)
         advisor.init(c)
+        smart_advisor.init(c)
         site.init(c)
         media.init(c)
         banners.init(c)
@@ -185,6 +187,7 @@ class Handler(BaseHTTPRequestHandler):
         payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d,professional),'csrf':sess['csrf'] if sess else '','professional':professional}
         with closing(connect()) as c:
             cfg=site.read(c)
+            payload['smart_advisor_enabled']=smart_advisor.read(c)['data']['enabled']
             payload['marketing']=marketing.public(c)
             marketing_cfg=marketing.read(c)['data']
             payload['banners']=banners.public(c)
@@ -205,7 +208,7 @@ class Handler(BaseHTTPRequestHandler):
             if marketing_cfg['social_image']:og+='<meta property="og:image" content="'+escape(marketing_cfg['social_image'],quote=True)+'">'
             html=html.replace('</head>',og+'</head>',1)
         html=html.replace('</head>',site.meta(cfg['data'])+'<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/documents-v29b.js"></script><script src="/store-i18n-v29a.js"></script><script src="/marketing-v30.js"></script><script src="/reviews-v30b.js"></script><script src="/featured-offers-v31a.js"></script><script src="/recovery-v31b.js"></script><script src="/readiness-v32.js"></script><script src="/variants-v32b.js"></script></body>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/documents-v29b.js"></script><script src="/store-i18n-v29a.js"></script><script src="/marketing-v30.js"></script><script src="/reviews-v30b.js"></script><script src="/featured-offers-v31a.js"></script><script src="/recovery-v31b.js"></script><script src="/readiness-v32.js"></script><script src="/variants-v32b.js"></script><script src="/smart-advisor-v34a.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         if not deployment.allowed_host(DEPLOY,self.headers.get('Host',''),self.server.server_port):return self.api(403,{'error':'Host no autorizado'})
@@ -232,6 +235,10 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/robots.txt':return self.send(200,'User-agent: *\nDisallow: /\n','text/plain; charset=utf-8')
         if p=='/variants-v32b.js':return self.send(200,(ROOT/'variants-v32b.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/readiness-v32.js':return self.send(200,(ROOT/'readiness-v32.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/smart-advisor-v34a.js':return self.send(200,(ROOT/'smart-advisor-v34a.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/api/admin/smart-advisor':
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            with closing(connect()) as c:return self.api(200,smart_advisor.read(c))
         if p=='/api/admin/readiness':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with closing(connect()) as c:
@@ -403,6 +410,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(x,dict):raise ValueError('Solicitud inválida')
                 return self.api(200,cod.change(connect,x,a['id']))
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p=='/api/smart-advisor/check':
+            if not self.allow_attempt(p,40):return self.api(429,{'error':'Demasiadas consultas.'})
+            try:
+                x=json.loads(self.body())
+                with closing(connect()) as c:
+                    c.execute('BEGIN')
+                    return self.api(200,smart_advisor.check(c,x))
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p in ('/api/advisor/recommend','/api/advisor/request'):
             if not self.allow_attempt(p,40 if p.endswith('recommend') else 8):return self.api(429,{'error':'Demasiadas solicitudes. Intenta en cinco minutos.'})
             try:
@@ -529,6 +544,14 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/logout':
             with LOCK:SESSIONS.pop(self.token(),None)
             return self.send(200,'OK','text/plain',(('Set-Cookie','controlia_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
+        if p=='/api/admin/smart-advisor':
+            try:
+                x=json.loads(self.body())
+                with closing(connect()) as c,c:
+                    c.execute('BEGIN IMMEDIATE')
+                    result=smart_advisor.save(c,x)
+                return self.api(200,result) if result else self.api(409,{'error':'Configuración modificada. Recarga antes de guardar.'})
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/admin/photo':
             try:
                 x=json.loads(self.body())
