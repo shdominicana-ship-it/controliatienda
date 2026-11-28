@@ -23,6 +23,14 @@ with tempfile.TemporaryDirectory() as td:
             expect(page.locator("#publishbtn")).to_be_visible()
             expect(page.get_by_role("button",name="Configuración web",exact=True)).to_be_visible()
             csrf=page.evaluate("window.CONTROLIA_SERVER.csrf")
+            readiness=admin.request.get(base+"/api/admin/readiness")
+            assert readiness.ok
+            assert readiness.json()["pilot"] is True and readiness.json()["ready"] is False
+            assert any(x["key"]=="issuer" and x["status"]=="pending" for x in readiness.json()["checks"])
+            page.get_by_role("button",name="Preparación del lanzamiento",exact=True).click()
+            expect(page.get_by_text("Verificaciones manuales obligatorias",exact=True)).to_be_visible()
+            page.locator("dialog[open]").get_by_role("button",name="Cerrar",exact=True).click()
+
             page.get_by_role("button",name="Ofertas destacadas",exact=True).click()
             expect(page.get_by_role("heading",name="Ofertas destacadas")).to_be_visible()
             page.get_by_label("Buscar producto para oferta").fill("Interruptor táctil inteligente")
@@ -231,6 +239,43 @@ with tempfile.TemporaryDirectory() as td:
             with p.expect_download() as dl:
                 track.get_by_role("button",name="Descargar documento PDF",exact=True).click()
             assert dl.value.suggested_filename==ref+".pdf"
+            # Buyer review is unavailable before delivery and payment.
+            denied_review=guest.request.post(base+"/api/reviews/eligible",headers={"Origin":base},data={"ref":ref,"code":"0"*32})
+            assert denied_review.status==404
+            eligible=guest.request.post(base+"/api/reviews/eligible",headers={"Origin":base},data={"ref":ref,"code":code})
+            assert eligible.ok and eligible.json()==[]
+            order=next(o for o in admin.request.get(base+"/api/admin/orders").json() if o["ref"]==ref)
+            for status in ["Confirmado","En preparación","Enviado","Entregado"]:
+                changed=admin.request.post(base+"/api/admin/order",headers={"Origin":base,"X-CSRF-Token":csrf},data={"ref":ref,"status":status,**({"received":order["total"]} if status=="Entregado" else {})})
+                assert changed.ok,changed.text()
+            # Refresh tracking to observe paid status and submit a verified review.
+            track.get_by_role("button",name="Consultar estado",exact=True).click()
+            expect(track.get_by_role("button",name="Valorar compra",exact=True)).to_be_visible()
+            track.get_by_role("button",name="Valorar compra",exact=True).click()
+            rv=p.locator("dialog[open]").filter(has=p.get_by_role("heading",name="Valorar compra"))
+            rv.get_by_label("Alias público",exact=False).fill("Cliente prueba")
+            rv.get_by_label("Tu opinión",exact=True).fill("Buen producto. Entrega correcta.")
+            rv.get_by_label("Valoración",exact=True).select_option("4")
+            rv.get_by_label("Autorizo publicar mi alias y opinión").check()
+            rv.get_by_role("button",name="Enviar opinión",exact=True).click()
+            expect(rv.get_by_text("Gracias. Tu opinión está pendiente de revisión.",exact=True)).to_be_visible()
+            assert guest.request.get(base+"/api/reviews?id=1").json()["count"]==0
+            rr=admin.request.get(base+"/api/admin/reviews").json()[0]
+            moderation=admin.request.post(base+"/api/admin/reviews",headers={"Origin":base,"X-CSRF-Token":csrf},data={"id":rr["id"],"revision":rr["revision"],"status":"published","comment":rr["comment"],"reply":"Gracias por tu compra","reason":""})
+            assert moderation.ok,moderation.text()
+            public=guest.request.get(base+"/api/reviews?id=1").json()
+            assert public["count"]==1 and public["average"]==4
+            assert guest.request.get(base+"/api/admin/reviews").status==401
+            rv.get_by_role("button",name="Cerrar",exact=True).click()
+            track.get_by_role("button",name="Cerrar",exact=True).click()
+            if p.locator("#drawer").evaluate("(e)=>e.classList.contains('show')"):
+                p.locator("#closecart").click()
+            expect(p.locator("#overlay")).not_to_have_class(re.compile(r"\bshow\b"))
+            p.locator('[data-detail="1"]').first.click()
+            expect(p.locator(".review-section")).to_contain_text("Buen producto. Entrega correcta.")
+            expect(p.locator(".review-section")).to_contain_text("Compra verificada")
+            p.locator("#closemodal").click()
+
 
 
             assert not errors,errors
@@ -273,6 +318,7 @@ with tempfile.TemporaryDirectory() as td:
             e.close()
             mc=admin.request.get(base+"/api/admin/marketing").json()["config"]
             assert guest.request.get(base+"/api/admin/marketing").status==401
+            assert guest.request.get(base+"/api/admin/readiness").status==401
             mc["data"]["internal"]=True
             assert admin.request.post(base+"/api/admin/marketing",headers={"Origin":base,"X-CSRF-Token":csrf},data=mc).ok
             mcx=browser.new_context()
