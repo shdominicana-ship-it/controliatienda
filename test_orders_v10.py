@@ -53,4 +53,27 @@ class OrdersTest(unittest.TestCase):
         with self.connect() as c:cod.save_zone(c,dict(id=pickup,name='Retiro prueba',fee=0,free_from=None,enabled=False,pickup=True))
         with self.assertRaises(ValueError):cod.quote(self.connect,{**self.req,'zone':pickup})
 
+    def test_private_tracking_and_dashboard(self):
+        o=cod.create(self.connect,self.req)
+        self.assertEqual(len(o["tracking_code"]),32)
+        self.assertEqual(cod.create(self.connect,self.req)["tracking_code"],o["tracking_code"])
+        with self.connect() as c:
+            self.assertIsNone(cod.track(c,{"ref":o["ref"],"code":"0"*32}))
+            self.assertIsNone(cod.track(c,{"ref":"CTL-"+"0"*16,"code":o["tracking_code"]}))
+            tracked=cod.track(c,{"ref":o["ref"],"code":o["tracking_code"]})
+            self.assertEqual(tracked["status"],"Solicitado")
+            self.assertEqual(set(tracked),{"ref","status","payment","created","pickup","total","history"})
+            self.assertNotIn("tracking_code",cod.list_orders(c)[0])
+            self.assertEqual(cod.dashboard(c)["counts"]["Solicitado"],1)
+            self.assertEqual(cod.dashboard(c)["pending_payment"],170000)
+        cod.change(self.connect,{"ref":o["ref"],"status":"Confirmado"},actor="private-admin")
+        with self.connect() as c:
+            tracked=cod.track(c,{"ref":o["ref"],"code":o["tracking_code"]})
+            self.assertEqual(tracked["status"],"Confirmado")
+            self.assertNotIn("actor",tracked["history"][-1])
+            self.assertEqual(cod.dashboard(c)["counts"]["Solicitado"],0)
+        cod.change(self.connect,{"ref":o["ref"],"status":"Cancelado"})
+        with self.connect() as c:
+            self.assertEqual(cod.dashboard(c)["pending_payment"],0)
+
 if __name__=='__main__':unittest.main()
