@@ -747,6 +747,12 @@ if(serverMode?.admin){
 #planner35 .p35preview{flex:1;min-height:360px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#e9edf2;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
 #planner35 .p35preview[hidden],#planner35 [hidden]{display:none!important}
 #planner35 .p35preview iframe{width:100%;min-height:480px;flex:1;border:0;background:white}
+#planner35 .p35quick{width:100%;display:flex;flex-direction:column;gap:7px;padding:8px;background:#f5f8fb;border-radius:8px}
+#planner35 .p35quickbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:5px}
+#planner35 .p35symbol{font:700 15px Arial,sans-serif;border:1px solid;border-radius:7px;background:white;padding:8px 4px;color:var(--ink);line-height:1.2}
+#planner35 .p35symbol small{display:block;font:11px Arial,sans-serif;margin-top:4px}
+#planner35 .p35symbol[aria-pressed=true]{outline:2px solid #0755a6;background:#e0efff}
+#planner35 .p35quick>button{align-self:flex-start;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:white}
 #planner35 .p35devicepanel{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #planner35 .p35devicepanel select{max-width:100%;flex:1;min-width:150px}
 #planner35 .p35devicepanel .p35objects,#planner35 .p35legend{width:100%}
@@ -840,12 +846,27 @@ let stage=null,overlay=null,geometry={scale:null,reference:null,objects:[]},draf
 
 /* V35C: a generic placement is not a sellable catalog reference.
    One marker represents one physical device; product association is explicit. */
-const deviceTypes=[
+
+/* V35D.1: user-defined electrical legend, with durable local custom symbols. */
+const baseDeviceTypes=[
+ ['s1','S1','Interruptor sencillo','Single switch','#008d76'],['s2','S2','Interruptor doble','Double switch','#008d76'],['s3','S3','Interruptor triple','Triple switch','#008d76'],['dimmer','D','Dimmer','Dimmer','#008d76'],['thermostat','T','Termostato','Thermostat','#008d76'],['split','SP','Aire acondicionado split','Split air conditioner','#008d76'],['camera','CAM','Cámara','Camera','#b46a17'],['window','SV','Sensor de ventana','Window sensor','#008d76'],['motion','SM','Sensor de movimiento','Motion sensor','#008d76'],['lock','CRD','Cerradura','Lock','#b46a17'],
  ['ap','AP','Access point','Access point','#1565c0'],['router','RT','Router','Router','#1565c0'],['switch','SW','Switch de red / PoE','Network / PoE switch','#1565c0'],['rack','RK','Rack de comunicaciones','Network rack','#1565c0'],['data','RJ','Punto de red','Network outlet','#1565c0'],
- ['relay','RL','Relé inteligente','Smart relay','#008d76'],['light','LU','Luminaria inteligente','Smart light','#008d76'],['button','IN','Interruptor inteligente','Smart switch','#008d76'],['panel','PT','Panel táctil','Touch panel','#008d76'],['curtain','CT','Control de cortina','Curtain controller','#008d76'],['thermostat','TH','Termostato','Thermostat','#008d76'],['motion','SM','Sensor de movimiento','Motion sensor','#008d76'],['door','SA','Sensor de apertura','Contact sensor','#008d76'],['hub','HB','Hub / coordinador','Hub / coordinator','#008d76'],['plug','TC','Tomacorriente inteligente','Smart outlet','#008d76'],
- ['ceiling','BT','Bocina de techo','Ceiling speaker','#8056a0'],['inwall','BP','Bocina empotrada en pared','In-wall speaker','#8056a0'],['wall','BS','Bocina con soporte de pared','Wall-mounted speaker','#8056a0'],['floor','BF','Bocina con soporte de piso','Floor-stand speaker','#8056a0'],['outdoor','BE','Bocina exterior','Outdoor speaker','#8056a0'],['bar','BR','Barra de sonido','Soundbar','#8056a0'],['sub','SB','Subwoofer','Subwoofer','#8056a0'],['amp','AM','Amplificador','Amplifier','#8056a0'],
- ['camera','CV','Cámara','Camera','#b46a17'],['lock','CE','Cerradura inteligente','Smart lock','#b46a17'],['doorbell','VP','Videoportero','Video doorbell','#b46a17'],['other','OT','Otro dispositivo','Other device','#546477']
+ ['relay','RL','Relé inteligente','Smart relay','#008d76'],['light','LU','Luminaria inteligente','Smart light','#008d76'],['panel','PT','Panel táctil','Touch panel','#008d76'],['curtain','CT','Control de cortina','Curtain controller','#008d76'],['door','SA','Sensor de puerta / apertura','Door / contact sensor','#008d76'],['hub','HB','Hub / coordinador','Hub / coordinator','#008d76'],['plug','TC','Tomacorriente inteligente','Smart outlet','#008d76'],
+ ['ceiling','BT','Bocina de techo','Ceiling speaker','#8056a0'],['inwall','BP','Bocina empotrada en pared','In-wall speaker','#8056a0'],['wall','BS','Bocina con soporte de pared','Wall-mounted speaker','#8056a0'],['floor','BF','Bocina con soporte de piso','Floor-stand speaker','#8056a0'],['outdoor','BE','Bocina exterior','Outdoor speaker','#8056a0'],['bar','BR','Barra de sonido','Soundbar','#8056a0'],['sub','SB','Subwoofer','Subwoofer','#8056a0'],['amp','AM','Amplificador','Amplifier','#8056a0'],['doorbell','VP','Videoportero','Video doorbell','#b46a17'],['other','OT','Otro dispositivo','Other device','#546477']
 ];
+const symbolKey='controlia-planner-symbols-v35d1';
+function cleanSymbol(code,name,existing){
+ const c=String(code??'').trim().toUpperCase(),n=String(name??'').trim();
+ if(!/^[A-Z][A-Z0-9]{0,5}$/.test(c)||!n||n.length>60||/[\x00-\x1f\x7f]/.test(n)||existing.some(r=>r[1].toUpperCase()===c))return null;
+ return ['custom-'+c.toLowerCase(),c,n,n,'#546477'];
+}
+function restoreSymbols(raw){
+ const out=[];if(!Array.isArray(raw))return out;
+ for(const r of raw.slice(0,50)){if(!Array.isArray(r))continue;const v=cleanSymbol(r[1],r[2],baseDeviceTypes.concat(out));if(v)out.push(v)}
+ return out;
+}
+let customSymbols=[];try{customSymbols=restoreSymbols(JSON.parse(localStorage.getItem(symbolKey)||'[]'))}catch{}
+const deviceTypes=baseDeviceTypes.concat(customSymbols);
 const kindInfo=k=>deviceTypes.find(x=>x[0]===k);
 function inBounds(p,w,h){return Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.y>=0&&p.x<=w&&p.y<=h}
 function nearestDevice(rows,point,radius){let best=null,min=radius;for(const p of rows){const d=distance(p,point);if(d<=min){min=d;best=p}}return best}
@@ -865,9 +886,39 @@ function refreshProductPicker(id=''){
  for(const p of shown){const o=make('option',productLabel(p));o.value=String(p.id);productPicker.append(o)}
  if([...productPicker.options].some(o=>o.value===old))productPicker.value=old;
 }
-function resetDevices(){devices=[];accessories=[];nextAccessory=1;bom.open=false;bomContent.replaceChildren();nextDevice=1;selectedDevice=null;movingDevice=null;deviceList.replaceChildren();deviceLegend.replaceChildren();devicePanel.hidden=true}
+
+const quickSymbols=make('div',undefined,'p35quick'),customForm=make('div',undefined,'p35tools');
+const symbolCode=make('input'),symbolName=make('input');symbolCode.maxLength=6;symbolName.maxLength=60;
+const addSymbol=button('',()=>{
+ const v=cleanSymbol(symbolCode.value,symbolName.value,deviceTypes);
+ if(!v){inform(L('Usa un código único de 1 a 6 letras/números, que empiece con una letra, y un nombre.','Use a unique 1–6 character alphanumeric code starting with a letter, and a name.'),true);return}
+ if(customSymbols.length>=50){inform(L('Máximo 50 símbolos personalizados.','Maximum 50 custom symbols.'),true);return}
+ customSymbols.push(v);deviceTypes.push(v);symbolCode.value='';symbolName.value='';deviceLabels();chooseSymbol(v[0]);customForm.hidden=true;
+ try{localStorage.setItem(symbolKey,JSON.stringify(customSymbols));inform(L('Símbolo agregado y guardado en este navegador.','Symbol added and saved in this browser.'))}catch{inform(L('Símbolo agregado a la sesión; no se pudo guardar.','Symbol added to this session; could not save.'),true)}
+});
+const toggleSymbol=button('',()=>{customForm.hidden=!customForm.hidden;if(!customForm.hidden)symbolCode.focus()});
+customForm.append(symbolCode,symbolName,addSymbol);customForm.hidden=true;
+const quickTitle=make('strong'),quickBar=make('div',undefined,'p35quickbar');
+quickSymbols.append(quickTitle,quickBar,toggleSymbol,customForm);
+function chooseSymbol(k){
+ if(!kindInfo(k))return;
+ devicePicker.value=k;productPicker.value='';mode='device';modeSelect.value=mode;draft=[];selectedDevice=null;drawGeometry();
+}
+function renderQuickSymbols(){
+ quickTitle.textContent=L('Elige un símbolo y pulsa el plano','Choose a symbol and click the plan');
+ toggleSymbol.textContent=L('+ Nuevo símbolo','+ New symbol');addSymbol.textContent=L('Agregar símbolo','Add symbol');
+ symbolCode.placeholder=L('Código (ej. S4)','Code (e.g. S4)');symbolName.placeholder=L('Nombre del dispositivo','Device name');
+ symbolCode.setAttribute('aria-label',L('Código del símbolo','Symbol code'));symbolName.setAttribute('aria-label',L('Nombre del símbolo','Symbol name'));
+ quickBar.replaceChildren();
+ for(const k of baseDeviceTypes.slice(0,10).concat(customSymbols)){
+  const b=button(k[1],()=>chooseSymbol(k[0]),'p35symbol');b.title=k[en()?3:2];b.setAttribute('aria-label',k[1]+' '+b.title);b.setAttribute('aria-pressed',String(mode==='device'&&devicePicker.value===k[0]));b.style.borderColor=k[4];
+  const small=make('small',b.title);b.append(small);quickBar.append(b);
+ }
+}
+
+function resetDevices(){devices=[];accessories=[];nextAccessory=1;bom.open=false;bomContent.replaceChildren();nextDevice=1;selectedDevice=null;movingDevice=null;deviceList.replaceChildren();deviceLegend.replaceChildren();devicePanel.hidden=true;customForm.hidden=true}
 function deviceLabels(){
- optionFill(devicePicker,deviceTypes.map(k=>[k[0],k[2],k[3]]));
+ optionFill(devicePicker,deviceTypes.map(k=>[k[0],k[1]+' — '+k[2],k[1]+' — '+k[3]]));
  devicePicker.setAttribute('aria-label',L('Tipo de dispositivo','Device type'));
  productSearch.placeholder=L('Buscar producto por nombre, marca o SKU','Search product by name, brand or SKU');productSearch.setAttribute('aria-label',productSearch.placeholder);
  productPicker.setAttribute('aria-label',L('Referencia de catálogo opcional','Optional catalog reference'));
@@ -875,19 +926,19 @@ function deviceLabels(){
 }
 function renderDevices(){
  if(!overlay||!image)return;
- devicePanel.hidden=!['device','moveDevice'].includes(mode)&&!devices.length;
+ devicePanel.hidden=false;renderQuickSymbols();
  devicePicker.hidden=mode!=='device';productSearch.hidden=mode!=='device';productPicker.hidden=mode!=='device';
  deviceLegend.replaceChildren();deviceList.replaceChildren();
  const counts=deviceCounts(devices);
  for(const [k,count] of counts){const v=kindInfo(k);const chip=make('span',v[1]+' · '+deviceLabel(k)+' × '+count);chip.style.borderLeft='4px solid '+v[4];deviceLegend.append(chip)}
  if(!devices.length)deviceList.append(make('small',L('Todavía no hay dispositivos en el plano.','No devices have been placed yet.')));
- const unit=image.naturalWidth/Math.max(1,stage.clientWidth||preview.clientWidth),r=11*unit;
+ const unit=image.naturalWidth/Math.max(1,stage.clientWidth||preview.clientWidth);
  for(const p of devices){
   const k=kindInfo(p.kind);if(!k)continue;
-  const selected=p.id===selectedDevice;
+  const selected=p.id===selectedDevice,r=Math.max(12,k[1].length*3.6+4)*unit;
   const g=svgNode('g',{'data-device':p.id});
   g.append(svgNode('circle',{cx:p.x,cy:p.y,r,fill:k[4],stroke:selected?'#f5ab18':'#fff','stroke-width':selected?3:1.5,'vector-effect':'non-scaling-stroke'}));
-  const t=svgNode('text',{x:p.x,y:p.y+3*unit,fill:'#fff','font-size':9*unit,'font-family':'Arial','font-weight':'700','text-anchor':'middle','pointer-events':'none'});t.textContent=k[1];g.append(t);
+  const t=svgNode('text',{x:p.x,y:p.y+3*unit,fill:'#fff','font-size':(k[1].length>4?8:10)*unit,'font-family':'Arial','font-weight':'700','text-anchor':'middle','pointer-events':'none'});t.textContent=k[1];g.append(t);
   const title=svgNode('title');title.textContent=deviceLabel(p.kind)+' #'+p.id+(p.productId?' · '+(deviceProduct(p.productId)?.name||L('Referencia no disponible','Unavailable reference')):'');g.append(title);overlay.append(g);
   const row=make('div',undefined,'p35object'),prod=deviceProduct(p.productId);
   const text=make('span','#'+p.id+' '+deviceLabel(p.kind)+' · '+(p.productId?(prod?productLabel(prod):L('Referencia no disponible','Unavailable reference')):L('Sin referencia','Unassigned')));
@@ -899,8 +950,8 @@ function renderDevices(){
  }
 }
 productSearch.addEventListener('input',()=>refreshProductPicker());
-devicePicker.addEventListener('change',()=>{productPicker.value='';});
-devicePanel.append(devicePicker,productSearch,productPicker,deviceLegend,deviceList);
+devicePicker.addEventListener('change',()=>{productPicker.value='';renderQuickSymbols()});
+devicePanel.append(quickSymbols,devicePicker,productSearch,productPicker,deviceLegend,deviceList);
 
 
 /* V35D: BOM counts only explicitly placed devices and manually entered accessories.
@@ -917,7 +968,7 @@ function pointInRoom(p,points){
 function buildBOM(markers,accessories,rooms,catalog,price){
  const productsById=new Map(catalog.map(p=>[p.id,p])),groups=new Map();
  const add=(entry,qty,area)=>{
-  const id=entry.productId??null,key=id?'p:'+id:'g:'+entry.kind;
+  const id=entry.productId??null,key=id?'p:'+id+':'+entry.kind:'g:'+entry.kind;
   if(!groups.has(key))groups.set(key,{key,productId:id,kind:entry.kind,qty:0,areas:new Map(),kinds:new Set()});
   const r=groups.get(key);r.qty+=qty;r.areas.set(area,(r.areas.get(area)||0)+qty);r.kinds.add(entry.kind);
  };
@@ -936,7 +987,7 @@ function accessoryNeeds(markers){
  const kinds=new Set(markers.map(p=>p.kind)),out=[];
  if(['ap','router','switch','rack','data'].some(k=>kinds.has(k)))out.push('network');
  if(['ceiling','inwall','wall','floor','outdoor','amp','bar','sub'].some(k=>kinds.has(k)))out.push('audio');
- if(['relay','light','button','panel','curtain','thermostat','motion','door','hub','plug'].some(k=>kinds.has(k)))out.push('smart');
+ if(['relay','light','s1','s2','s3','dimmer','panel','curtain','thermostat','split','motion','window','door','hub','plug'].some(k=>kinds.has(k)))out.push('smart');
  if(['camera','lock','doorbell'].some(k=>kinds.has(k)))out.push('security');
  return out;
 }
@@ -980,9 +1031,9 @@ function renderBOM(){
  head.append(tr);table.append(head);const tb=make('tbody');
  for(const r of rows){
   const row=make('tr'),label=r.productId?(r.product?productLabel(r.product):L('Referencia no disponible #','Unavailable reference #')+r.productId):deviceLabel(r.kind)+' · '+L('Sin asignar','Unassigned');
-  const a=make('td',label),detail=make('small',r.areas.map(([k,q])=>areaName(k)+': '+q).join(' · '));a.append(detail);
-  if(r.productId&&(!r.active||r.qty>r.stock))a.append(make('small',L('Disponibilidad insuficiente o referencia oculta.','Insufficient stock or hidden reference.'),'p35bomwarn'));
-  if(r.kinds.length>1)a.append(make('small',L('Misma referencia asignada a tipos diferentes: revisar.','Same reference assigned to different device types: review.'),'p35bomwarn'));
+  const a=make('td',(kindInfo(r.kind)?.[1]||r.kind)+' — '+label),detail=make('small',r.areas.map(([k,q])=>areaName(k)+': '+q).join(' · '));a.append(detail);
+  if(r.productId&&(!r.active||rows.filter(x=>x.productId===r.productId).reduce((n,x)=>n+x.qty,0)>r.stock))a.append(make('small',L('Disponibilidad insuficiente o referencia oculta.','Insufficient stock or hidden reference.'),'p35bomwarn'));
+  if(r.productId&&rows.some(x=>x.productId===r.productId&&x.kind!==r.kind))a.append(make('small',L('Misma referencia asignada a tipos diferentes: revisar.','Same reference assigned to different device types: review.'),'p35bomwarn'));
   row.append(a,make('td',String(r.qty)),make('td',r.unit===null?'—':money(r.unit)),make('td',r.subtotal===null?'—':money(r.subtotal)));tb.append(row);
  }
  if(!rows.length){const row=make('tr'),cell=make('td',L('Coloca dispositivos o agrega accesorios.','Place devices or add accessories.'));cell.colSpan=4;row.append(cell);tb.append(row)}
@@ -1026,7 +1077,7 @@ function attachEditor(img){
    selectedDevice=devices[devices.length-1].id;drawGeometry();return;
   }
   if(mode==='moveDevice'){
-   const hit=nearestDevice(devices,p,15*img.naturalWidth/Math.max(1,stage.clientWidth));
+   const hit=nearestDevice(devices,p,27*img.naturalWidth/Math.max(1,stage.clientWidth));
    if(hit){selectedDevice=hit.id;movingDevice={id:hit.id,pointer:e.pointerId};overlay.setPointerCapture(e.pointerId)}
    else if(selectedDevice!==null){const v=devices.find(x=>x.id===selectedDevice);if(v){v.x=p.x;v.y=p.y}selectedDevice=null}
    drawGeometry();return;
@@ -1146,7 +1197,7 @@ body.append(intro,drop,meta,status,tools,editor,preview,privacy);d.append(head,b
 d.addEventListener('close',()=>{revision++;revoke();inform('');if(priorFocus?.isConnected)priorFocus.focus()});
 function open(){if(d.open)return;priorFocus=document.activeElement;labels();d.showModal();choose.focus()}
 document.addEventListener('click',e=>{if(e.target.closest('#planner35nav')){e.preventDefault();open()}});
-window.CONTROLIA_PLANNER_V35=Object.freeze({open,identify,checkFile,MAX_BYTES,MAX_PIXELS,distance,calibration,polygonArea,simplePolygon,pointAt,inBounds,nearestDevice,deviceCounts,pointInRoom,buildBOM,accessoryNeeds});
+window.CONTROLIA_PLANNER_V35=Object.freeze({open,identify,checkFile,MAX_BYTES,MAX_PIXELS,distance,calibration,polygonArea,simplePolygon,pointAt,inBounds,nearestDevice,deviceCounts,pointInRoom,buildBOM,accessoryNeeds,cleanSymbol,restoreSymbols});
 })();
 
 </script>
