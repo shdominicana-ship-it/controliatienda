@@ -769,6 +769,11 @@ if(serverMode?.admin){
 #planner35 .p35bom th,#planner35 .p35bom td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 #planner35 .p35bom td small{display:block;color:var(--muted);margin-top:3px}
 #planner35 .p35bom .p35bomwarn{color:#9a5911}
+#planner35 .p35rf{border:1px solid var(--line);padding:10px;border-radius:8px;margin-top:10px;font-size:13px}
+#planner35 .p35rf summary{font-weight:700;cursor:pointer;margin-bottom:6px}
+#planner35 .p35rf label{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px}
+#planner35 .p35rf input[type=number]{width:78px}
+#planner35 .p35rfcanvas{position:absolute;inset:0;width:100%;height:100%;opacity:.58;pointer-events:none;image-rendering:pixelated}
 #planner35 .p35stage{position:relative;flex:none;line-height:0;max-width:none}
 #planner35 .p35stage svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}
 #planner35 .p35editor{border:1px solid var(--line);border-radius:10px;padding:10px}
@@ -1049,12 +1054,96 @@ function renderBOM(){
  for(const a of accessories){const row=make('div',undefined,'p35object');row.append(make('span',a.qty+' × '+(deviceProduct(a.productId)?.name||'#'+a.productId)),button(L('Quitar','Remove'),()=>{accessories=accessories.filter(v=>v.id!==a.id);renderBOM()}));bomContent.append(row)}
 }
 
+
+/* V35E: approximate single-floor log-distance + explicit wall attenuation.
+   User-adjustable assumptions, not a calibrated RF survey or capacity model. */
+const RF_DEFAULTS={'2.4':{concrete:12,block:8,drywall:3,wood:3,glass:3,unknown:8},'5':{concrete:18,block:12,drywall:4,wood:4,glass:5,unknown:12},'6':{concrete:22,block:15,drywall:5,wood:5,glass:6,unknown:15}};
+function rfCross(a,b,c,d){
+ const rx=b.x-a.x,ry=b.y-a.y,sx=d.x-c.x,sy=d.y-c.y,den=rx*sy-ry*sx;
+ if(Math.abs(den)<1e-9)return false;
+ const qx=c.x-a.x,qy=c.y-a.y,t=(qx*sy-qy*sx)/den,u=(qx*ry-qy*rx)/den;
+ return t>1e-7&&t<1-1e-7&&u>=0&&u<1;
+}
+function rfSignal(ap,p,scale,freq,power,n,walls,loss){
+ const d=Math.max(1,Math.hypot(ap.x-p.x,ap.y-p.y)*scale);
+ let db=power-(20*Math.log10(freq*1000)-27.55)-10*n*Math.log10(d);
+ for(const w of walls){if(rfCross(ap,p,w.points[0],w.points[1]))db-=(loss[w.material]??loss.unknown)}
+ return db;
+}
+function rfGrid(w,h,scale,aps,walls,rooms,config){
+ if(!(w>0&&h>0&&scale>0&&aps.length&&Number.isFinite(config.power)&&Number.isFinite(config.n)))return null;
+ const work=Math.max(1,aps.length*Math.max(1,walls.length)),budget=Math.max(64,Math.min(10000,Math.floor(1500000/work)));
+ const step=Math.max(.4/scale,Math.sqrt(w*h/budget),Math.max(w,h)/120);
+ const nx=Math.max(1,Math.ceil(w/step)),ny=Math.max(1,Math.ceil(h/step)),dx=w/nx,dy=h/ny;
+ const samples=[];let tested=0,passing=0,weak=0;
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+  const p={x:(i+.5)*dx,y:(j+.5)*dy};
+  if(rooms.length&&!rooms.some(r=>pointInRoom(p,r.points)))continue;
+  let best=-Infinity;for(const ap of aps)best=Math.max(best,rfSignal(ap,p,scale,config.freq,config.power,config.n,walls,config.loss));
+  samples.push({i,j,db:best});tested++;if(best>=config.target)passing++;if(best< -80)weak++;
+ }
+ return {nx,ny,dx,dy,samples,tested,passing,weak,area:tested*dx*dy*scale*scale};
+}
+function rfColor(db){return db>=-50?'#16864b':db>=-60?'#65b751':db>=-67?'#b9d957':db>=-75?'#f3d04d':db>=-80?'#f29b38':'#dc4d51'}
+const rfPanel=make('details',undefined,'p35rf'),rfTitle=make('summary'),rfControls=make('div',undefined,'p35tools'),rfInfo=make('p',undefined,'p35meta'),rfLegend=make('div',undefined,'p35legend'),rfAdvanced=make('details'),rfAdvancedTitle=make('summary'),rfLossForm=make('div',undefined,'p35tools');
+const rfEnabled=make('input');rfEnabled.type='checkbox';const rfBand=make('select'),rfPower=make('input'),rfExponent=make('input'),rfTarget=make('input');
+function rfNumber(el,min,max,step,value){el.type='number';el.min=String(min);el.max=String(max);el.step=String(step);el.value=String(value)}
+rfNumber(rfPower,0,36,1,20);rfNumber(rfExponent,1.5,5,.1,2.2);rfNumber(rfTarget,-95,-35,1,-67);
+const rfLabel=(text,control)=>{const label=make('label',text);label.append(control);return label};
+const rfLabels=[rfLabel('',rfEnabled),rfLabel('',rfBand),rfLabel('',rfPower),rfLabel('',rfTarget),rfLabel('',rfExponent)];
+rfControls.append(...rfLabels.slice(0,4));
+rfAdvanced.append(rfAdvancedTitle,rfLabels[4],rfLossForm);
+rfPanel.append(rfTitle,rfControls,rfAdvanced,rfLegend,rfInfo);
+let rfCanvas=null,rfFrame=0,rfLoss={},rfLossInputs=new Map();
+function rfLoadLoss(){rfLoss={...RF_DEFAULTS[rfBand.value]};rfLossForm.replaceChildren();rfLossInputs.clear();
+ for(const [k,es,eng] of materials){const n=make('input');rfNumber(n,0,60,1,rfLoss[k]);rfLossInputs.set(k,n);rfLossForm.append(rfLabel(L(es,eng)+' (dB)',n));n.addEventListener('change',scheduleRF)}
+}
+function rfLabelsUpdate(){
+ rfTitle.textContent=L('Diseño de cobertura Wi-Fi','Wi-Fi coverage planning');rfAdvancedTitle.textContent=L('Parámetros avanzados de simulación','Advanced simulation parameters');
+ optionFill(rfBand,[['2.4','2.4 GHz','2.4 GHz'],['5','5 GHz','5 GHz'],['6','6 GHz','6 GHz']]);
+ if(!rfBand.value)rfBand.value='5';
+ const labels=[L('Mostrar cobertura','Show coverage'),L('Banda','Band'),L('EIRP supuesto por AP (dBm)','Assumed EIRP per AP (dBm)'),L('Objetivo (dBm)','Target (dBm)'),L('Exponente de pérdida','Path loss exponent')];
+ rfLabels.forEach((l,i)=>{l.firstChild.nodeValue=labels[i]+' '});
+ rfLegend.replaceChildren();
+ for(const [db,label] of [[-50,'≥ −50'],[-60,'−60'],[-67,'−67'],[-75,'−75'],[-80,'−80'],[-90,'< −80']]){const c=make('span',label+' dBm');c.style.borderLeft='5px solid '+rfColor(db);rfLegend.append(c)}
+ rfLoadLoss();
+ rfInfo.textContent=L('Calibra la escala y coloca access points (AP). Los valores de pérdida son supuestos editables.','Calibrate the scale and place access points (AP). Loss values are editable assumptions.');
+}
+function resetRF(){if(rfFrame)cancelAnimationFrame(rfFrame);rfFrame=0;rfCanvas=null;rfEnabled.checked=false;rfPanel.open=false;rfInfo.textContent=''}
+function rfConfig(){
+ const valid=(el)=>el.value!==''&&el.checkValidity()&&Number.isFinite(el.valueAsNumber);
+ if(![rfPower,rfExponent,rfTarget,...rfLossInputs.values()].every(valid))return null;
+ return {freq:Number(rfBand.value),power:rfPower.valueAsNumber,n:rfExponent.valueAsNumber,target:rfTarget.valueAsNumber,loss:Object.fromEntries([...rfLossInputs].map(([k,v])=>[k,v.valueAsNumber]))};
+}
+function scheduleRF(){
+ if(rfFrame)cancelAnimationFrame(rfFrame);
+ rfFrame=requestAnimationFrame(()=>{rfFrame=0;renderRF()});
+}
+function renderRF(){
+ if(!rfCanvas||!image)return;
+ rfCanvas.hidden=true;
+ if(!rfEnabled.checked){rfInfo.textContent=L('Activa la cobertura para iniciar la simulación.','Enable coverage to begin simulation.');return}
+ const aps=devices.filter(p=>p.kind==='ap'),walls=geometry.objects.filter(o=>o.type==='wall'),rooms=geometry.objects.filter(o=>o.type==='room'),cfg=rfConfig();
+ if(!geometry.scale||!aps.length||!cfg){rfInfo.textContent=L('Se requiere escala calibrada, al menos un AP y parámetros válidos.','A calibrated scale, at least one AP and valid parameters are required.');return}
+ const grid=rfGrid(image.naturalWidth,image.naturalHeight,geometry.scale,aps,walls,rooms,cfg);
+ if(!grid||!grid.tested){rfInfo.textContent=L('No hay muestras dentro del área. Revisa escala y habitaciones.','No samples inside the area. Check scale and rooms.');return}
+ rfCanvas.width=grid.nx;rfCanvas.height=grid.ny;const ctx=rfCanvas.getContext('2d');
+ if(!ctx)return;
+ ctx.clearRect(0,0,grid.nx,grid.ny);
+ for(const s of grid.samples){ctx.fillStyle=rfColor(s.db);ctx.fillRect(s.i,s.j,1,1)}
+ rfCanvas.hidden=false;
+ rfInfo.textContent=aps.length+' AP · '+walls.length+' '+L('paredes','walls')+' · '+grid.area.toFixed(1)+' m² · '+(100*grid.passing/grid.tested).toFixed(1)+'% '+L('alcanza','meets')+' '+cfg.target+' dBm · '+(100*grid.weak/grid.tested).toFixed(1)+'% < −80 dBm. '+(rooms.length?L('Solo áreas delimitadas.','Defined rooms only.'):L('Se analiza toda la imagen, incluidos márgenes.','Whole image including margins is analyzed.'))+' '+L('Estimación de señal del AP más fuerte, no de velocidad, interferencia, capacidad ni cobertura garantizada. Todos los AP se suponen activos en la banda elegida y con el mismo EIRP. Confirma las especificaciones y mide en sitio.','Estimated strongest AP signal, not speed, interference, capacity or guaranteed coverage. All APs are assumed active in the selected band with the same EIRP. Confirm specifications and survey on site.')+(!walls.length?' '+L('Sin paredes trazadas: no se modelan obstáculos.','No walls drawn: obstacles are not modeled.'):'');
+}
+rfEnabled.addEventListener('change',scheduleRF);rfBand.addEventListener('change',()=>{rfLoadLoss();scheduleRF()});
+for(const n of [rfPower,rfExponent,rfTarget])n.addEventListener('change',scheduleRF);
+const rfPlace=button('',()=>chooseSymbol('ap'),'primary');rfControls.append(rfPlace);
+
 const finish=button('',()=>completeRoom()),cancelDraft=button('',()=>{draft=[];drawGeometry()}),clear=button('',()=>{if(!confirm(L('¿Eliminar todas las marcas y la escala?','Remove all marks and scale?')))return;resetGeometry();resetDevices();drawGeometry()});
-editorBar.append(modeSelect,metersInput,roomInput,materialSelect,finish,cancelDraft,clear);editor.append(editorBar,editorHint,editorList,devicePanel,bom);
+editorBar.append(modeSelect,metersInput,roomInput,materialSelect,finish,cancelDraft,clear);editor.append(editorBar,editorHint,editorList,devicePanel,rfPanel,bom);
 function resetGeometry(){geometry={scale:null,reference:null,objects:[]};draft=[];mode='pan';modeSelect.value='pan';dragPan=null}
-function resetEditor(){resetGeometry();resetDevices();stage=null;overlay=null;editor.hidden=true;editorList.replaceChildren();editorHint.textContent=''}
+function resetEditor(){resetRF();resetGeometry();resetDevices();stage=null;overlay=null;editor.hidden=true;editorList.replaceChildren();editorHint.textContent=''}
 function editorLabels(){
- optionFill(modeSelect,modes);optionFill(materialSelect,materials);deviceLabels();modeSelect.setAttribute('aria-label',L('Herramienta de dibujo','Drawing tool'));
+ optionFill(modeSelect,modes);optionFill(materialSelect,materials);deviceLabels();rfLabelsUpdate();rfPlace.textContent=L('Colocar AP','Place AP');modeSelect.setAttribute('aria-label',L('Herramienta de dibujo','Drawing tool'));
  metersInput.setAttribute('aria-label',L('Distancia de referencia en metros','Reference distance in meters'));metersInput.title=L('Distancia real en metros','Real distance in meters');
  roomInput.placeholder=L('Nombre habitación','Room name');roomInput.setAttribute('aria-label',L('Nombre de habitación','Room name'));materialSelect.setAttribute('aria-label',L('Material de pared','Wall material'));
  finish.textContent=L('Cerrar habitación','Finish room');cancelDraft.textContent=L('Cancelar trazado','Cancel drawing');clear.textContent=L('Borrar marcas','Clear marks');
@@ -1063,7 +1152,7 @@ modeSelect.onchange=()=>{mode=modeSelect.value;draft=[];selectedDevice=null;movi
 function pointAt(clientX,clientY,rect,w,h){return {x:Math.max(0,Math.min(w,(clientX-rect.left)*w/rect.width)),y:Math.max(0,Math.min(h,(clientY-rect.top)*h/rect.height))}}
 function attachEditor(img){
  stage=make('div',undefined,'p35stage');overlay=svgNode('svg',{viewBox:'0 0 '+img.naturalWidth+' '+img.naturalHeight,preserveAspectRatio:'none','aria-label':L('Superficie de dibujo del plano','Floor plan drawing surface')});
- img.draggable=false;stage.append(img,overlay);preview.append(stage);editor.hidden=false;editorLabels();resetGeometry();drawGeometry();
+ img.draggable=false;rfCanvas=make('canvas',undefined,'p35rfcanvas');rfCanvas.hidden=true;rfCanvas.setAttribute('aria-hidden','true');stage.append(img,rfCanvas,overlay);preview.append(stage);editor.hidden=false;editorLabels();resetGeometry();drawGeometry();
  overlay.addEventListener('pointerdown',e=>{
   if(e.button!==0&&e.pointerType==='mouse')return;
   if(mode==='pan'){dragPan={x:e.clientX,y:e.clientY,left:preview.scrollLeft,top:preview.scrollTop};overlay.setPointerCapture(e.pointerId);return}
@@ -1096,7 +1185,7 @@ function attachEditor(img){
   drawGeometry();
  });
  overlay.addEventListener('pointermove',e=>{if(movingDevice&&movingDevice.pointer===e.pointerId){const v=devices.find(x=>x.id===movingDevice.id);if(v){Object.assign(v,pointAt(e.clientX,e.clientY,overlay.getBoundingClientRect(),img.naturalWidth,img.naturalHeight));drawGeometry()}return}if(!dragPan)return;preview.scrollLeft=dragPan.left+dragPan.x-e.clientX;preview.scrollTop=dragPan.top+dragPan.y-e.clientY});
- for(const event of ['pointerup','pointercancel','lostpointercapture'])overlay.addEventListener(event,()=>{const moved=!!movingDevice;dragPan=null;movingDevice=null;if(moved)renderBOM()});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])overlay.addEventListener(event,()=>{const moved=!!movingDevice;dragPan=null;movingDevice=null;if(moved){renderBOM();scheduleRF()}});
 }
 function completeRoom(){
  if(mode!=='room'||!geometry.scale||!simplePolygon(draft)){inform(L('Marca al menos tres vértices formando una habitación sin cruces.','Mark at least three vertices forming a non-crossing room.'),true);return}
@@ -1124,7 +1213,7 @@ function drawGeometry(){
  }
  if(draft.length)draw(draft,'#d03f72',false,true);
  renderDevices();
- if(!movingDevice)renderBOM();
+ if(!movingDevice){renderBOM();scheduleRF()}
 }
 
 function inform(t,error=false){status.textContent=t;status.dataset.error=error?'1':'0'}
@@ -1197,7 +1286,7 @@ body.append(intro,drop,meta,status,tools,editor,preview,privacy);d.append(head,b
 d.addEventListener('close',()=>{revision++;revoke();inform('');if(priorFocus?.isConnected)priorFocus.focus()});
 function open(){if(d.open)return;priorFocus=document.activeElement;labels();d.showModal();choose.focus()}
 document.addEventListener('click',e=>{if(e.target.closest('#planner35nav')){e.preventDefault();open()}});
-window.CONTROLIA_PLANNER_V35=Object.freeze({open,identify,checkFile,MAX_BYTES,MAX_PIXELS,distance,calibration,polygonArea,simplePolygon,pointAt,inBounds,nearestDevice,deviceCounts,pointInRoom,buildBOM,accessoryNeeds,cleanSymbol,restoreSymbols});
+window.CONTROLIA_PLANNER_V35=Object.freeze({open,identify,checkFile,MAX_BYTES,MAX_PIXELS,distance,calibration,polygonArea,simplePolygon,pointAt,inBounds,nearestDevice,deviceCounts,pointInRoom,buildBOM,accessoryNeeds,cleanSymbol,restoreSymbols,rfCross,rfSignal,rfGrid,rfColor});
 })();
 
 </script>
