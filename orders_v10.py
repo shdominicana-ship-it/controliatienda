@@ -5,6 +5,7 @@ from contextlib import closing
 import promotions_v12 as promo
 import reports_v13 as reports
 import retention_v28 as retention
+import documents_v29b as documents
 
 TRANSITIONS={"Solicitado":["Confirmado","Cancelado"],"Confirmado":["En preparación","Cancelado"],"En preparación":["Enviado","Listo para retiro","Cancelado"],"Enviado":["Entregado","Cancelado"],"Listo para retiro":["Entregado","Cancelado"],"Entregado":[],"Cancelado":[]}
 PRODUCTS="nexora-products-v2"
@@ -12,6 +13,7 @@ COD="controlia-store-cod-v8"
 
 def init(c):
     retention.init(c)
+    documents.init(c)
     promo.init(c)
     reports.init(c)
     c.execute("CREATE TABLE IF NOT EXISTS delivery_zones (id TEXT PRIMARY KEY, name TEXT NOT NULL, fee INTEGER NOT NULL, free_from INTEGER, enabled INTEGER NOT NULL, pickup INTEGER NOT NULL)")
@@ -86,7 +88,7 @@ def create(connect,x,account_id=None):
         if q["total"]!=expected:raise ValueError("El total cambió. Revisa y cotiza nuevamente.")
         if not q["pickup"] and not address:raise ValueError("Indica la dirección de entrega.")
         ref="CTL-"+secrets.token_hex(8).upper()
-        o={**q,"account_id":account_id,"ref":ref,"name":name,"phone":phone,"address":address,"status":"Solicitado","payment":"Pendiente","created":int(time.time()),"history":[{"status":"Solicitado","at":int(time.time())}]}
+        o={**q,"document_issuer":documents.issuer(c),"account_id":account_id,"ref":ref,"name":name,"phone":phone,"address":address,"status":"Solicitado","payment":"Pendiente","created":int(time.time()),"history":[{"status":"Solicitado","at":int(time.time())}]}
         quantities={l["id"]:l["qty"] for l in q["lines"]}
         for p in d[PRODUCTS]:
             p["stock"]-=quantities.get(p["id"],0)
