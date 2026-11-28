@@ -166,7 +166,7 @@ class Handler(BaseHTTPRequestHandler):
         html=(ROOT/'index.html').read_text(encoding='utf-8')
         html=re.sub(r'<title>.*?</title>',lambda m:'<title>'+site.title(cfg['data'],d['nexora-identity-v2'])+'</title>',html,count=1)
         html=html.replace('</head>',site.meta(cfg['data'])+'<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script></body>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         if not deployment.allowed_host(DEPLOY,self.headers.get('Host',''),self.server.server_port):return self.api(403,{'error':'Host no autorizado'})
@@ -246,6 +246,10 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/api/admin/zones':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with connect() as c:return self.api(200,cod.zones(c,False))
+        if p=='/tracking-v26.js':return self.send(200,(ROOT/'tracking-v26.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/api/admin/order-dashboard':
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            with closing(connect()) as c:return self.api(200,cod.dashboard(c))
         if p=='/api/admin/orders':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with connect() as c:return self.api(200,cod.list_orders(c))
@@ -293,6 +297,14 @@ class Handler(BaseHTTPRequestHandler):
                     if not advisor.config(c)['enabled']:raise ValueError('Asistente no disponible.')
                     d=json.loads(c.execute('SELECT data FROM settings WHERE id=1').fetchone()[0])
                     return self.api(200,advisor.recommend(d,x))
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p=='/api/order/track':
+            if not self.allow_attempt(p,20):return self.api(429,{'error':'Demasiadas consultas. Intenta en cinco minutos.'})
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                with closing(connect()) as c:r=cod.track(c,x)
+                return self.api(200,r) if r else self.api(404,{'error':'Referencia o código incorrecto.'})
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p in ('/api/quote','/api/order'):
             if not self.allow_attempt(p,60 if p=='/api/quote' else 15):return self.api(429,{'error':'Demasiadas solicitudes. Intenta en cinco minutos.'})
