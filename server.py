@@ -11,6 +11,7 @@ import reports_v13 as reports
 import advisor_v14 as advisor
 import site_v15 as site
 import deployment_v16 as deployment
+import media_v16 as media
 import accounts_v11 as accounts
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
@@ -33,6 +34,7 @@ def init(password=None):
         accounts.init(c)
         advisor.init(c)
         site.init(c)
+        media.init(c)
         c.execute('CREATE TABLE IF NOT EXISTS auth (id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, digest TEXT)')
         c.execute('INSERT OR IGNORE INTO settings VALUES(1,0,?)',(json.dumps(SEED,ensure_ascii=False),))
         if not c.execute('SELECT 1 FROM auth').fetchone():
@@ -76,7 +78,7 @@ def validate(d):
             if type(v) not in (int,float) or not 0<=v<=99_999_999:raise ValueError('Precio inválido.')
         if p.get('sale',0)>0 and p['sale']>=p['price']:raise ValueError('Oferta inválida.')
         image=p.get('image','')
-        if not isinstance(image,str) or (image and not re.match(r'^https://',image,re.I) and not (len(image)<=160000 and re.fullmatch(r'data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}',image))):raise ValueError('Imagen inválida.')
+        if not isinstance(image,str) or (image and not re.match(r'^https://',image,re.I) and not media.PATH.fullmatch(image) and not (len(image)<=160000 and re.fullmatch(r'data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}',image))):raise ValueError('Imagen inválida.')
     cod=d['controlia-store-cod-v8']; identity=d['nexora-identity-v2']
     if type(cod.get('enabled')) is not bool or not all(isinstance(cod.get(k),str) and len(cod[k])<=500 for k in ('headline','sub','terms')):raise ValueError('Condiciones de entrega inválidas.')
     if not re.fullmatch(r'#[0-9a-fA-F]{6}',str(identity.get('color',''))) or not isinstance(identity.get('name'),str):raise ValueError('Identidad inválida.')
@@ -87,6 +89,7 @@ def publish(rev,d):
     with connect() as c:
         c.execute('BEGIN IMMEDIATE')
         cod.protect_reserved(c,d)
+        media.validate_refs(c,d)
         cur=c.execute('UPDATE settings SET revision=revision+1,data=? WHERE id=1 AND revision=?',(json.dumps(d,ensure_ascii=False,allow_nan=False),rev))
         if cur.rowcount!=1:return None
     return rev+1
@@ -148,6 +151,9 @@ class Handler(BaseHTTPRequestHandler):
             except sqlite3.Error:return self.api(503,{'status':'unavailable'})
         if p=='/':return self.page()
         if p=='/admin':return self.page(True) if self.session() else self.send(200,LOGIN)
+        if media.PATH.fullmatch(p):
+            with closing(connect()) as c:raw=media.get(c,p)
+            return self.send(200,raw,'image/jpeg') if raw else self.send(404,'No encontrado','text/plain')
         if p=='/logo.svg':return self.send(200,(ROOT/'logo.svg').read_bytes(),'image/svg+xml')
         if p=='/orders-v10.js':return self.send(200,(ROOT/'orders-v10.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/accounts-v11.js':return self.send(200,(ROOT/'accounts-v11.js').read_bytes(),'application/javascript; charset=utf-8')
@@ -277,6 +283,14 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/logout':
             with LOCK:SESSIONS.pop(self.token(),None)
             return self.send(200,'OK','text/plain',(('Set-Cookie','controlia_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
+        if p=='/api/admin/photo':
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                with closing(connect()) as c,c:
+                    url=media.store(c,x.get('image'))
+                return self.api(201,{'url':url})
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/admin/site':
             try:
                 x=json.loads(self.body())
