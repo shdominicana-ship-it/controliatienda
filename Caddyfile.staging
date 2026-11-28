@@ -1,0 +1,13 @@
+{$STAGING_HOST} {
+    basic_auth {
+        {$STAGING_USER} {$STAGING_HASH}
+    }
+    header {
+        Strict-Transport-Security "max-age=86400"
+        X-Robots-Tag "noindex, nofollow"
+    }
+    request_body {
+        max_size 4MB
+    }
+    reverse_proxy app:8080
+}

@@ -2,3 +2,8 @@ data/
 __pycache__/
 *.pyc
 .env
+
+.env.*
+backups/
+*.sqlite*
+node_modules/

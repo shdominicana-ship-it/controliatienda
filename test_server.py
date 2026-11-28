@@ -114,6 +114,17 @@ with tempfile.TemporaryDirectory() as td:
   assert 'Prueba &lt;script&gt;bad&lt;/script&gt;' in page and 'noindex,nofollow' in page
   assert req('/api/account/register',dict(login='new-user',name='Prueba',password='test-password-123',kind='retail'),auth=False)[0]==403
   assert req('/api/account/login',account,auth=False)[0]==200
+  assert req('/health',auth=False)[0]==200
+  import base64
+  image='data:image/jpeg;base64,'+base64.b64encode(b'\xff\xd8\xfftest\xff\xd9').decode()
+  assert req('/api/admin/photo',{'image':image},auth=False)[0]==401
+  assert req('/api/admin/photo',{'image':image})[0]==403
+  assert req('/api/admin/photo',{'image':'invalid'},csrf)[0]==400
+  code,out=req('/api/admin/photo',{'image':image},csrf);assert code==201
+  url=json.loads(out)['url']
+  with urllib.request.urlopen(base+url) as r:
+   assert r.headers.get_content_type()=='image/jpeg' and r.read()==b'\xff\xd8\xfftest\xff\xd9'
+  print('PASS: health and protected JPEG uploads')
   print('PASS: site configuration permissions, revision, SEO and registration switch')
   print('PASS: advisor and private service workflow')
   print('PASS: private commercial reporting API')

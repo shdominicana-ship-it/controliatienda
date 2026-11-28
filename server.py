@@ -10,12 +10,15 @@ import promotions_v12 as promotions
 import reports_v13 as reports
 import advisor_v14 as advisor
 import site_v15 as site
+import deployment_v16 as deployment
+import media_v16 as media
 import accounts_v11 as accounts
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
 SEED=json.loads((ROOT/'seed.json').read_text(encoding='utf-8'))
 DB=Path(os.environ.get('CONTROLIA_DB',ROOT/'data'/'controlia.sqlite3'))
 MAX=4_000_000
+DEPLOY=deployment.settings()
 PUBLIC={'nexora-cats-v3','nexora-brands-v3','nexora-products-v2','nexora-identity-v2','nexora-hero-v3','controlia-store-contact-v4','controlia-store-content-v7','controlia-store-cod-v8'}
 PRODUCT_FIELDS={'id','name','brand','cat','sub','price','sale','stock','active','image','art','desc','model','sku','voltage','warranty','hub','verified','datasheet','tech','protocols','platforms'}
 SESSIONS={}; FAILURES={}; LOCK=Lock()
@@ -31,9 +34,11 @@ def init(password=None):
         accounts.init(c)
         advisor.init(c)
         site.init(c)
+        media.init(c)
         c.execute('CREATE TABLE IF NOT EXISTS auth (id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, digest TEXT)')
         c.execute('INSERT OR IGNORE INTO settings VALUES(1,0,?)',(json.dumps(SEED,ensure_ascii=False),))
         if not c.execute('SELECT 1 FROM auth').fetchone():
+            if not password and DEPLOY['secure']:raise ValueError('Define CONTROLIA_ADMIN_PASSWORD para inicializar staging.')
             password=password or getpass.getpass('Crea una contraseña de administrador (mínimo 12 caracteres): ')
             if len(password)<12: raise ValueError('Contraseña demasiado corta.')
             salt=secrets.token_hex(16); c.execute('INSERT INTO auth VALUES(1,?,?)',(salt,digest(password,salt)))
@@ -73,7 +78,7 @@ def validate(d):
             if type(v) not in (int,float) or not 0<=v<=99_999_999:raise ValueError('Precio inválido.')
         if p.get('sale',0)>0 and p['sale']>=p['price']:raise ValueError('Oferta inválida.')
         image=p.get('image','')
-        if not isinstance(image,str) or (image and not re.match(r'^https://',image,re.I) and not (len(image)<=160000 and re.fullmatch(r'data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}',image))):raise ValueError('Imagen inválida.')
+        if not isinstance(image,str) or (image and not re.match(r'^https://',image,re.I) and not media.PATH.fullmatch(image) and not (len(image)<=160000 and re.fullmatch(r'data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}',image))):raise ValueError('Imagen inválida.')
     cod=d['controlia-store-cod-v8']; identity=d['nexora-identity-v2']
     if type(cod.get('enabled')) is not bool or not all(isinstance(cod.get(k),str) and len(cod[k])<=500 for k in ('headline','sub','terms')):raise ValueError('Condiciones de entrega inválidas.')
     if not re.fullmatch(r'#[0-9a-fA-F]{6}',str(identity.get('color',''))) or not isinstance(identity.get('name'),str):raise ValueError('Identidad inválida.')
@@ -84,6 +89,7 @@ def publish(rev,d):
     with connect() as c:
         c.execute('BEGIN IMMEDIATE')
         cod.protect_reserved(c,d)
+        media.validate_refs(c,d)
         cur=c.execute('UPDATE settings SET revision=revision+1,data=? WHERE id=1 AND revision=?',(json.dumps(d,ensure_ascii=False,allow_nan=False),rev))
         if cur.rowcount!=1:return None
     return rev+1
@@ -93,8 +99,10 @@ LOGIN='''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewpo
 class Handler(BaseHTTPRequestHandler):
     def send(self,status,body,ctype='text/html; charset=utf-8',headers=()):
         if isinstance(body,str):body=body.encode('utf-8')
-        self.send_response(status); self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('X-Robots-Tag','noindex, nofollow');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
-        for k,v in headers:self.send_header(k,v)
+        self.send_response(status); self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('X-Robots-Tag','noindex, nofollow');self.send_header('Referrer-Policy','same-origin');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
+        for k,v in headers:
+            if k.lower()=='set-cookie' and DEPLOY['secure']:v+='; Secure'
+            self.send_header(k,v)
         self.end_headers();self.wfile.write(body)
     def api(self,status,obj):self.send(status,json.dumps(obj,ensure_ascii=False),'application/json; charset=utf-8')
     def token(self):
@@ -118,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
             if len(entries)>=limit:return False
             FAILURES[k]=entries+[now];return True
     def same_origin(self):
-        return self.headers.get('Origin')==('http://'+self.headers.get('Host','')) and self.headers.get('Host') in {f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'}
+        return deployment.same_origin(DEPLOY,self.headers.get('Host',''),self.headers.get('Origin'),self.server.server_port)
     def body(self):
         n=int(self.headers.get('Content-Length','0'))
         if not 0<n<=MAX:raise ValueError('Tamaño de solicitud inválido.')
@@ -134,9 +142,18 @@ class Handler(BaseHTTPRequestHandler):
         html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
+        if not deployment.allowed_host(DEPLOY,self.headers.get('Host',''),self.server.server_port):return self.api(403,{'error':'Host no autorizado'})
         p=urlsplit(self.path).path
+        if p=='/health':
+            try:
+                with closing(connect()) as c:c.execute('SELECT revision FROM settings WHERE id=1').fetchone()
+                return self.api(200,{'status':'ok'})
+            except sqlite3.Error:return self.api(503,{'status':'unavailable'})
         if p=='/':return self.page()
         if p=='/admin':return self.page(True) if self.session() else self.send(200,LOGIN)
+        if media.PATH.fullmatch(p):
+            with closing(connect()) as c:raw=media.get(c,p)
+            return self.send(200,raw,'image/jpeg') if raw else self.send(404,'No encontrado','text/plain')
         if p=='/logo.svg':return self.send(200,(ROOT/'logo.svg').read_bytes(),'image/svg+xml')
         if p=='/orders-v10.js':return self.send(200,(ROOT/'orders-v10.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/accounts-v11.js':return self.send(200,(ROOT/'accounts-v11.js').read_bytes(),'application/javascript; charset=utf-8')
@@ -266,6 +283,14 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/logout':
             with LOCK:SESSIONS.pop(self.token(),None)
             return self.send(200,'OK','text/plain',(('Set-Cookie','controlia_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
+        if p=='/api/admin/photo':
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                with closing(connect()) as c,c:
+                    url=media.store(c,x.get('image'))
+                return self.api(201,{'url':url})
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/admin/site':
             try:
                 x=json.loads(self.body())
@@ -316,4 +341,4 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         self.api(404,{'error':'No encontrado'})
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8080);args=parser.parse_args();init(os.environ.get('CONTROLIA_ADMIN_PASSWORD'));print(f'Tienda: http://127.0.0.1:{args.port}/\nAdministración: http://127.0.0.1:{args.port}/admin',flush=True);ThreadingHTTPServer(('127.0.0.1',args.port),Handler).serve_forever()
+    parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8080);args=parser.parse_args();init(os.environ.get('CONTROLIA_ADMIN_PASSWORD'));print('CONTROLIA '+DEPLOY['mode']+': '+(DEPLOY['origin'] or f'http://127.0.0.1:{args.port}'),flush=True);ThreadingHTTPServer((DEPLOY['host'],args.port),Handler).serve_forever()
