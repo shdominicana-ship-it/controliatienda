@@ -3,6 +3,7 @@ from pathlib import Path
 import deployment_v16 as deploy
 import backup_v16 as backups
 import media_v16 as media
+import security_v31a as security
 
 class DeploymentTests(unittest.TestCase):
     def test_local_and_staging(self):
@@ -16,6 +17,15 @@ class DeploymentTests(unittest.TestCase):
         self.assertFalse(deploy.same_origin(cfg,"wrong.example.com","https://staging.example.com",8080))
         for origin in ["http://staging.example.com","https://staging.example.com/path","https://staging.example.com:444","https://u:p@staging.example.com"]:
             with self.assertRaises(ValueError):deploy.settings({"CONTROLIA_MODE":"staging","CONTROLIA_ORIGIN":origin})
+    def test_proxy_and_bounded_rate_limits(self):
+        self.assertEqual(security.client_ip("127.0.0.1","1.2.3.4"),"127.0.0.1")
+        self.assertEqual(security.client_ip("172.31.240.2","1.2.3.4","172.31.240.2"),"1.2.3.4")
+        self.assertEqual(security.client_ip("172.31.240.2","1.2.3.4, 5.6.7.8","172.31.240.2"),"172.31.240.2")
+        self.assertEqual(security.client_ip("172.31.240.3","1.2.3.4","172.31.240.2"),"172.31.240.3")
+        now=[0];lim=security.RateLimits(capacity=2,clock=lambda:now[0])
+        self.assertTrue(lim.take("login","a",1));self.assertFalse(lim.take("login","a",1))
+        self.assertTrue(lim.take("login","b",1));self.assertFalse(lim.take("login","c",1))
+        now[0]=301;self.assertTrue(lim.take("login","c",1))
     def test_backup_and_media(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);db=root/"source.sqlite3"

@@ -56,6 +56,16 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(a.session(self.connect,token)["approval"],"approved")
         a.change(self.connect,{"id":me["id"],"action":"rejected"})
         self.assertEqual(a.session(self.connect,token)["approval"],"rejected")
+    def test_change_password_revokes_sessions(self):
+        r=a.create(self.connect,self.x)
+        token=a.login(self.connect,self.x)
+        aid=a.session(self.connect,token)["id"]
+        with self.assertRaises(ValueError):a.change_password(self.connect,aid,{"current_password":"wrong-password-123","new_password":"changed-password-123"})
+        result=a.change_password(self.connect,aid,{"current_password":self.x["password"],"new_password":"changed-password-123"})
+        self.assertNotEqual(result["recovery_code"],r["recovery_code"])
+        self.assertIsNone(a.session(self.connect,token))
+        with self.assertRaises(ValueError):a.login(self.connect,self.x)
+        self.assertTrue(a.login(self.connect,{**self.x,"password":"changed-password-123"}))
     def test_roles(self):
         with self.assertRaises(ValueError):a.create(self.connect,{**self.x,'kind':'orders'})
         a.create(self.connect,self.x,staff=True)

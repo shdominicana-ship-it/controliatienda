@@ -82,6 +82,19 @@ def recover(connect,x):
         c.execute("UPDATE accounts SET salt=?,digest=?,recovery=? WHERE id=?",(salt,digest,key(newcode),row[0]))
         c.execute("DELETE FROM account_sessions WHERE account_id=?",(row[0],));audit(c,row[0],"recover",row[0])
     return {"recovery_code":newcode}
+def change_password(connect,aid,x):
+    current=x.get("current_password");new=x.get("new_password")
+    if not isinstance(current,str) or not 12<=len(current)<=128 or current==new:raise ValueError("Contraseña actual inválida o nueva contraseña repetida.")
+    salt,digest=password(new)
+    code=secrets.token_urlsafe(32)
+    with closing(connect()) as c,c:
+        c.execute("BEGIN IMMEDIATE")
+        row=c.execute("SELECT salt,digest,enabled FROM accounts WHERE id=?",(aid,)).fetchone()
+        if not row or not row[2] or not hmac.compare_digest(derive(current,row[0]),row[1]):raise ValueError("Contraseña actual incorrecta.")
+        c.execute("UPDATE accounts SET salt=?,digest=?,recovery=? WHERE id=?",(salt,digest,key(code),aid))
+        c.execute("DELETE FROM account_sessions WHERE account_id=?",(aid,))
+        audit(c,aid,"password_change",aid)
+    return {"recovery_code":code}
 def list_accounts(c):
     rows=[]
     for r in c.execute("SELECT a.id,a.login,a.name,a.role,a.approval,a.enabled,p.data,p.submitted FROM accounts a LEFT JOIN professional_profiles p ON p.account_id=a.id ORDER BY CASE WHEN a.approval='pending' THEN 0 ELSE 1 END,a.login LIMIT 1000"):

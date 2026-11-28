@@ -9,5 +9,7 @@
     request_body {
         max_size 4MB
     }
-    reverse_proxy app:8080
+    reverse_proxy app:8080 {
+        header_up X-Controlia-Client-IP {http.request.remote.host}
+    }
 }
