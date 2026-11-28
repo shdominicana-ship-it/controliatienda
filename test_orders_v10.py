@@ -5,6 +5,7 @@ import orders_v10 as cod
 import documents_v29b as docs
 import marketing_v30 as marketing
 import reviews_v30b as reviews
+import variants_v32b as variants
 import retention_v28 as retention
 import time
 
@@ -208,5 +209,39 @@ class OrdersTest(unittest.TestCase):
             self.assertEqual(len(row["audit"]),2)
             reviews.moderate(c,{**mod,"revision":2,"status":"hidden","reason":"Solicitud del comprador"})
             self.assertEqual(reviews.public(c,1)["count"],0)
+
+    def test_variant_identity_inventory_and_prices(self):
+        group="ab"*16
+        with self.connect() as c:
+            rev,d=cod.snapshot(c)
+            base=d[cod.PRODUCTS][0]
+            base["active"]=False
+            base["variant_template_hidden"]=True
+            for pid,buttons,color,price,stock in [(10001,"1","Blanco",1500,5),(10002,"2","Blanco",1800,4),(10003,"2","Dorado",2200,1)]:
+                p={**base,"id":pid,"active":True,"variant_group":group,"variant_title":"Interruptor prueba","variant_type":"switch","variant_options":{"Botones":buttons,"Color":color},"name":"Interruptor prueba · "+buttons+" · "+color,"sku":"SKU-"+str(pid),"price":price,"sale":0,"proPrice":None,"stock":stock}
+                p.pop("variant_template_hidden")
+                d[cod.PRODUCTS].append(p)
+            variants.validate(d)
+            cod.update_stock(c,d)
+            bad=copy.deepcopy(d)
+            bad[cod.PRODUCTS][-1]["variant_options"]["Color"]="Negro"
+            with self.assertRaises(ValueError):variants.protect_identity(d,bad)
+            duplicate=copy.deepcopy(d)
+            p=copy.deepcopy(duplicate[cod.PRODUCTS][-1]);p["id"]=10004;p["sku"]="SKU-10004";duplicate[cod.PRODUCTS].append(p)
+            with self.assertRaises(ValueError):variants.validate(duplicate)
+        req={**self.req,"items":[{"id":10003,"qty":1}],"expected_total":240000}
+        self.assertEqual(cod.quote(self.connect,req)["total"],240000)
+        order=cod.create(self.connect,req)
+        with self.connect() as c:
+            _,d=cod.snapshot(c)
+            byid={p["id"]:p for p in d[cod.PRODUCTS]}
+            self.assertEqual(byid[10003]["stock"],0)
+            self.assertEqual(byid[10002]["stock"],4)
+            self.assertEqual(byid[10001]["stock"],5)
+        with self.assertRaises(ValueError):cod.quote(self.connect,req)
+        cod.change(self.connect,{"ref":order["ref"],"status":"Cancelado"})
+        with self.connect() as c:
+            _,d=cod.snapshot(c)
+            self.assertEqual(next(p for p in d[cod.PRODUCTS] if p["id"]==10003)["stock"],1)
 
 if __name__=='__main__':unittest.main()
