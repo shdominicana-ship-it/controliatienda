@@ -89,6 +89,19 @@ with tempfile.TemporaryDirectory() as td:
   assert req(path,auth=False)[0]==401
   code,report=req(path);assert code==200 and 'inventory' in json.loads(report)
   assert req('/api/admin/reports?start=invalid&end=invalid')[0]==400
+  assert req('/api/admin/services',auth=False)[0]==401
+  assert req('/api/advisor',auth=False)[0]==200
+  plan=dict(goals=['lighting'],platform='',protocol='',budget=0,quantity=1,verified_only=False)
+  code,out=req('/api/advisor/recommend',plan,auth=False);assert code==200 and json.loads(out)['groups'][0]['options']
+  service=dict(request_id='http-service-test-0001',name='Prueba',phone='8090000000',zone='Prueba',kind='advice',consent=True,plan=plan,selections=[])
+  code,out=req('/api/advisor/request',service,auth=False);assert code==201
+  ref=json.loads(out)['ref']
+  assert req('/api/admin/service',{'ref':ref,'status':'En revisión'},auth=False)[0]==401
+  assert req('/api/admin/services')[0]==200
+  assert req('/api/admin/service',{'ref':ref,'status':'En revisión'},csrf)[0]==200
+  assert req('/api/admin/advisor',dict(enabled=False,installation=False,title='Prueba',intro='Prueba'),csrf)[0]==200
+  assert req('/api/advisor/recommend',plan,auth=False)[0]==400
+  print('PASS: advisor and private service workflow')
   print('PASS: private commercial reporting API')
   print('PASS: promotion administration, CSRF and public campaigns')
   print('PASS: customer and staff HTTP permissions, CSRF and logout')

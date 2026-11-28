@@ -8,6 +8,7 @@ from threading import Lock
 import orders_v10 as cod
 import promotions_v12 as promotions
 import reports_v13 as reports
+import advisor_v14 as advisor
 import accounts_v11 as accounts
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
@@ -27,6 +28,7 @@ def init(password=None):
         c.execute('CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, data TEXT NOT NULL)')
         cod.init(c)
         accounts.init(c)
+        advisor.init(c)
         c.execute('CREATE TABLE IF NOT EXISTS auth (id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, digest TEXT)')
         c.execute('INSERT OR IGNORE INTO settings VALUES(1,0,?)',(json.dumps(SEED,ensure_ascii=False),))
         if not c.execute('SELECT 1 FROM auth').fetchone():
@@ -123,7 +125,7 @@ class Handler(BaseHTTPRequestHandler):
         rev,d=snapshot();sess=self.session() if admin else None
         payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d),'csrf':sess['csrf'] if sess else ''}
         html=(ROOT/'index.html').read_text(encoding='utf-8');html=html.replace('</head>','<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script></body>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         p=urlsplit(self.path).path
@@ -134,6 +136,12 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/accounts-v11.js':return self.send(200,(ROOT/'accounts-v11.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/promotions-v12.js':return self.send(200,(ROOT/'promotions-v12.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/reports-v13.js':return self.send(200,(ROOT/'reports-v13.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/advisor-v14.js':return self.send(200,(ROOT/'advisor-v14.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/api/advisor':
+            with closing(connect()) as c:return self.api(200,advisor.config(c))
+        if p=='/api/admin/services':
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            with closing(connect()) as c:return self.api(200,{'config':advisor.config(c),'requests':advisor.list_requests(c)})
         if p=='/api/admin/reports':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             q=parse_qs(urlsplit(self.path).query)
@@ -204,6 +212,18 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(x,dict):raise ValueError('Solicitud inválida')
                 return self.api(200,cod.change(connect,x,a['id']))
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p in ('/api/advisor/recommend','/api/advisor/request'):
+            if not self.allow_attempt(p,40 if p.endswith('recommend') else 8):return self.api(429,{'error':'Demasiadas solicitudes. Intenta en cinco minutos.'})
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                if p.endswith('request'):return self.api(201,advisor.request_service(connect,x))
+                with closing(connect()) as c:
+                    c.execute('BEGIN')
+                    if not advisor.config(c)['enabled']:raise ValueError('Asistente no disponible.')
+                    d=json.loads(c.execute('SELECT data FROM settings WHERE id=1').fetchone()[0])
+                    return self.api(200,advisor.recommend(d,x))
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p in ('/api/quote','/api/order'):
             if not self.allow_attempt(p,60 if p=='/api/quote' else 15):return self.api(429,{'error':'Demasiadas solicitudes. Intenta en cinco minutos.'})
             try:
@@ -233,6 +253,15 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/logout':
             with LOCK:SESSIONS.pop(self.token(),None)
             return self.send(200,'OK','text/plain',(('Set-Cookie','controlia_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
+        if p in ('/api/admin/advisor','/api/admin/service'):
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                if p.endswith('service'):return self.api(200,advisor.change(connect,x))
+                with closing(connect()) as c,c:
+                    result=advisor.save_config(c,x)
+                return self.api(200,result)
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p in ('/api/admin/promotion','/api/admin/campaign'):
             try:
                 x=json.loads(self.body())
