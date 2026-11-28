@@ -49,6 +49,13 @@ dialog.v5dialog .v5head button{flex:none;min-height:44px}
 @media(max-width:600px){#modal{padding:8px}#modal .detail-topbar{padding:6px 12px}#modalcontent{padding:14px}dialog.v5dialog .v5head h2{font-size:18px}}
 @media print{dialog.v5dialog .v5head{position:static}}
 </style><style>
+/* Desktop and tablet: keep all categories visible without clipping dropdowns. */
+@media (min-width:721px){
+ .nav .wrap{flex-wrap:wrap;column-gap:clamp(14px,1.5vw,24px);row-gap:0;justify-content:flex-start}
+ .nav .offer{margin-left:0}
+ .navbtn{padding:12px 0}
+ .navitem{max-width:100%}
+}
 /* Tablet: fit header and category navigation without clipping dropdowns. */
 @media (min-width:721px) and (max-width:1100px){
  .mainhead{flex-wrap:wrap;gap:10px;padding-top:12px;padding-bottom:12px}
