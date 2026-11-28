@@ -76,7 +76,7 @@ function familyRepresentative(key){const members=products.filter(p=>p.active!==f
 function isFavorite(p){return favs.has(familyKey(p))||familyMembers(p).some(v=>favs.has(v.id))}
 function toggleFavorite(p){if(!p)return;const was=isFavorite(p);favs.delete(familyKey(p));for(const v of familyMembers(p))favs.delete(v.id);if(!was)favs.add(familyKey(p));save('nexora-favs',[...favs])}
 let toastTimer;function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2100)}
-function rebuildNav(){$('nav').innerHTML=`<button class="navbtn active" data-cat="Todas">Inicio</button>${cats.map(c=>`<div class="navitem"><button class="navbtn" data-cat="${esc(c.name)}">${esc(c.name)}${c.subs.length?icon('chevron'):''}</button>${c.subs.length?`<div class="dropdown">${c.subs.map(s=>`<button data-cat="${esc(c.name)}" data-sub="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}</div>`).join('')}<button class="navbtn offer" id="offersnav">Ofertas ↗</button><button type="button" class="navbtn" id="a34nav">Asesor CONTROLIA</button>${serverMode&&!serverMode.admin?`<button class="navbtn" data-contact-menu>Contacto</button>`:""}`;
+function rebuildNav(){$('nav').innerHTML=`<button class="navbtn active" data-cat="Todas">Inicio</button>${cats.map(c=>`<div class="navitem"><button class="navbtn" data-cat="${esc(c.name)}">${esc(c.name)}${c.subs.length?icon('chevron'):''}</button>${c.subs.length?`<div class="dropdown">${c.subs.map(s=>`<button data-cat="${esc(c.name)}" data-sub="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}</div>`).join('')}<button class="navbtn offer" id="offersnav">Ofertas ↗</button><button type="button" class="navbtn" id="a34nav">Asesor CONTROLIA</button><button type="button" class="navbtn" id="planner35nav">Smart Planner</button>${serverMode&&!serverMode.admin?`<button class="navbtn" data-contact-menu>Contacto</button>`:""}`;
 $('categories').innerHTML=cats.map(c=>`<button class="cat" data-cat="${esc(c.name)}">${icon(c.icon)}<strong>${esc(c.name)}</strong><small>${esc(c.desc)}</small></button>`).join('');$('footcats').innerHTML=cats.map(c=>`<button data-cat="${esc(c.name)}">${esc(c.name)}</button>`).join('');
 document.querySelector('.brandstrip').innerHTML='<span>Marcas de domótica</span>'+allBrands('Domótica').map(b=>`<button data-brand="${esc(b)}">${esc(b)}</button>`).join('');}rebuildNav();
 function go(cat='Todas',sub='',brand=''){state={...state,cat,sub,brand,q:'',fav:false,offers:false,protocol:'',platform:''};$('search').value='';render();$('catalogo').scrollIntoView({behavior:'smooth',block:'start'})}function filterbtn(name,attr,value,active){return `<button ${attr}="${esc(value)}" class="${active?'active':''}">${esc(name)}</button>`}
@@ -317,7 +317,7 @@ function tile(t,sub,fn){const b=btn('',fn,'a34tile');b.append(el('strong',t),el(
 function home(){
  projectAreaId=null;body.replaceChildren(el('h3','¿Qué deseas instalar?'),el('p','Te ayudamos a elegir según tus necesidades, protocolos y requisitos técnicos.'));
  const g=el('div',undefined,'a34grid');
- g.append(tile('Domótica inteligente','Elige lo que deseas automatizar y tu plataforma.',guidedDomotics),tile('Sistemas de audio','Explora amplificadores, bocinas y accesorios.',guidedAudio),tile('Verificar compatibilidad','Compara dos modelos antes de comprarlos.',compare),tile('Diseñar mi proyecto','Organiza las necesidades y solicita apoyo técnico.',project));
+ g.append(tile('Domótica inteligente','Elige lo que deseas automatizar y tu plataforma.',guidedDomotics),tile('Sistemas de audio','Explora amplificadores, bocinas y accesorios.',guidedAudio),tile('Verificar compatibilidad','Compara dos modelos antes de comprarlos.',compare),tile('Diseñar mi proyecto','Organiza las necesidades y solicita apoyo técnico.',project),tile('Smart Planner','Cargar un plano PDF o imagen.',()=>{dlg.close();window.CONTROLIA_PLANNER_V35.open()}));
  body.append(g,note('Las sugerencias son preliminares. Solo se confirmará compatibilidad cuando exista evidencia técnica explícita para los modelos y condiciones de instalación.'));
 }
 
@@ -729,5 +729,135 @@ if(serverMode?.admin){
  }));
 }
 })();
+</script>
+
+<style>
+#planner35{border:0;border-radius:16px;width:min(1180px,96vw);height:min(850px,92vh);max-height:92vh;padding:0;color:var(--ink);background:white;box-shadow:0 18px 80px #10203955}
+#planner35::backdrop{background:#101d3299}
+#planner35[open]{display:flex;flex-direction:column}
+#planner35 .p35head{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line);gap:12px}
+#planner35 h2,#planner35 h3{margin:0}
+#planner35 .p35body{padding:20px;display:flex;flex-direction:column;gap:12px;overflow:auto;flex:1;min-height:0}
+#planner35 .p35drop{border:2px dashed #aabed1;border-radius:12px;padding:24px;text-align:center;background:#f7faff}
+#planner35 .p35drop.drag{border-color:var(--blue);background:#e6f3ff}
+#planner35 .p35drop p{margin:8px 0;color:var(--muted);font-size:13px}
+#planner35 .p35tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#planner35 .p35tools button,#planner35 .p35tools a{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:white;color:var(--ink);font-weight:600}
+#planner35 .p35tools button:disabled{opacity:.5;cursor:not-allowed}
+#planner35 .p35preview{flex:1;min-height:360px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#e9edf2;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+#planner35 .p35preview[hidden],#planner35 [hidden]{display:none!important}
+#planner35 .p35preview iframe{width:100%;min-height:480px;flex:1;border:0;background:white}
+#planner35 .p35preview img{display:block;max-width:none;align-self:center;height:auto;object-fit:contain;flex:none}
+#planner35 .p35meta,#planner35 .p35status,#planner35 .p35privacy{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+#planner35 .p35status[data-error="1"]{color:#a32626}
+@media(max-width:600px){#planner35 .p35body{padding:12px}#planner35 .p35head{padding:12px}#planner35 h2{font-size:18px}#planner35 .p35preview{min-height:300px}}
+</style>
+<script>
+
+/* V35A: local-only floor plan intake, no uploads, no AI, no third-party scripts.
+   PDF is rendered by the browser's native viewer. Editable PDF rasterization
+   and calibration are separate future work. */
+(()=>{
+'use strict';
+const MAX_BYTES=25*1024*1024,MAX_PIXELS=40_000_000;
+function identify(bytes){
+ if(bytes.length>=5&&bytes[0]===37&&bytes[1]===80&&bytes[2]===68&&bytes[3]===70&&bytes[4]===45)return 'application/pdf';
+ if(bytes.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v))return 'image/png';
+ if(bytes.length>=3&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255)return 'image/jpeg';
+ return '';
+}
+function checkFile(file,mime){
+ if(!file||!Number.isFinite(file.size)||file.size<8||file.size>MAX_BYTES)return 'size';
+ if(!mime)return 'type';
+ const ext=String(file.name||'').toLowerCase().split('.').pop();
+ if(!({pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'}[ext]===mime))return 'extension';
+ return '';
+}
+const make=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n};
+const button=(t,fn,cls)=>{const n=make('button',t,cls);n.type='button';n.addEventListener('click',fn);return n};
+const en=()=>document.documentElement.lang==='en',L=(es,eng)=>en()?eng:es;
+const d=make('dialog');d.id='planner35';d.dataset.noTranslate='1';d.setAttribute('aria-labelledby','p35-title');
+const head=make('div',undefined,'p35head'),title=make('h2','CONTROLIA Smart Planner');title.id='p35-title';
+const close=button('×',()=>d.close(),'close');close.setAttribute('aria-label','Cerrar / Close');head.append(title,close);
+const body=make('div',undefined,'p35body'),intro=make('p'),privacy=make('p',undefined,'p35privacy');
+const drop=make('div',undefined,'p35drop'),dropTitle=make('h3'),dropText=make('p');
+const input=make('input');input.type='file';input.accept='.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';input.hidden=true;
+const choose=button('',()=>input.click(),'primary');drop.append(dropTitle,dropText,choose,input);
+const meta=make('div',undefined,'p35meta'),status=make('div',undefined,'p35status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+const tools=make('div',undefined,'p35tools'),preview=make('div',undefined,'p35preview');preview.hidden=true;tools.hidden=true;
+let url='',mime='',name='',fileSize=0,image=null,zoom=1,revision=0,baseWidth=0,priorFocus=null;
+function inform(t,error=false){status.textContent=t;status.dataset.error=error?'1':'0'}
+function revoke(){
+ if(url)URL.revokeObjectURL(url);
+ url='';mime='';name='';fileSize=0;image=null;baseWidth=0;zoom=1;
+ preview.replaceChildren();preview.hidden=true;tools.hidden=true;meta.textContent='';input.value='';
+}
+const fit=button('',()=>{zoom=1;applyZoom()});
+const minus=button('−',()=>{zoom=Math.max(.25,zoom/1.25);applyZoom()});
+const plus=button('+',()=>{zoom=Math.min(4,zoom*1.25);applyZoom()});
+const zoomText=make('span');
+const openLink=make('a');openLink.target='_blank';openLink.rel='noopener noreferrer';
+const remove=button('',()=>{revision++;revoke();inform(L('Plano retirado de la sesión.','Plan removed from this session.'))});
+tools.append(minus,fit,plus,zoomText,openLink,remove);
+function applyZoom(){
+ if(!image)return;
+ const fitWidth=Math.min(baseWidth,Math.max(100,preview.clientWidth-24));
+ image.style.width=Math.round(fitWidth*zoom)+'px';image.style.alignSelf=zoom>1?'flex-start':'center';
+ zoomText.textContent=Math.round(zoom*100)+'%';minus.disabled=zoom<=.25;plus.disabled=zoom>=4;
+}
+function labels(){
+ intro.textContent=L('Carga el plano de tu vivienda, oficina o negocio.','Load a floor plan of your home, office or business.');
+ privacy.textContent=L('Privacidad: el archivo se mantiene en memoria de este navegador, no se envía a CONTROLIA ni a servicios externos. Al cerrar el visor se elimina de esta sesión.','Privacy: the file stays in this browser’s memory and is not sent to CONTROLIA or external services. Closing the viewer clears it from this session.');
+ dropTitle.textContent=L('Arrastra el plano aquí','Drop your floor plan here');dropText.textContent=L('PDF, JPG o PNG · hasta 25 MiB · un archivo','PDF, JPG or PNG · up to 25 MiB · one file');
+ choose.textContent=L('Seleccionar archivo','Choose file');fit.textContent=L('Ajustar','Fit');openLink.textContent=L('Abrir archivo local','Open local file');remove.textContent=L('Retirar plano','Remove plan');
+ minus.setAttribute('aria-label',L('Reducir zoom','Zoom out'));plus.setAttribute('aria-label',L('Aumentar zoom','Zoom in'));
+}
+async function load(file){
+ const token=++revision;
+ if(!file)return;
+ if(file.size<8||file.size>MAX_BYTES){inform(L('El archivo debe tener entre 8 bytes y 25 MiB.','File must be between 8 bytes and 25 MiB.'),true);input.value='';return}
+ inform(L('Comprobando archivo…','Checking file…'));
+ let candidate='';
+ try{
+  const type=identify(new Uint8Array(await file.slice(0,16).arrayBuffer()));
+  if(token!==revision)return;
+  const error=checkFile(file,type);
+  if(error){inform(L('Formato inválido o extensión incorrecta. Utiliza PDF, JPG o PNG.','Invalid format or extension. Use PDF, JPG or PNG.'),true);input.value='';return}
+  candidate=URL.createObjectURL(new Blob([file],{type}));
+  let img=null;
+  if(type!=='application/pdf'){
+   img=new Image();img.alt=L('Plano cargado','Loaded floor plan');img.src=candidate;
+   await img.decode();
+   if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>MAX_PIXELS)throw Error('pixels');
+  }
+  if(token!==revision){URL.revokeObjectURL(candidate);return}
+  revoke();url=candidate;candidate='';mime=type;name=file.name;fileSize=file.size;preview.hidden=false;tools.hidden=false;
+  meta.textContent=name+' · '+(fileSize/1048576).toFixed(2)+' MiB'+(img?' · '+img.naturalWidth+' × '+img.naturalHeight+' px':'');
+  openLink.href=url;
+  for(const control of [minus,fit,plus,zoomText])control.hidden=!img;
+  if(img){
+   image=img;baseWidth=img.naturalWidth;preview.append(img);applyZoom();
+   inform(L('Imagen lista. Usa el zoom para revisar el plano.','Image ready. Use zoom to inspect the floor plan.'));
+  }else{
+   const frame=make('iframe');frame.title=L('Visor PDF local','Local PDF viewer');frame.referrerPolicy='no-referrer';frame.src=url;preview.append(frame);
+   inform(L('PDF cargado. Usa el visor de tu navegador para cambiar de página o ampliar. Si no aparece, abre el archivo local.','PDF loaded. Use your browser viewer for pages and zoom. If not displayed, open the local file.'));
+  }
+ }catch(e){
+  if(candidate)URL.revokeObjectURL(candidate);
+  if(token!==revision)return;
+  inform(e.message==='pixels'?L('Imagen demasiado grande: máximo 40 megapíxeles.','Image too large: maximum 40 megapixels.'):L('No se pudo leer el archivo. Verifica que no esté dañado.','Could not read the file. Check whether it is damaged.'),true);input.value='';
+ }
+}
+input.addEventListener('change',()=>load(input.files?.[0]));
+for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add('drag')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag');const files=e.dataTransfer?.files;if(files?.length!==1){inform(L('Selecciona un solo archivo.','Select one file.'),true);return}load(files[0])});
+body.append(intro,drop,meta,status,tools,preview,privacy);d.append(head,body);document.body.append(d);
+d.addEventListener('close',()=>{revision++;revoke();inform('');if(priorFocus?.isConnected)priorFocus.focus()});
+function open(){if(d.open)return;priorFocus=document.activeElement;labels();d.showModal();choose.focus()}
+document.addEventListener('click',e=>{if(e.target.closest('#planner35nav')){e.preventDefault();open()}});
+window.CONTROLIA_PLANNER_V35=Object.freeze({open,identify,checkFile,MAX_BYTES,MAX_PIXELS});
+})();
+
 </script>
 </body></html>
