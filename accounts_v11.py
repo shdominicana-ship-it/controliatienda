@@ -6,6 +6,8 @@ def init(c):
     c.execute("CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, login TEXT UNIQUE NOT NULL, name TEXT NOT NULL, salt TEXT NOT NULL, digest TEXT NOT NULL, recovery TEXT NOT NULL, role TEXT NOT NULL, approval TEXT NOT NULL, enabled INTEGER NOT NULL)")
     c.execute("CREATE TABLE IF NOT EXISTS account_sessions (token TEXT PRIMARY KEY, account_id TEXT NOT NULL, csrf TEXT NOT NULL, expires INTEGER NOT NULL)")
     c.execute("CREATE TABLE IF NOT EXISTS account_audit (id INTEGER PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, at INTEGER NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS recovery_emails(account_id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE)")
+    c.execute("CREATE TABLE IF NOT EXISTS email_codes(account_id TEXT NOT NULL,purpose TEXT NOT NULL,email TEXT NOT NULL,digest TEXT NOT NULL,expires INTEGER NOT NULL,issued INTEGER NOT NULL,PRIMARY KEY(account_id,purpose))")
     c.execute("CREATE TABLE IF NOT EXISTS professional_profiles (account_id TEXT PRIMARY KEY REFERENCES accounts(id), data TEXT NOT NULL, submitted INTEGER NOT NULL)")
 def professional_profile(x):
     if not isinstance(x,dict):raise ValueError("Completa la solicitud profesional.")
@@ -80,7 +82,7 @@ def recover(connect,x):
         row=c.execute("SELECT id,recovery,enabled FROM accounts WHERE login=?",(u,)).fetchone()
         if not row or not row[2] or not hmac.compare_digest(key(code),row[1]):raise ValueError("Datos de recuperación inválidos.")
         c.execute("UPDATE accounts SET salt=?,digest=?,recovery=? WHERE id=?",(salt,digest,key(newcode),row[0]))
-        c.execute("DELETE FROM account_sessions WHERE account_id=?",(row[0],));audit(c,row[0],"recover",row[0])
+        c.execute("DELETE FROM account_sessions WHERE account_id=?",(row[0],));c.execute("DELETE FROM email_codes WHERE account_id=?",(row[0],));audit(c,row[0],"recover",row[0])
     return {"recovery_code":newcode}
 def change_password(connect,aid,x):
     current=x.get("current_password");new=x.get("new_password")
@@ -93,6 +95,7 @@ def change_password(connect,aid,x):
         if not row or not row[2] or not hmac.compare_digest(derive(current,row[0]),row[1]):raise ValueError("Contraseña actual incorrecta.")
         c.execute("UPDATE accounts SET salt=?,digest=?,recovery=? WHERE id=?",(salt,digest,key(code),aid))
         c.execute("DELETE FROM account_sessions WHERE account_id=?",(aid,))
+        c.execute("DELETE FROM email_codes WHERE account_id=?",(aid,))
         audit(c,aid,"password_change",aid)
     return {"recovery_code":code}
 def list_accounts(c):
@@ -112,7 +115,8 @@ def change(connect,x):
             c.execute("UPDATE accounts SET approval=? WHERE id=?",(action,aid))
         elif action in ("enable","disable"):
             c.execute("UPDATE accounts SET enabled=? WHERE id=?",(int(action=="enable"),aid))
-            if action=="disable":c.execute("DELETE FROM account_sessions WHERE account_id=?",(aid,))
+            if action=="disable":
+                c.execute("DELETE FROM account_sessions WHERE account_id=?",(aid,));c.execute("DELETE FROM email_codes WHERE account_id=?",(aid,))
         else:raise ValueError("Operación inválida.")
         audit(c,"owner",action,aid)
         return get(c,aid)
