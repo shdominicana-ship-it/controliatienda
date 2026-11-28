@@ -22,6 +22,7 @@ import documents_v29b as documents
 import marketing_v30 as marketing
 import reviews_v30b as reviews
 import security_v31a as security
+import recovery_v31b as recovery
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
 SEED=json.loads((ROOT/'seed.json').read_text(encoding='utf-8'))
@@ -31,6 +32,7 @@ DEPLOY=deployment.settings()
 PUBLIC={'nexora-cats-v3','nexora-brands-v3','nexora-products-v2','nexora-identity-v2','nexora-hero-v3','controlia-store-contact-v4','controlia-store-content-v7','controlia-store-cod-v8'}
 PRODUCT_FIELDS={'id','name','brand','cat','sub','price','sale','stock','active','image','art','desc','model','sku','voltage','warranty','hub','verified','datasheet','tech','protocols','platforms'}
 SESSIONS={}; LIMITS=security.RateLimits(); LOCK=Lock()
+SMTP=recovery.settings()
 
 def connect():
     c=sqlite3.connect(DB,timeout=10); c.execute('PRAGMA busy_timeout=10000'); return c
@@ -41,6 +43,7 @@ def init(password=None):
         c.execute('CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, data TEXT NOT NULL)')
         cod.init(c)
         accounts.init(c)
+        recovery.init(c)
         advisor.init(c)
         site.init(c)
         media.init(c)
@@ -184,6 +187,7 @@ class Handler(BaseHTTPRequestHandler):
             payload['kits']=kits.public(c)
             payload['installation']=bool(advisor.config(c)['enabled'] and advisor.config(c)['installation'])
         payload['site']=cfg
+        payload['email_recovery']=bool(SMTP)
         html=(ROOT/'index.html').read_text(encoding='utf-8')
         html=re.sub(r'<title>.*?</title>',lambda m:'<title>'+site.title(cfg['data'],d['nexora-identity-v2'])+'</title>',html,count=1)
         lang=parse_qs(urlsplit(self.path).query).get('lang',['es'])[0]
@@ -196,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
             if marketing_cfg['social_image']:og+='<meta property="og:image" content="'+escape(marketing_cfg['social_image'],quote=True)+'">'
             html=html.replace('</head>',og+'</head>',1)
         html=html.replace('</head>',site.meta(cfg['data'])+'<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/documents-v29b.js"></script><script src="/store-i18n-v29a.js"></script><script src="/marketing-v30.js"></script><script src="/reviews-v30b.js"></script><script src="/featured-offers-v31a.js"></script></body>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/documents-v29b.js"></script><script src="/store-i18n-v29a.js"></script><script src="/marketing-v30.js"></script><script src="/reviews-v30b.js"></script><script src="/featured-offers-v31a.js"></script><script src="/recovery-v31b.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         if not deployment.allowed_host(DEPLOY,self.headers.get('Host',''),self.server.server_port):return self.api(403,{'error':'Host no autorizado'})
@@ -221,6 +225,7 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/documents-v29b.js':return self.send(200,(ROOT/'documents-v29b.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/marketing-v30.js':return self.send(200,(ROOT/'marketing-v30.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/robots.txt':return self.send(200,'User-agent: *\nDisallow: /\n','text/plain; charset=utf-8')
+        if p=='/recovery-v31b.js':return self.send(200,(ROOT/'recovery-v31b.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/featured-offers-v31a.js':return self.send(200,(ROOT/'featured-offers-v31a.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/reviews-v30b.js':return self.send(200,(ROOT/'reviews-v30b.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/api/reviews':
@@ -318,6 +323,39 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         p=urlsplit(self.path).path
         if not self.same_origin():return self.api(403,{'error':'Origen no autorizado'})
+        if p in ('/api/recovery/status','/api/recovery/enroll','/api/recovery/verify','/api/recovery/remove','/api/recovery/request','/api/recovery/reset'):
+            if not SMTP:return self.api(503,{'error':'Recuperación por correo no habilitada.'})
+            if not self.allow_attempt(p,8):return self.api(429,{'error':'Demasiadas solicitudes. Intenta en cinco minutos.'})
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida.')
+                if p.endswith('/request'):
+                    with closing(connect()) as c,c:
+                        c.execute('BEGIN IMMEDIATE');message=recovery.request(c,x)
+                    if message:
+                        try:recovery.send(SMTP,message[0],'reset',message[1])
+                        except Exception:self.log_error('SMTP: no se pudo enviar código de recuperación')
+                    return self.api(200,{'ok':True})
+                if p.endswith('/reset'):
+                    with closing(connect()) as c,c:
+                        c.execute('BEGIN IMMEDIATE');result=recovery.reset(c,x)
+                    return self.send(200,json.dumps(result),'application/json',(('Set-Cookie','controlia_account=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
+                a=self.account()
+                if not a:return self.api(401,{'error':'Inicia sesión.'})
+                if not hmac.compare_digest(self.headers.get('X-CSRF-Token',''),a['csrf']):return self.api(403,{'error':'Token inválido.'})
+                with closing(connect()) as c,c:
+                    c.execute('BEGIN IMMEDIATE')
+                    if p.endswith('/status'):return self.api(200,recovery.status(c,a['id']))
+                    if p.endswith('/verify'):return self.api(200,recovery.confirm(c,a['id'],x))
+                    if p.endswith('/remove'):return self.api(200,recovery.remove(c,a['id'],x))
+                    email,code=recovery.enrollment(c,a['id'],x)
+                if not code:return self.api(429,{'error':'Espera un minuto antes de solicitar otro código.'})
+                try:recovery.send(SMTP,email,'verify',code)
+                except Exception:
+                    self.log_error('SMTP: no se pudo enviar código de verificación')
+                    return self.api(503,{'error':'No se pudo enviar el correo. Intenta más tarde.'})
+                return self.api(200,{'ok':True})
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p in ('/api/account/register','/api/account/login','/api/account/recover'):
             if not self.allow_attempt(p,8):return self.api(429,{'error':'Demasiados intentos. Intenta en cinco minutos.'})
             try:
