@@ -1,2 +1,32 @@
-# controliatienda
-tienda on line de tecnologia
+# CONTROLIA V8 — piloto con servidor local
+
+Tienda independiente de CONTROLIA BMS. Incluye el escaparate anterior, pago al recibir, catálogo y configuración centralizados en SQLite y acceso privado del administrador. El catálogo inicial contiene 19 artículos de demostración: validar productos, precios, imágenes y existencias antes de usar comercialmente.
+
+## Windows: iniciar
+
+1. Instalar Python 3.10 o superior desde https://www.python.org/downloads/ (marcar Add Python to PATH).
+2. Extraer el ZIP a una carpeta propia, abrir PowerShell allí y ejecutar `py server.py` (o `python server.py`).
+3. La primera vez, escribir una contraseña privada de al menos 12 caracteres; no se mostrará en pantalla. No hay contraseña predeterminada.
+4. Abrir http://127.0.0.1:8080/ para la tienda y http://127.0.0.1:8080/admin para administrar. Mantener PowerShell abierto.
+5. En cada formulario, guardar los cambios en el borrador y luego pulsar **Guardar y publicar**. Abrir o actualizar la tienda en otra pestaña para ver la revisión publicada.
+6. En Contacto y configuración, configurar el WhatsApp comercial y las condiciones de pago contra entrega, incluida cobertura y costos de envío.
+
+No abrir index.html directamente para probar el servidor: al hacerlo solo aparece la demostración local anterior. El servidor no necesita paquetes externos. Para detenerlo, Ctrl+C. Para reiniciar, ejecutar el mismo comando; los datos se conservan en `data/controlia.sqlite3`. Realizar copias de esta base de datos con el servidor detenido. No subir `data/` a GitHub.
+
+## Alcance y límites
+
+- Guardado central de catálogo, identidad, marcas, categorías, ofertas, precios, costos, contenido, contacto y condiciones de entrega. El catálogo público no recibe costos, tarifas profesionales, clientes ni pedidos administrativos.
+- Las sesiones son privadas, temporales y se invalidan al cerrar sesión o reiniciar el servidor; incluye contraseña con hash PBKDF2, cookie HttpOnly/SameSite, comprobación de origen y token CSRF. Control de revisiones para evitar sobrescribir cambios publicados por otra sesión.
+- El servidor solo escucha en la computadora local (127.0.0.1). No es una implementación lista para Internet: faltan HTTPS, revisión de seguridad de producción, respaldo automatizado, autenticación de clientes y permisos granulares.
+- Los perfiles y pedidos de la versión anterior quedan como simulación administrativa; no hay cuentas públicas de clientes ni pedidos centralizados creados por visitantes. El público puede preparar una consulta por WhatsApp si se configura un número. No hay cobros ni reserva de inventario.
+- No se transfirieron datos de navegadores anteriores; el catálogo de arranque es de demostración. Los respaldos anteriores se pueden importar mediante los controles correspondientes del panel, verificándolos antes de publicar.
+- La publicación de cambios es explícita, no automática; recargar descarta los borradores no publicados.
+
+## Validación
+
+`py test_server.py` ejecuta pruebas de integración HTTP con una base temporal. Se verificaron autenticación, rechazo de solicitudes no autorizadas, token CSRF, publicación, conflictos de revisión, ausencia de datos privados en respuestas públicas, cierre de sesión y persistencia de SQLite al reiniciar. La sintaxis de JavaScript y Python fue comprobada. Las pruebas interactivas completas en navegador quedaron pendientes por restricciones del entorno.
+
+## V9: catálogo masivo
+En Productos e inventario, descarga la plantilla CSV y ábrela en Excel. Guarda como CSV UTF-8. Los campos son SKU, nombre, marca, categoría, subcategoría, precio, stock y descripción. Los encabezados no deben cambiar. La categoría y subcategoría deben existir. Los precios usan punto decimal sin separador de miles. La importación actualiza por SKU, deja las filas importadas ocultas y elimina la oferta anterior; revisa cada artículo antes de activarlo y publicar. No incluye lectura directa de XLSX.
+
+Se pueden cargar fotografías JPG, PNG o WebP de hasta 8 MB desde el formulario; se convierten a JPEG de hasta 160.000 caracteres. El piloto conserva las fotos en el JSON de SQLite y tiene un límite global de publicación de 4 MB. Para catálogo comercial amplio se requiere almacenamiento de objetos separado. No se importaron datos ni imágenes de Teknopolis automáticamente.
