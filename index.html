@@ -774,6 +774,10 @@ if(serverMode?.admin){
 #planner35 .p35advanced summary{cursor:pointer;font-weight:600}
 #planner35 .p35devicepanel .p35advanced{width:100%}
 #planner35 .p35bomcontent button{padding:7px 10px;border-radius:6px}
+#planner35 .p35bomcontent .p35tools select,#planner35 .p35bomcontent .p35tools input{max-width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;padding:7px}
+#planner35 .p35bomcontent .p35tools select{flex:1;min-width:120px}
+#planner35 .p35bomcontent .p35tools input[type=number]{width:85px}
+#planner35 .p35bom td{overflow-wrap:anywhere}
 #planner35 .p35stage{position:relative;flex:none;line-height:0;max-width:none}
 #planner35 .p35stage svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}
 #planner35 .p35editor{border:1px solid var(--line);border-radius:10px;padding:10px}
@@ -879,14 +883,24 @@ function deviceCounts(rows){const m=new Map();for(const p of rows){const k=p.kin
 const devicePicker=make('select'),productPicker=make('select'),productSearch=make('input'),devicePanel=make('div',undefined,'p35devicepanel'),deviceLegend=make('div',undefined,'p35legend'),deviceList=make('div',undefined,'p35objects');
 let devices=[],nextDevice=1,selectedDevice=null,movingDevice=null;
 function deviceLabel(k){const info=kindInfo(k);return info?info[en()?3:2]:k}
-function productLabel(p){return [p.brand,p.name,p.model,p.sku].filter(Boolean).join(' · ')}
+function productLabel(p){return [p.brand,p.name,p.model,...Object.entries(p.variant_options||{}).map(([k,v])=>k+': '+v),p.sku].filter(Boolean).join(' · ')}
+// Restrict known switch variants; unclassified products still require customer review.
+function plannerProductMatches(kind,p){
+ if(!p||p.active===false||p.variant_template_hidden)return false;
+ const expected={s1:'1',s2:'2',s3:'3'}[kind];
+ if(p.variant_type==='switch'&&p.variant_options?.Botones){
+  if(expected)return String(p.variant_options.Botones)===expected;
+  if(['dimmer','thermostat','split','camera','window','motion','lock','door','ceiling','inwall','wall','floor','outdoor','bar','sub','amp'].includes(kind))return false;
+ }
+ return true;
+}
 function deviceProduct(id){return products.find(p=>p.id===id&&p.active!==false)}
 function refreshProductPicker(id=''){
  const old=String(id||productPicker.value||''),q=productSearch.value.trim().toLowerCase();
  productPicker.replaceChildren();const none=make('option',L('Sin producto asignado','No product assigned'));none.value='';productPicker.append(none);
- const matches=products.filter(p=>p.active!==false&&(!q||productLabel(p).toLowerCase().includes(q)));
+ const matches=products.filter(p=>plannerProductMatches(devicePicker.value,p)&&(!q||productLabel(p).toLowerCase().includes(q)));
  const shown=matches.slice(0,100);
- const selected=matches.find(p=>String(p.id)===old)||deviceProduct(+old);
+ const oldProduct=deviceProduct(+old),selected=matches.find(p=>String(p.id)===old)||(plannerProductMatches(devicePicker.value,oldProduct)?oldProduct:null);
  if(selected&&!shown.some(p=>p.id===selected.id))shown.push(selected);
  for(const p of shown){const o=make('option',productLabel(p));o.value=String(p.id);productPicker.append(o)}
  if([...productPicker.options].some(o=>o.value===old))productPicker.value=old;
@@ -907,7 +921,7 @@ const quickTitle=make('strong'),quickBar=make('div',undefined,'p35quickbar');
 quickSymbols.append(quickTitle,quickBar,toggleSymbol,customForm);
 function chooseSymbol(k){
  if(!kindInfo(k))return;
- devicePicker.value=k;productPicker.value='';mode='device';modeSelect.value=mode;draft=[];selectedDevice=null;drawGeometry();
+ devicePicker.value=k;productPicker.value='';productSearch.value='';refreshProductPicker();mode='device';modeSelect.value=mode;draft=[];selectedDevice=null;drawGeometry();
 }
 function renderQuickSymbols(){
  quickTitle.textContent=L('Elige un símbolo y pulsa el plano','Choose a symbol and click the plan');
@@ -949,8 +963,8 @@ function renderDevices(){
   const text=make('span','#'+p.id+' '+deviceLabel(p.kind)+' · '+(p.productId?(prod?productLabel(prod):L('Referencia no disponible','Unavailable reference')):L('Sin referencia','Unassigned')));
   row.append(text,button(L('Mover','Move'),()=>{selectedDevice=p.id;mode='moveDevice';modeSelect.value=mode;drawGeometry()}),button(L('Asignar','Assign'),()=>{
    const picker=make('select');picker.setAttribute('aria-label',L('Referencia para dispositivo','Device reference'));const none=make('option',L('Sin referencia','Unassigned'));none.value='';picker.append(none);
-   for(const v of products.filter(x=>x.active!==false)){const o=make('option',productLabel(v));o.value=String(v.id);picker.append(o)}
-   picker.value=prod?String(prod.id):'';const save=button(L('Guardar','Save'),()=>{p.productId=picker.value?Number(picker.value):null;drawGeometry()});row.replaceChildren(text,picker,save,button(L('Cancelar','Cancel'),drawGeometry));
+   for(const v of products.filter(x=>plannerProductMatches(p.kind,x))){const o=make('option',productLabel(v));o.value=String(v.id);picker.append(o)}
+   picker.value=prod&&plannerProductMatches(p.kind,prod)?String(prod.id):'';const save=button(L('Guardar','Save'),()=>{p.productId=picker.value?Number(picker.value):null;drawGeometry()});row.replaceChildren(text,picker,save,button(L('Cancelar','Cancel'),drawGeometry));
   }),button(L('Quitar','Remove'),()=>{devices=devices.filter(x=>x.id!==p.id);if(selectedDevice===p.id)selectedDevice=null;drawGeometry()}));deviceList.append(row);
  }
 }
@@ -983,7 +997,7 @@ function buildBOM(markers,accessories,rooms,catalog,price){
  }
  for(const a of accessories)add(a,a.qty,'@accessories');
  return [...groups.values()].map(r=>{
-  const p=productsById.get(r.productId),active=!!p&&p.active!==false,raw=active?price(p):null;
+  const p=productsById.get(r.productId),active=!!p&&p.active!==false&&!p.variant_template_hidden,raw=active?price(p):null;
   const unit=typeof raw==='number'&&Number.isFinite(raw)&&raw>=0?Math.round(raw*100)/100:null;
   return {...r,areas:[...r.areas],kinds:[...r.kinds],product:p,active,unit,subtotal:unit===null?null:Math.round(unit*100)*r.qty/100,stock:active&&Number.isFinite(p.stock)?p.stock:0};
  });
@@ -1029,7 +1043,7 @@ function renderBOM(){
  const rows=currentBOM(),units=devices.length,manual=accessories.reduce((n,a)=>n+a.qty,0);
  const pending=rows.filter(r=>r.unit===null).reduce((n,r)=>n+r.qty,0),total=rows.reduce((n,r)=>n+(r.subtotal??0),0);
  bomTitle.textContent=L('Presupuesto y materiales','Estimate and materials')+' · '+units+' '+L('dispositivos','devices')+(manual?' + '+manual+' '+L('accesorios','accessories'):'');
- bomContent.replaceChildren();
+ const accessoriesOpen=!!bomContent.querySelector('.p35accessories[open]');bomContent.replaceChildren();
  bomContent.append(make('p',L('Cada símbolo equivale a un dispositivo físico. Revisa unidades de venta, kits y pares antes de cotizar.','Each marker represents one physical device. Verify sales units, kits and pairs before quoting.')));
  const table=make('table'),head=make('thead'),tr=make('tr');
  for(const t of [L('Referencia','Reference'),L('Cant.','Qty'),L('Precio unit.','Unit price'),L('Subtotal','Subtotal')])tr.append(make('th',t));
@@ -1045,8 +1059,8 @@ function renderBOM(){
  table.append(tb);const wrap=make('div',undefined,'p35bomscroll');wrap.append(table);bomContent.append(wrap,make('strong',L('Subtotal estimado de referencias con precio: ','Estimated subtotal of priced references: ')+money(total)));
  if(pending)bomContent.append(make('p',pending+' '+L('unidades sin precio o modelo disponible; no incluidas en el subtotal.','units without a price or available model; excluded from subtotal.'),'p35bomwarn'));
  bomContent.append(make('p',L('No incluye instalación, envío ni accesorios por definir. Inventario no reservado.','Excludes installation, shipping and undefined accessories. Stock is not reserved.')));
- const transfer=button(L('Agregar presupuesto al carrito','Add estimate to cart'),transferPlanner,'primary');transfer.disabled=!plannerTransfer(rows,cart).ok;bomContent.append(transfer);
- const optional=make('details',undefined,'p35advanced');optional.append(make('summary',L('Accesorios y recomendaciones (opcional)','Accessories and recommendations (optional)')));bomContent.append(optional);
+ const transfer=button(L('Agregar presupuesto al carrito','Add estimate to cart'),transferPlanner,'primary');const check=plannerTransfer(rows,cart);transfer.disabled=!check.ok;bomContent.append(transfer);if(check.issues.length)bomContent.append(make('p',L('Revisa las existencias, incluyendo las unidades ya en el carrito.','Review stock, including units already in the cart.'),'p35bomwarn'));
+ const optional=make('details',undefined,'p35advanced p35accessories');optional.open=accessoriesOpen;optional.append(make('summary',L('Accesorios y recomendaciones (opcional)','Accessories and recommendations (optional)')));bomContent.append(optional);
  const notes=accessoryNeeds(devices);if(notes.length){for(const k of notes)optional.append(make('p',needText[k][en()?1:0]))}
  optional.append(make('h3',L('Agregar accesorios manualmente','Add accessories manually')));
  accessorySearch.placeholder=L('Buscar referencia','Search reference');accessorySearch.setAttribute('aria-label',accessorySearch.placeholder);
@@ -1097,11 +1111,11 @@ function groupPicker(kind,row){
  search.placeholder=L('Buscar nombre, marca o SKU','Search name, brand or SKU');search.setAttribute('aria-label',search.placeholder);sel.setAttribute('aria-label',L('Seleccionar referencia','Select reference'));
  function refresh(){
   const q=search.value.trim().toLowerCase();sel.replaceChildren();const first=make('option',L('Elegir producto','Choose product'));first.value='';sel.append(first);
-  for(const p of products.filter(p=>p.active!==false&&(!q||productLabel(p).toLowerCase().includes(q))).slice(0,100)){const o=make('option',productLabel(p));o.value=String(p.id);sel.append(o)}
+  for(const p of products.filter(p=>plannerProductMatches(kind,p)&&(!q||productLabel(p).toLowerCase().includes(q))).slice(0,100)){const o=make('option',productLabel(p));o.value=String(p.id);sel.append(o)}
  }
  search.addEventListener('input',refresh);refresh();
  actions.append(search,sel,button(L('Asignar a todos','Assign to all'),()=>{
-  const id=Number(sel.value);if(!deviceProduct(id)){inform(L('Selecciona un producto.','Choose a product.'),true);return}
+  const id=Number(sel.value);if(!plannerProductMatches(kind,deviceProduct(id))){inform(L('Selecciona un producto.','Choose a product.'),true);return}
   assignKind(devices,kind,id);drawGeometry();bom.open=true;
  }),button(L('Cancelar','Cancel'),renderBOM));row.append(actions);
 }
@@ -1109,7 +1123,7 @@ function transferPlanner(){
  const plan=plannerTransfer(currentBOM(),cart);
  if(!plan.ok){inform(plan.pending?L('Asigna un producto disponible a cada símbolo antes de enviar al carrito.','Assign an available product to each symbol before adding to cart.'):L('Revisa las existencias y las cantidades que ya están en el carrito.','Review stock and quantities already in the cart.'),true);return}
  if(!confirm(L('¿Agregar '+plan.qty+' unidades al carrito? Confirma que las referencias, kits o pares y cantidades de venta son correctos. Se cerrará el plano y se perderán sus marcas temporales.','Add '+plan.qty+' units to cart? Confirm references, kits or pairs and sales quantities. The plan will close and its temporary marks will be lost.')))return;
- cart=plan.next;updateCart();d.close();openCart();
+ cart=plan.next;updateCart();priorFocus=null;d.close();openCart();
 }
 
 const finish=button('',()=>completeRoom()),cancelDraft=button('',()=>{draft=[];drawGeometry()}),clear=button('',()=>{if(!confirm(L('¿Eliminar todas las marcas y la escala?','Remove all marks and scale?')))return;resetGeometry();resetDevices();drawGeometry()});
@@ -1136,7 +1150,7 @@ function attachEditor(img){
    if(devices.length>=500){inform(L('Máximo 500 dispositivos por plano.','Maximum 500 devices per plan.'),true);return}
    if(!kindInfo(devicePicker.value)||!inBounds(p,img.naturalWidth,img.naturalHeight))return;
    const id=productPicker.value?Number(productPicker.value):null;
-   devices.push({id:nextDevice++,kind:devicePicker.value,x:p.x,y:p.y,productId:deviceProduct(id)?id:null});
+   devices.push({id:nextDevice++,kind:devicePicker.value,x:p.x,y:p.y,productId:plannerProductMatches(devicePicker.value,deviceProduct(id))?id:null});
    selectedDevice=devices[devices.length-1].id;drawGeometry();return;
   }
   if(mode==='moveDevice'){
@@ -1261,7 +1275,7 @@ d.addEventListener('cancel',e=>{if((devices.length||accessories.length||geometry
 d.addEventListener('close',()=>{revision++;revoke();inform('');if(priorFocus?.isConnected)priorFocus.focus()});
 function open(){if(d.open)return;priorFocus=document.activeElement;labels();d.showModal();choose.focus()}
 document.addEventListener('click',e=>{if(e.target.closest('#planner35nav')){e.preventDefault();open()}});
-window.CONTROLIA_PLANNER_V35=Object.freeze({open,identify,checkFile,MAX_BYTES,MAX_PIXELS,distance,calibration,polygonArea,simplePolygon,pointAt,inBounds,nearestDevice,deviceCounts,pointInRoom,buildBOM,accessoryNeeds,cleanSymbol,restoreSymbols,plannerTransfer,assignKind});
+window.CONTROLIA_PLANNER_V35=Object.freeze({open,identify,checkFile,MAX_BYTES,MAX_PIXELS,distance,calibration,polygonArea,simplePolygon,pointAt,inBounds,nearestDevice,deviceCounts,pointInRoom,buildBOM,accessoryNeeds,cleanSymbol,restoreSymbols,plannerTransfer,assignKind,plannerProductMatches});
 })();
 
 </script>
