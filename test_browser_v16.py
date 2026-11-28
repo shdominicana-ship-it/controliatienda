@@ -94,6 +94,10 @@ with tempfile.TemporaryDirectory() as td:
             assert qoffer.ok,qoffer.text()
             p.get_by_role("button",name="Consultar mi cotización").click()
             expect(p.locator("dialog[open]").get_by_text("Equipo de prueba",exact=False)).to_be_visible()
+            with p.expect_download() as qdownload:
+                p.get_by_role("button",name="Descargar cotización PDF",exact=True).click()
+            assert qdownload.value.suggested_filename==qref+".pdf"
+
             p.once("dialog",lambda dialog:dialog.accept())
             p.get_by_role("button",name="Confirmar interés en esta oferta").click()
             expect(p.locator("dialog[open]").get_by_text("Interés registrado.",exact=False)).to_be_visible()
@@ -199,6 +203,16 @@ with tempfile.TemporaryDirectory() as td:
             assert invalid.status==404
             ok=guest.request.post(base+"/api/order/track",headers={"Origin":base},data={"ref":ref,"code":code})
             assert ok.ok and "phone" not in ok.json() and "address" not in ok.json()
+            pdf=guest.request.post(base+"/api/document/pdf",headers={"Origin":base},data={"kind":"order","ref":ref,"code":code})
+            assert pdf.ok and pdf.headers["content-type"]=="application/pdf"
+            assert pdf.body().startswith(b"%PDF-1.4") and b"NO ES COMPROBANTE FISCAL" in pdf.body()
+            denied=guest.request.post(base+"/api/document/pdf",headers={"Origin":base},data={"kind":"order","ref":ref,"code":"0"*32})
+            assert denied.status==404
+            assert guest.request.get(base+"/api/admin/document-config").status==401
+            with p.expect_download() as dl:
+                track.get_by_role("button",name="Descargar documento PDF",exact=True).click()
+            assert dl.value.suggested_filename==ref+".pdf"
+
 
             assert not errors,errors
             mobile=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
