@@ -1,0 +1,47 @@
+import base64,json,os,sqlite3,tempfile,unittest
+from pathlib import Path
+import deployment_v16 as deploy
+import backup_v16 as backups
+import media_v16 as media
+
+class DeploymentTests(unittest.TestCase):
+    def test_local_and_staging(self):
+        local=deploy.settings({})
+        self.assertTrue(deploy.same_origin(local,"127.0.0.1:8080","http://127.0.0.1:8080",8080))
+        self.assertFalse(deploy.same_origin(local,"attacker.example","http://attacker.example",8080))
+        cfg=deploy.settings({"CONTROLIA_MODE":"staging","CONTROLIA_ORIGIN":"https://staging.example.com"})
+        self.assertTrue(cfg["secure"])
+        self.assertTrue(deploy.same_origin(cfg,"staging.example.com","https://staging.example.com",8080))
+        self.assertFalse(deploy.same_origin(cfg,"staging.example.com","http://staging.example.com",8080))
+        self.assertFalse(deploy.same_origin(cfg,"wrong.example.com","https://staging.example.com",8080))
+        for origin in ["http://staging.example.com","https://staging.example.com/path","https://staging.example.com:444","https://u:p@staging.example.com"]:
+            with self.assertRaises(ValueError):deploy.settings({"CONTROLIA_MODE":"staging","CONTROLIA_ORIGIN":origin})
+    def test_backup_and_media(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);db=root/"source.sqlite3"
+            c=sqlite3.connect(db)
+            try:
+                c.execute("PRAGMA journal_mode=WAL")
+                c.execute("CREATE TABLE settings(id INTEGER PRIMARY KEY,data TEXT)")
+                c.execute("INSERT INTO settings VALUES(1,'prueba')")
+                media.init(c)
+                # Minimal marker test only; full decoding is not part of this pilot.
+                raw=b"\xff\xd8\xff"+b"test"+b"\xff\xd9"
+                value="data:image/jpeg;base64,"+base64.b64encode(raw).decode()
+                url=media.store(c,value);self.assertEqual(media.store(c,value),url)
+                self.assertEqual(media.get(c,url),raw)
+                with self.assertRaises(ValueError):media.store(c,"data:image/jpeg;base64,PHNjcmlwdD4=")
+                with self.assertRaises(ValueError):media.validate_refs(c,{"nexora-products-v2":[{"image":"/media/"+"a"*64+".jpg"}]})
+                c.commit()
+                old=root/"backups"/"controlia-20000101T000000Z-deadbeef.sqlite3";old.parent.mkdir();old.write_text("old");os.utime(old,(1,1))
+                dest=backups.backup(db,old.parent,14)
+                self.assertFalse(old.exists())
+                copy=sqlite3.connect(dest)
+                try:
+                    self.assertEqual(copy.execute("PRAGMA integrity_check").fetchone(),("ok",))
+                    self.assertEqual(copy.execute("SELECT data FROM settings").fetchone(),("prueba",))
+                    self.assertEqual(media.get(copy,url),raw)
+                finally:copy.close()
+            finally:c.close()
+
+if __name__=="__main__":unittest.main()
