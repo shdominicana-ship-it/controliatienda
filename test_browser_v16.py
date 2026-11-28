@@ -268,6 +268,9 @@ with tempfile.TemporaryDirectory() as td:
             assert guest.request.get(base+"/api/admin/reviews").status==401
             rv.get_by_role("button",name="Cerrar",exact=True).click()
             track.get_by_role("button",name="Cerrar",exact=True).click()
+            if p.locator("#drawer").evaluate("(e)=>e.classList.contains('show')"):
+                p.locator("#closecart").click()
+            expect(p.locator("#overlay")).not_to_have_class(re.compile(r"\bshow\b"))
             p.locator('[data-detail="1"]').first.click()
             expect(p.locator(".review-section")).to_contain_text("Buen producto. Entrega correcta.")
             expect(p.locator(".review-section")).to_contain_text("Compra verificada")
