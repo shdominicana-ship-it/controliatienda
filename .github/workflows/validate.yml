@@ -1,0 +1,23 @@
+name: Validar CONTROLIA
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m py_compile server.py orders_v10.py
+      - run: node --check orders-v10.js
+      - run: node --check catalog-v9.js
+      - run: python test_server.py
+      - run: python -m unittest -v test_orders_v10
