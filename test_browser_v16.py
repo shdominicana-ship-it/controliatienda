@@ -250,6 +250,22 @@ with tempfile.TemporaryDirectory() as td:
             expect(ep.locator(".store-footer-extra").get_by_role("button",name="Política de cookies")).to_be_visible()
             assert not en_errors,en_errors
             e.close()
+            mc=admin.request.get(base+"/api/admin/marketing").json()["config"]
+            assert guest.request.get(base+"/api/admin/marketing").status==401
+            mc["data"]["internal"]=True
+            assert admin.request.post(base+"/api/admin/marketing",headers={"Origin":base,"X-CSRF-Token":csrf},data=mc).ok
+            mcx=browser.new_context()
+            mp=mcx.new_page();mp.goto(base+"/")
+            expect(mp.locator(".marketing-preferences")).to_be_visible()
+            mp.get_by_role("button",name="Solo esenciales",exact=True).click()
+            expect(mp.locator(".marketing-preferences")).to_be_hidden()
+            assert admin.request.get(base+"/api/admin/marketing").json()["report"]["counts"]["page_view"]==0
+            mp.get_by_role("button",name="Preferencias de cookies",exact=True).click()
+            with mp.expect_response(lambda r: r.url.endswith("/api/marketing/event")) as measurement:
+                mp.get_by_role("button",name="Aceptar medición",exact=True).click()
+            assert measurement.value.ok
+            assert admin.request.get(base+"/api/admin/marketing").json()["report"]["counts"]["page_view"]==1
+            mcx.close()
             browser.close()
             print("PASS: navegador escritorio/móvil, administración y pedido contra entrega")
     finally:
