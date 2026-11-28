@@ -7,6 +7,7 @@ from urllib.parse import urlsplit, parse_qs
 from threading import Lock
 import orders_v10 as cod
 import promotions_v12 as promotions
+import reports_v13 as reports
 import accounts_v11 as accounts
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
@@ -122,7 +123,7 @@ class Handler(BaseHTTPRequestHandler):
         rev,d=snapshot();sess=self.session() if admin else None
         payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d),'csrf':sess['csrf'] if sess else ''}
         html=(ROOT/'index.html').read_text(encoding='utf-8');html=html.replace('</head>','<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script></body>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         p=urlsplit(self.path).path
@@ -132,6 +133,15 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/orders-v10.js':return self.send(200,(ROOT/'orders-v10.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/accounts-v11.js':return self.send(200,(ROOT/'accounts-v11.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/promotions-v12.js':return self.send(200,(ROOT/'promotions-v12.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/reports-v13.js':return self.send(200,(ROOT/'reports-v13.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/api/admin/reports':
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            q=parse_qs(urlsplit(self.path).query)
+            try:
+                with closing(connect()) as c:
+                    c.execute('BEGIN')
+                    return self.api(200,reports.report(c,q.get('start',[''])[0],q.get('end',[''])[0]))
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/campaigns':
             with closing(connect()) as c:return self.api(200,promotions.campaigns(c,True))
         if p=='/api/admin/promotions':

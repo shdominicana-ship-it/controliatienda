@@ -70,7 +70,7 @@ def discount(p,subtotal,shipping):
     if p["kind"]=="shipping":return 0,shipping
     if p["kind"]=="fixed":return min(subtotal,p["amount"]),0
     return min(subtotal,(subtotal*p["amount"]+50)//100),0
-def choose(c,lines,subtotal,shipping,code="",now=None):
+def choose(c,lines,subtotal,shipping,code="",now=None,guard=None):
     now=int(time.time()) if now is None else now
     code=coupon(code)
     ps=[json.loads(r[0]) for r in c.execute("SELECT data FROM promotions WHERE code=?" if code else "SELECT data FROM promotions WHERE code IS NULL",(code,) if code else ())]
@@ -78,7 +78,7 @@ def choose(c,lines,subtotal,shipping,code="",now=None):
     for p in ps:
         if eligible(c,p,lines,subtotal,now):
             md,sd=discount(p,subtotal,shipping)
-            if md+sd>0:options.append((md+sd,p["id"],p,md,sd))
+            if md+sd>0 and (guard is None or guard(md)):options.append((md+sd,p["id"],p,md,sd))
     if not options:
         if code:raise ValueError("Cupón no aplicable, vencido o agotado.")
         return None,0,0

@@ -70,6 +70,7 @@ with tempfile.TemporaryDirectory() as td:
   assert req('/api/admin')[0]==401 and req('/api/admin/accounts')[0]==401
   assert req('/api/account/history')[0]==403
   assert req('/api/staff/order',{})[0]==403
+  assert req('/api/admin/reports?start=2026-01-01&end=2026-01-02')[0]==401
   assert req('/api/admin/promotions')[0]==401
   assert req('/api/admin/promotion',{})[0]==401
   assert req('/api/campaigns',auth=False)[0]==200
@@ -84,6 +85,11 @@ with tempfile.TemporaryDirectory() as td:
   assert req('/api/admin/promotions',auth=False)[0]==401
   assert req('/api/admin/campaign',dict(title='Campaña prueba',body='',start=now-60,end=now+3600,enabled=True,countdown=True,products=[1]),csrf)[0]==200
   assert len(json.loads(req('/api/campaigns',auth=False)[1]))==1
+  path='/api/admin/reports?start=2026-01-01&end=2026-01-02'
+  assert req(path,auth=False)[0]==401
+  code,report=req(path);assert code==200 and 'inventory' in json.loads(report)
+  assert req('/api/admin/reports?start=invalid&end=invalid')[0]==400
+  print('PASS: private commercial reporting API')
   print('PASS: promotion administration, CSRF and public campaigns')
   print('PASS: customer and staff HTTP permissions, CSRF and logout')
  finally:proc.terminate();proc.wait()
