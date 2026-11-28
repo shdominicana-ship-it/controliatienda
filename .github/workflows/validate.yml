@@ -33,3 +33,7 @@ jobs:
       - run: python -m py_compile reports_v13.py
       - run: node --check reports-v13.js
       - run: python -m unittest -v test_reports_v13
+
+      - run: python -m py_compile advisor_v14.py
+      - run: node --check advisor-v14.js
+      - run: python -m unittest -v test_advisor_v14
