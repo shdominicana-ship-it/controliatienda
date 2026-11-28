@@ -32,6 +32,21 @@ class SiteTests(unittest.TestCase):
             d=copy.deepcopy(site.DEFAULT);d[key]=value
             with self.assertRaises(ValueError):site.save(self.c,0,d)
         self.assertEqual(site.read(self.c)['revision'],0)
+    def test_support_and_policies_migration(self):
+        old=copy.deepcopy(site.DEFAULT)
+        for k in ("address","support_whatsapp","policies_en"):old.pop(k)
+        old["policies"].pop("cookies");old["policies"]["privacy"]="Privacidad anterior"
+        self.c.execute("UPDATE site_config SET data=?",(json.dumps(old),))
+        d=site.read(self.c)["data"]
+        self.assertEqual(d["support_whatsapp"],"18297584030")
+        self.assertIn("Plaza 2B",d["address"])
+        self.assertEqual(d["policies"]["privacy"],"Privacidad anterior")
+        self.assertEqual(d["policies"]["cookies"],"")
+        d["policies_en"]["cookies"]="Test policy";d["support_whatsapp"]="18095550101"
+        saved=site.save(self.c,0,d)
+        self.assertEqual(saved["data"]["policies_en"]["cookies"],"Test policy")
+        self.assertEqual(saved["data"]["support_whatsapp"],"18095550101")
+        with self.assertRaises(ValueError):site.save(self.c,1,{**d,"support_whatsapp":"javascript:alert(1)"})
     def test_metadata_escape(self):
         d=copy.deepcopy(site.DEFAULT);d['seo_title']='<script>bad</script>';d['seo_description']='" onload="bad'
         self.assertNotIn('<script>',site.title(d,{}))

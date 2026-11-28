@@ -210,6 +210,22 @@ with tempfile.TemporaryDirectory() as td:
             expect(m.locator("#codHeaderBadge")).to_be_visible()
             assert m.locator(".wa-float").evaluate("(e)=>getComputedStyle(e).position")== "fixed"
             assert not errors,errors
+            e=browser.new_context(viewport={"width":1440,"height":900})
+            ep=e.new_page();en_errors=[];ep.on("pageerror",lambda error:en_errors.append(str(error)))
+            ep.goto(base+"/?lang=en")
+            expect(ep.locator("html")).to_have_attribute("lang","en")
+            expect(ep.locator("#search")).to_have_attribute("placeholder","Search products, brands and technology…")
+            expect(ep.locator("#nav [data-cat='Domótica']").first).to_contain_text("Smart home")
+            expect(ep.locator(".store-footer-extra address")).to_contain_text("Plaza 2B")
+            expect(ep.locator(".store-footer-extra .support-link")).to_have_attribute("href",re.compile(r"^https://wa\.me/18297584030\?text="))
+            ep.locator(".store-footer-extra").get_by_role("button",name="Privacy policy",exact=True).click()
+            expect(ep.locator(".store-policy-dialog")).to_be_visible()
+            ep.locator(".store-policy-dialog").get_by_role("button",name="Close",exact=True).click()
+            ep.get_by_label("Language / Idioma").select_option("es")
+            expect(ep.locator("html")).to_have_attribute("lang","es")
+            expect(ep.locator(".store-footer-extra").get_by_role("button",name="Política de cookies")).to_be_visible()
+            assert not en_errors,en_errors
+            e.close()
             browser.close()
             print("PASS: navegador escritorio/móvil, administración y pedido contra entrega")
     finally:
