@@ -20,6 +20,7 @@ import wholesale_v27 as wholesale
 import retention_v28 as retention
 import documents_v29b as documents
 import marketing_v30 as marketing
+import reviews_v30b as reviews
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
 SEED=json.loads((ROOT/'seed.json').read_text(encoding='utf-8'))
@@ -48,6 +49,7 @@ def init(password=None):
         wholesale.init(c)
         retention.init(c)
         marketing.init(c)
+        reviews.init(c)
         c.execute('CREATE TABLE IF NOT EXISTS auth (id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, digest TEXT)')
         c.execute('INSERT OR IGNORE INTO settings VALUES(1,0,?)',(json.dumps(SEED,ensure_ascii=False),))
         rev,raw=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
@@ -184,7 +186,7 @@ class Handler(BaseHTTPRequestHandler):
             if marketing_cfg['social_image']:og+='<meta property="og:image" content="'+escape(marketing_cfg['social_image'],quote=True)+'">'
             html=html.replace('</head>',og+'</head>',1)
         html=html.replace('</head>',site.meta(cfg['data'])+'<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/documents-v29b.js"></script><script src="/store-i18n-v29a.js"></script><script src="/marketing-v30.js"></script></body>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/documents-v29b.js"></script><script src="/store-i18n-v29a.js"></script><script src="/marketing-v30.js"></script><script src="/reviews-v30b.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         if not deployment.allowed_host(DEPLOY,self.headers.get('Host',''),self.server.server_port):return self.api(403,{'error':'Host no autorizado'})
@@ -209,6 +211,16 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/documents-v29b.js':return self.send(200,(ROOT/'documents-v29b.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/marketing-v30.js':return self.send(200,(ROOT/'marketing-v30.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/robots.txt':return self.send(200,'User-agent: *\nDisallow: /\n','text/plain; charset=utf-8')
+        if p=='/reviews-v30b.js':return self.send(200,(ROOT/'reviews-v30b.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/api/reviews':
+            try:
+                pid=int(parse_qs(urlsplit(self.path).query).get('id',['0'])[0])
+                if not 1<=pid<=2**53-1:raise ValueError('Producto inválido')
+                with closing(connect()) as c:return self.api(200,reviews.public(c,pid))
+            except (ValueError,OverflowError):return self.api(400,{'error':'Producto inválido'})
+        if p=='/api/admin/reviews':
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            with closing(connect()) as c:return self.api(200,reviews.admin(c))
         if p=='/api/admin/marketing':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with closing(connect()) as c:return self.api(200,{'config':marketing.read(c),'report':marketing.report(c)})
@@ -360,6 +372,24 @@ class Handler(BaseHTTPRequestHandler):
                     result=retention.view(c,x) if p.endswith('view') else {'ok':True} if retention.delete(c,x) else None
                 return self.api(200,result) if result else self.api(404,{'error':'Carrito vencido o código incorrecto.'})
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p in ('/api/reviews/eligible','/api/reviews/submit'):
+            if not self.allow_attempt(p,20):return self.api(429,{'error':'Demasiadas solicitudes.'})
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                ref=x.get('ref')
+                if not isinstance(ref,str) or not re.fullmatch(r'CTL-[A-F0-9]{16}',ref):raise ValueError('Referencia inválida')
+                with closing(connect()) as c,c:
+                    c.execute('BEGIN IMMEDIATE' if p.endswith('submit') else 'BEGIN')
+                    authorized=isinstance(x.get('code'),str) and bool(cod.track(c,x))
+                    if not authorized:
+                        a=self.account()
+                        row=c.execute('SELECT data FROM cod_orders WHERE ref=?',(ref,)).fetchone()
+                        authorized=bool(a and row and a['role'] in ('retail','professional') and hmac.compare_digest(self.headers.get('X-CSRF-Token',''),a['csrf']) and json.loads(row[0]).get('account_id')==a['id'])
+                    if not authorized:return self.api(404,{'error':'Pedido no disponible.'})
+                    result=reviews.submit(c,x,ref) if p.endswith('submit') else reviews.eligible(c,ref)
+                return self.api(200,result)
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/marketing/event':
             if not self.allow_attempt(p,120):return self.api(429,{'error':'Demasiados eventos.'})
             try:
@@ -441,6 +471,15 @@ class Handler(BaseHTTPRequestHandler):
                 with closing(connect()) as c,c:
                     url=media.store(c,x.get('image'))
                 return self.api(201,{'url':url})
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p=='/api/admin/reviews':
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                with closing(connect()) as c,c:
+                    c.execute('BEGIN IMMEDIATE')
+                    result=reviews.moderate(c,x)
+                return self.api(200,result) if result else self.api(409,{'error':'Opinión modificada. Actualiza antes de guardar.'})
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/admin/marketing':
             try:

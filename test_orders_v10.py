@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import orders_v10 as cod
 import documents_v29b as docs
 import marketing_v30 as marketing
+import reviews_v30b as reviews
 import retention_v28 as retention
 import time
 
@@ -174,5 +175,38 @@ class OrdersTest(unittest.TestCase):
         with self.connect() as c:
             self.assertIn(1,marketing.public(c)["bestsellers"])
             self.assertEqual(marketing.ranking(c)[0]["units"],1)
+
+    def test_verified_reviews_and_moderation(self):
+        o=cod.create(self.connect,self.req)
+        ref=o["ref"]
+        with self.connect() as c:
+            reviews.init(c)
+            self.assertEqual(reviews.eligible(c,ref),[])
+        for status in ["Confirmado","En preparación","Enviado"]:
+            cod.change(self.connect,{"ref":ref,"status":status})
+        cod.change(self.connect,{"ref":ref,"status":"Entregado","received":170000})
+        with self.connect() as c:
+            self.assertEqual(reviews.eligible(c,ref)[0]["id"],1)
+            req={"product_id":1,"alias":"Comprador","rating":3,"comment":"Buen equipo, entrega lenta","consent":True}
+            with self.assertRaises(ValueError):reviews.submit(c,{**req,"consent":False},ref)
+            r=reviews.submit(c,req,ref)
+            self.assertEqual(reviews.public(c,1)["count"],0)
+            with self.assertRaises(ValueError):reviews.submit(c,req,ref)
+            mod={"id":r["id"],"revision":0,"status":"published","comment":"Buen equipo, entrega lenta","reply":"Gracias por tu opinión","reason":""}
+            with self.assertRaises(ValueError):reviews.moderate(c,{**mod,"rating":5})
+            with self.assertRaises(ValueError):reviews.moderate(c,{**mod,"comment":"Texto cambiado"})
+            reviews.moderate(c,mod)
+            self.assertEqual(reviews.public(c,1)["average"],3)
+            self.assertIsNone(reviews.moderate(c,mod))
+            reviews.moderate(c,{**mod,"revision":1,"comment":"Buen equipo, entrega lenta.","reason":"Puntuación del texto"})
+            pub=reviews.public(c,1)
+            self.assertTrue(pub["reviews"][0]["edited"])
+            self.assertEqual(pub["reviews"][0]["rating"],3)
+            self.assertNotIn("id",pub["reviews"][0])
+            row=reviews.admin(c)[0]
+            self.assertEqual(row["original"]["comment"],req["comment"])
+            self.assertEqual(len(row["audit"]),2)
+            reviews.moderate(c,{**mod,"revision":2,"status":"hidden","reason":"Solicitud del comprador"})
+            self.assertEqual(reviews.public(c,1)["count"],0)
 
 if __name__=='__main__':unittest.main()
