@@ -1,0 +1,61 @@
+{
+  "seconds": 7,
+  "banners": [
+    {
+      "kicker": "Tu hogar, a tu manera",
+      "title": "Un hogar más inteligente.",
+      "accent": "Una vida más fácil.",
+      "desc": "Enciende las luces desde tu celular, protege a tu familia y disfruta de tu música favorita. Empieza a transformar tu hogar hoy.",
+      "cta": "Explorar productos",
+      "target": "category",
+      "value": "Todas",
+      "image": "https://images.unsplash.com/photo-1762811054947-605b20298615?auto=format&fit=crop&w=1800&q=82",
+      "credit": "RETRATO INMOBILIARIO / Unsplash",
+      "enabled": true,
+      "start": "",
+      "end": ""
+    },
+    {
+      "kicker": "Seguridad electrónica",
+      "title": "Protege lo que más quieres.",
+      "accent": "Tu tranquilidad comienza en casa.",
+      "desc": "Descubre cerraduras, cámaras y soluciones de acceso para cuidar tu hogar y tu familia.",
+      "cta": "Explorar seguridad",
+      "target": "category",
+      "value": "Seguridad Electrónica",
+      "image": "https://images.unsplash.com/photo-1694174439282-ee8cdf0ec6ba?auto=format&fit=crop&w=1600&q=80",
+      "credit": "miguel p / Unsplash",
+      "enabled": true,
+      "start": "",
+      "end": ""
+    },
+    {
+      "kicker": "Audio y entretenimiento",
+      "title": "Vive el sonido.",
+      "accent": "Disfruta cada momento.",
+      "desc": "Convierte tu sala en un espacio para disfrutar tus películas, música y momentos en familia.",
+      "cta": "Explorar audio",
+      "target": "category",
+      "value": "Audio",
+      "image": "https://images.unsplash.com/photo-1757605327126-9baefea3348b?auto=format&fit=crop&w=1600&q=80",
+      "credit": "Clay Banks / Unsplash",
+      "enabled": true,
+      "start": "",
+      "end": ""
+    },
+    {
+      "kicker": "Comodidad y control",
+      "title": "Tu casa en tus manos.",
+      "accent": "La comodidad que mereces.",
+      "desc": "Descubre iluminación y soluciones inteligentes para controlar tus espacios desde el celular.",
+      "cta": "Explorar domótica",
+      "target": "category",
+      "value": "Domótica",
+      "image": "https://images.unsplash.com/photo-1772208392422-bb2f2609097a?auto=format&fit=crop&w=1600&q=80",
+      "credit": "Josh Sorenson / Unsplash",
+      "enabled": true,
+      "start": "",
+      "end": ""
+    }
+  ]
+}
