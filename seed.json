@@ -320,9 +320,9 @@
   },
   "nexora-identity-v2": {
     "name": "CONTROLIA",
-    "subtitle": "SMART TECH",
-    "color": "#155eea",
-    "logo": ""
+    "subtitle": "Domótica y tecnología",
+    "color": "#0755a6",
+    "logo": "/logo-controlia-06.svg"
   },
   "nexora-hero-v3": {
     "kicker": "Tu hogar, a tu manera",

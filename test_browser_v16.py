@@ -46,6 +46,10 @@ with tempfile.TemporaryDirectory() as td:
             expect(p.locator("#codheadline")).to_contain_text("paga al recibir",ignore_case=True)
             expect(p.locator("#codHeaderBadge")).to_be_visible()
             expect(p.locator("#codHeaderBadge")).to_contain_text("PAGA AL RECIBIR")
+            expect(p.locator(".logo img.official-brand")).to_be_visible()
+            assert p.locator(".logo img.official-brand").evaluate("(e)=>e.getAttribute('src')")=="/logo-controlia-06.svg"
+            p.wait_for_function("document.querySelector('.logo img.official-brand').naturalWidth > 0")
+            expect(p.locator(".herofoot")).to_contain_text("Tu mundo, bajo control.")
             expect(p.get_by_role("button",name="Pausar carrusel")).to_be_visible()
             p.get_by_role("button",name="Pausar carrusel").click()
             p.get_by_role("button",name="Banner siguiente").click()
