@@ -96,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get('Origin')==('http://'+self.headers.get('Host','')) and self.headers.get('Host') in {f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'}
     def body(self):
         n=int(self.headers.get('Content-Length','0'))
-        if not 0<n<=MAX:raise ValueError('Tamaño de solicitud inválida.')
+        if not 0<n<=MAX:raise ValueError('Tamaño de solicitud inválido.')
         return self.rfile.read(n)
     def page(self,admin=False):
         rev,d=snapshot();sess=self.session() if admin else None
