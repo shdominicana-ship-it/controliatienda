@@ -25,3 +25,7 @@ jobs:
       - run: python -m py_compile accounts_v11.py
       - run: node --check accounts-v11.js
       - run: python -m unittest -v test_accounts_v11
+
+      - run: python -m py_compile promotions_v12.py
+      - run: node --check promotions-v12.js
+      - run: python -m unittest -v test_promotions_v12

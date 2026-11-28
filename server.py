@@ -6,6 +6,7 @@ from http.cookies import SimpleCookie
 from urllib.parse import urlsplit, parse_qs
 from threading import Lock
 import orders_v10 as cod
+import promotions_v12 as promotions
 import accounts_v11 as accounts
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
@@ -121,7 +122,7 @@ class Handler(BaseHTTPRequestHandler):
         rev,d=snapshot();sess=self.session() if admin else None
         payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d),'csrf':sess['csrf'] if sess else ''}
         html=(ROOT/'index.html').read_text(encoding='utf-8');html=html.replace('</head>','<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script></body>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         p=urlsplit(self.path).path
@@ -130,6 +131,12 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/logo.svg':return self.send(200,(ROOT/'logo.svg').read_bytes(),'image/svg+xml')
         if p=='/orders-v10.js':return self.send(200,(ROOT/'orders-v10.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/accounts-v11.js':return self.send(200,(ROOT/'accounts-v11.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/promotions-v12.js':return self.send(200,(ROOT/'promotions-v12.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/api/campaigns':
+            with closing(connect()) as c:return self.api(200,promotions.campaigns(c,True))
+        if p=='/api/admin/promotions':
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            with closing(connect()) as c:return self.api(200,{'promotions':promotions.list_admin(c),'campaigns':promotions.campaigns(c)})
         if p=='/api/account':
             a=self.account()
             return self.api(200,a) if a else self.api(401,{'error':'Inicia sesión'})
@@ -216,6 +223,15 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/logout':
             with LOCK:SESSIONS.pop(self.token(),None)
             return self.send(200,'OK','text/plain',(('Set-Cookie','controlia_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
+        if p in ('/api/admin/promotion','/api/admin/campaign'):
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                with closing(connect()) as c,c:
+                    c.execute('BEGIN IMMEDIATE')
+                    result=promotions.save(c,x) if p.endswith('promotion') else promotions.save_campaign(c,x)
+                return self.api(200,result)
+            except (ValueError,TypeError,KeyError,OverflowError,sqlite3.IntegrityError) as e:return self.api(400,{'error':str(e)})
         if p in ('/api/admin/account','/api/admin/staff'):
             try:
                 x=json.loads(self.body())

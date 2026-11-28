@@ -70,5 +70,20 @@ with tempfile.TemporaryDirectory() as td:
   assert req('/api/admin')[0]==401 and req('/api/admin/accounts')[0]==401
   assert req('/api/account/history')[0]==403
   assert req('/api/staff/order',{})[0]==403
+  assert req('/api/admin/promotions')[0]==401
+  assert req('/api/admin/promotion',{})[0]==401
+  assert req('/api/campaigns',auth=False)[0]==200
+  me=json.loads(req('/api/account')[1]);assert req('/api/account/logout',{},me['csrf'])[0]==200
+  code,html=req('/login',b'password=test-only-password-123%21');assert code==200
+  csrf=json.loads(re.search(r'window.CONTROLIA_SERVER=(.*?);</script>',html).group(1))['csrf']
+  now=int(time.time())
+  p=dict(name='Prueba promoción',mode='coupon',kind='percent',amount=10,code='HTTP10',minimum=0,limit=5,requirements=[],enabled=True,start=now-60,end=now+3600)
+  assert req('/api/admin/promotion',p)[0]==403
+  assert req('/api/admin/promotion',p,csrf)[0]==200
+  assert req('/api/admin/promotions')[0]==200
+  assert req('/api/admin/promotions',auth=False)[0]==401
+  assert req('/api/admin/campaign',dict(title='Campaña prueba',body='',start=now-60,end=now+3600,enabled=True,countdown=True,products=[1]),csrf)[0]==200
+  assert len(json.loads(req('/api/campaigns',auth=False)[1]))==1
+  print('PASS: promotion administration, CSRF and public campaigns')
   print('PASS: customer and staff HTTP permissions, CSRF and logout')
  finally:proc.terminate();proc.wait()
