@@ -3,6 +3,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import orders_v10 as cod
 import documents_v29b as docs
+import marketing_v30 as marketing
 import retention_v28 as retention
 import time
 
@@ -150,5 +151,28 @@ class OrdersTest(unittest.TestCase):
         self.assertGreater(p.count(b"/Type /Page "),1)
         offset=int(p.split(b"startxref\n")[-1].splitlines()[0])
         self.assertEqual(p[offset:offset+4],b"xref")
+
+    def test_marketing_counts_and_paid_ranking(self):
+        with self.connect() as c:
+            marketing.init(c)
+            self.assertFalse(marketing.event(c,{"event":"page_view","consent":True}))
+            with self.assertRaises(ValueError):marketing.event(c,{"event":"page_view","consent":False})
+            old=marketing.read(c)
+            x={"revision":old["revision"],"data":{**old["data"],"internal":True,"ga_id":"G-TEST1234","meta_id":"1234567890"}}
+            self.assertIsNotNone(marketing.save(c,x))
+            self.assertIsNone(marketing.save(c,x))
+            self.assertTrue(marketing.event(c,{"event":"page_view","consent":True}))
+            with self.assertRaises(ValueError):marketing.event(c,{"event":"page_view","consent":True,"phone":"123"})
+            self.assertEqual(marketing.report(c)["counts"]["page_view"],1)
+            self.assertNotIn("ga_id",marketing.public(c))
+            self.assertEqual(marketing.public(c)["bestsellers"],[])
+        o=cod.create(self.connect,self.req)
+        with self.connect() as c:self.assertEqual(marketing.ranking(c),[])
+        for status in ["Confirmado","En preparación","Enviado"]:
+            cod.change(self.connect,{"ref":o["ref"],"status":status})
+        cod.change(self.connect,{"ref":o["ref"],"status":"Entregado","received":170000})
+        with self.connect() as c:
+            self.assertIn(1,marketing.public(c)["bestsellers"])
+            self.assertEqual(marketing.ranking(c)[0]["units"],1)
 
 if __name__=='__main__':unittest.main()
