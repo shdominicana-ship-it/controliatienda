@@ -18,6 +18,8 @@ def label(p):
 def validate(d):
     families={};skus={}
     for p in d[PRODUCTS]:
+        if "variant_template_hidden" in p and (p["variant_template_hidden"] is not True or p.get("active") is not False or group(p)):
+            raise ValueError("La ficha base de variantes debe permanecer oculta.")
         sku=p.get("sku","")
         if isinstance(sku,str) and sku.strip():
             skus.setdefault(normalized(sku.strip()),[]).append(p)
@@ -53,6 +55,8 @@ def protect_identity(old,new):
     current={p["id"]:p for p in new[PRODUCTS]}
     for p in old[PRODUCTS]:
         q=current.get(p["id"])
+        if p.get('variant_template_hidden') and q and not q.get('variant_template_hidden'):
+            raise ValueError('La ficha base no puede volver a publicarse como producto independiente.')
         if group(p):
             if not q:raise ValueError("No elimines variantes publicadas; puedes ocultarlas.")
             for k in ("variant_group","variant_title","variant_type","variant_options","sku","name","brand","model","cat","sub"):
