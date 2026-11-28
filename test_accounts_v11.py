@@ -2,6 +2,7 @@ import json,sqlite3,tempfile,unittest
 from pathlib import Path
 import accounts_v11 as a
 import orders_v10 as o
+import recovery_v31b as recovery
 
 class AccountTests(unittest.TestCase):
     def setUp(self):
@@ -66,6 +67,40 @@ class AccountTests(unittest.TestCase):
         self.assertIsNone(a.session(self.connect,token))
         with self.assertRaises(ValueError):a.login(self.connect,self.x)
         self.assertTrue(a.login(self.connect,{**self.x,"password":"changed-password-123"}))
+    def test_verified_email_recovery(self):
+        original=a.create(self.connect,self.x)
+        token=a.login(self.connect,self.x);aid=a.session(self.connect,token)["id"]
+        with self.connect() as c:
+            self.assertIsNone(recovery.request(c,{"login":self.x["login"]}))
+            self.assertFalse(recovery.status(c,aid)["verified"])
+            with self.assertRaises(ValueError):recovery.enrollment(c,aid,{"email":"test@example.com","password":"wrong-password-123"})
+            email,code=recovery.enrollment(c,aid,{"email":"test@example.com","password":self.x["password"]})
+            self.assertEqual(email,"test@example.com")
+            self.assertNotIn(code,str(c.execute("SELECT * FROM email_codes").fetchall()))
+            self.assertIsNone(recovery.request(c,{"login":self.x["login"]}))
+            with self.assertRaises(ValueError):recovery.confirm(c,aid,{"password":self.x["password"],"code":"a"*32})
+            self.assertTrue(recovery.confirm(c,aid,{"password":self.x["password"],"code":code})["verified"])
+            with self.assertRaises(ValueError):recovery.confirm(c,aid,{"password":self.x["password"],"code":code})
+            self.assertIsNone(recovery.request(c,{"login":"noaccount"}))
+            target,resetcode=recovery.request(c,{"login":self.x["login"]})
+            self.assertEqual(target,email)
+            self.assertIsNone(recovery.request(c,{"login":self.x["login"]}))
+            c.execute("UPDATE email_codes SET expires=0 WHERE account_id=?",(aid,))
+            with self.assertRaises(ValueError):recovery.reset(c,{"login":self.x["login"],"code":resetcode,"password":"new-password-123"})
+            _,resetcode=recovery.request(c,{"login":self.x["login"]})
+            result=recovery.reset(c,{"login":self.x["login"],"code":resetcode,"password":"new-password-123"})
+            self.assertNotEqual(result["recovery_code"],original["recovery_code"])
+            with self.assertRaises(ValueError):recovery.reset(c,{"login":self.x["login"],"code":resetcode,"password":"new-password-456"})
+        self.assertIsNone(a.session(self.connect,token))
+        self.assertTrue(a.login(self.connect,{**self.x,"password":"new-password-123"}))
+        with self.connect() as c:
+            recovery.remove(c,aid,{"password":"new-password-123"})
+            self.assertIsNone(recovery.request(c,{"login":self.x["login"]}))
+    def test_smtp_configuration(self):
+        self.assertIsNone(recovery.settings({}))
+        with self.assertRaises(ValueError):recovery.settings({"CONTROLIA_SMTP_ENABLED":"1"})
+        cfg=recovery.settings({"CONTROLIA_SMTP_ENABLED":"1","CONTROLIA_SMTP_HOST":"smtp.example.com","CONTROLIA_SMTP_PORT":"587","CONTROLIA_SMTP_USER":"test","CONTROLIA_SMTP_PASSWORD":"test-only","CONTROLIA_SMTP_FROM":"support@example.com"})
+        self.assertEqual(cfg["port"],587)
     def test_roles(self):
         with self.assertRaises(ValueError):a.create(self.connect,{**self.x,'kind':'orders'})
         a.create(self.connect,self.x,staff=True)
