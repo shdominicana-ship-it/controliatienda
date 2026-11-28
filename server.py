@@ -9,6 +9,7 @@ import orders_v10 as cod
 import promotions_v12 as promotions
 import reports_v13 as reports
 import advisor_v14 as advisor
+import site_v15 as site
 import accounts_v11 as accounts
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
@@ -29,6 +30,7 @@ def init(password=None):
         cod.init(c)
         accounts.init(c)
         advisor.init(c)
+        site.init(c)
         c.execute('CREATE TABLE IF NOT EXISTS auth (id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, digest TEXT)')
         c.execute('INSERT OR IGNORE INTO settings VALUES(1,0,?)',(json.dumps(SEED,ensure_ascii=False),))
         if not c.execute('SELECT 1 FROM auth').fetchone():
@@ -91,7 +93,7 @@ LOGIN='''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewpo
 class Handler(BaseHTTPRequestHandler):
     def send(self,status,body,ctype='text/html; charset=utf-8',headers=()):
         if isinstance(body,str):body=body.encode('utf-8')
-        self.send_response(status); self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
+        self.send_response(status); self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('X-Robots-Tag','noindex, nofollow');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
         for k,v in headers:self.send_header(k,v)
         self.end_headers();self.wfile.write(body)
     def api(self,status,obj):self.send(status,json.dumps(obj,ensure_ascii=False),'application/json; charset=utf-8')
@@ -124,8 +126,12 @@ class Handler(BaseHTTPRequestHandler):
     def page(self,admin=False):
         rev,d=snapshot();sess=self.session() if admin else None
         payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d),'csrf':sess['csrf'] if sess else ''}
-        html=(ROOT/'index.html').read_text(encoding='utf-8');html=html.replace('</head>','<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script></body>',1)
+        with closing(connect()) as c:cfg=site.read(c)
+        payload['site']=cfg
+        html=(ROOT/'index.html').read_text(encoding='utf-8')
+        html=re.sub(r'<title>.*?</title>',lambda m:'<title>'+site.title(cfg['data'],d['nexora-identity-v2'])+'</title>',html,count=1)
+        html=html.replace('</head>',site.meta(cfg['data'])+'<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         p=urlsplit(self.path).path
@@ -137,6 +143,10 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/promotions-v12.js':return self.send(200,(ROOT/'promotions-v12.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/reports-v13.js':return self.send(200,(ROOT/'reports-v13.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/advisor-v14.js':return self.send(200,(ROOT/'advisor-v14.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/site-v15.js':return self.send(200,(ROOT/'site-v15.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/api/admin/site':
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            with closing(connect()) as c:return self.api(200,site.read(c))
         if p=='/api/advisor':
             with closing(connect()) as c:return self.api(200,advisor.config(c))
         if p=='/api/admin/services':
@@ -193,7 +203,10 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 x=json.loads(self.body())
                 if not isinstance(x,dict):raise ValueError('Solicitud inválida')
-                if p.endswith('register'):return self.api(201,accounts.create(connect,x))
+                if p.endswith('register'):
+                    with closing(connect()) as c:
+                        if not site.read(c)['data']['flags']['registration']:return self.api(403,{'error':'Registro temporalmente deshabilitado.'})
+                    return self.api(201,accounts.create(connect,x))
                 if p.endswith('recover'):return self.api(200,accounts.recover(connect,x))
                 token=accounts.login(connect,x)
                 if self.account_token():accounts.logout(connect,self.account_token())
@@ -253,6 +266,14 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/logout':
             with LOCK:SESSIONS.pop(self.token(),None)
             return self.send(200,'OK','text/plain',(('Set-Cookie','controlia_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
+        if p=='/api/admin/site':
+            try:
+                x=json.loads(self.body())
+                with closing(connect()) as c,c:
+                    c.execute('BEGIN IMMEDIATE')
+                    result=site.save(c,x['revision'],x['data'])
+                return self.api(200,result) if result else self.api(409,{'error':'Configuración modificada por otra sesión. Recarga antes de guardar.'})
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p in ('/api/admin/advisor','/api/admin/service'):
             try:
                 x=json.loads(self.body())
