@@ -300,15 +300,112 @@ function tile(t,sub,fn){const b=btn('',fn,'a34tile');b.append(el('strong',t),el(
 function home(){
  body.replaceChildren(el('h3','¿Qué deseas instalar?'),el('p','Te ayudamos a elegir según tus necesidades, protocolos y requisitos técnicos.'));
  const g=el('div',undefined,'a34grid');
- g.append(tile('Domótica inteligente','Elige lo que deseas automatizar y tu plataforma.',()=>browse('Domótica')),tile('Sistemas de audio','Explora amplificadores, bocinas y accesorios.',()=>browse('Audio')),tile('Verificar compatibilidad','Compara dos modelos antes de comprarlos.',compare),tile('Diseñar mi proyecto','Organiza las necesidades y solicita apoyo técnico.',project));
+ g.append(tile('Domótica inteligente','Elige lo que deseas automatizar y tu plataforma.',guidedDomotics),tile('Sistemas de audio','Explora amplificadores, bocinas y accesorios.',guidedAudio),tile('Verificar compatibilidad','Compara dos modelos antes de comprarlos.',compare),tile('Diseñar mi proyecto','Organiza las necesidades y solicita apoyo técnico.',project));
  body.append(g,note('Las sugerencias son preliminares. Solo se confirmará compatibilidad cuando exista evidencia técnica explícita para los modelos y condiciones de instalación.'));
 }
-function browse(category){
+
+/* V34B: guided discovery; V34C preview for audio installation preferences. */
+function illustration(kind){
+ const common='<rect x="8" y="8" width="224" height="120" rx="10" fill="#eff5fb"/><path d="M20 115H220M20 20V115H220" stroke="#b8c9da" fill="none" stroke-width="2"/>';
+ const speaker=(x,y,w,h)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="4" fill="#233c54"/><circle cx="'+(x+w/2)+'" cy="'+(y+h*.65)+'" r="'+Math.min(w,h)*.23+'" fill="#85a7bd"/><circle cx="'+(x+w/2)+'" cy="'+(y+h*.26)+'" r="'+Math.min(w,h)*.1+'" fill="#85a7bd"/>';
+ const tv='<rect x="76" y="24" width="88" height="51" rx="3" fill="#152b40"/><rect x="81" y="29" width="78" height="41" fill="#a8d9e7"/><path d="M120 75V82M104 82H136" stroke="#233c54" stroke-width="3"/><rect x="72" y="85" width="96" height="10" rx="4" fill="#233c54"/>';
+ const sofa='<rect x="72" y="99" width="96" height="16" rx="7" fill="#c4d2df"/>';
+ let art='';
+ if(kind==='ambient')art='<path d="M24 25H216" stroke="#b8c9da" stroke-width="4"/>'+[60,180].map(x=>'<ellipse cx="'+x+'" cy="29" rx="20" ry="7" fill="#fff" stroke="#58748a"/><path d="M'+(x-13)+' 40L'+(x-27)+' 70M'+x+' 40V75M'+(x+13)+' 40L'+(x+27)+' 70" stroke="#66b9b0" stroke-width="2" stroke-dasharray="4 4"/>').join('')+sofa;
+ if(kind==='tv'||kind==='bar'||kind==='sub'||kind==='surround')art=tv+(kind==='sub'||kind==='surround'?speaker(178,78,30,37):'')+(kind==='surround'?speaker(35,75,18,30)+speaker(187,34,18,30)+sofa:'');
+ if(kind==='ceiling')art='<path d="M20 30H220" stroke="#a8b8c8" stroke-width="8"/><ellipse cx="120" cy="30" rx="34" ry="10" fill="#fff" stroke="#58748a" stroke-width="2"/><ellipse cx="120" cy="30" rx="25" ry="6" fill="#b9d3df"/><path d="M95 45L66 92M120 45V98M145 45L174 92" stroke="#159b85" stroke-width="2" stroke-dasharray="5 5"/>';
+ if(kind==='inwall')art='<rect x="70" y="18" width="100" height="97" fill="#d7e2eb"/><rect x="100" y="30" width="40" height="70" rx="3" fill="#fff" stroke="#58748a"/><circle cx="120" cy="76" r="12" fill="#adc5d4"/><circle cx="120" cy="45" r="5" fill="#adc5d4"/>';
+ if(kind==='wall')art='<rect x="53" y="18" width="8" height="97" fill="#b8c9da"/><path d="M61 58H89V68" stroke="#58748a" stroke-width="6" fill="none"/>'+speaker(87,30,50,66);
+ if(kind==='floor')art='<path d="M120 67V111M94 111H146" stroke="#233c54" stroke-width="6"/>'+speaker(99,22,42,53);
+ if(kind==='outdoor')art='<path d="M30 25H210L185 15H55Z" fill="#c7d6e1"/><path d="M46 28V115M194 28V115" stroke="#a2b3c4" stroke-width="6"/>'+speaker(49,39,32,43)+'<circle cx="174" cy="48" r="13" fill="#e6b75e"/><path d="M150 112L166 80L182 112" stroke="#159b85" stroke-width="5" fill="none"/>';
+ if(!art)art=sofa;
+ const img=el('img');img.alt='';img.style.cssText='display:block;width:100%;height:104px;object-fit:contain;margin-bottom:9px;border-radius:9px';
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 136">'+common+art+'</svg>');return img;
+}
+function visualTile(title,desc,kind,fn){const b=tile(title,desc,fn);b.prepend(illustration(kind));return b}
+const mountOptions=[
+ ['ceiling','Empotradas en techo','Se integran en el plafón.'],
+ ['inwall','Empotradas en pared','Quedan al ras de la pared.'],
+ ['wall','Sobre soporte de pared','Se montan sobre la superficie.'],
+ ['floor','Sobre soporte de piso','Se colocan a la altura de escucha.']
+];
+function guidedAudio(){
+ start('Audio: ¿qué experiencia deseas?');
+ const g=el('div',undefined,'a34grid');
+ g.append(visualTile('Audio ambiental','Música en uno o varios espacios.','ambient',ambient),visualTile('Audio para televisión','Barra de sonido y expansión de cine en casa.','tv',()=>cinema()));
+ body.append(g,note('Puedes planificar cada área por separado. Las ilustraciones muestran instalaciones orientativas, no modelos de venta.'));
+}
+function ambient(){
+ start('Audio ambiental · tipo de bocina');
+ const g=el('div',undefined,'a34grid');
+ for(const [k,t,d] of [...mountOptions.filter(x=>x[0]!=='floor'),['outdoor','Bocinas para exteriores','Para terrazas y áreas expuestas.']])g.append(visualTile(t,d,k,()=>ambientDetails(t)));
+ body.append(g,btn('← Audio',guidedAudio,'a34back'));
+}
+function ambientDetails(mount){
+ start('Audio ambiental · necesidades');
+ const f=el('div',undefined,'a34form');
+ const zones=select(f,'¿Cuántas áreas deseas sonorizar?',[['1','Una'],['2','Dos'],['3','Tres'],['4','Cuatro o más']]);
+ const area=select(f,'Tamaño aproximado por área',[['','No sé'],['small','Hasta 15 m²'],['medium','15–30 m²'],['large','Más de 30 m²']]);
+ const independent=select(f,'Control de música',[['shared','Misma música en todas las áreas'],['independent','Música o volumen independiente']]);
+ const source=select(f,'¿Cómo quieres reproducir música?',[['unknown','No sé'],['stream','Streaming / teléfono'],['tv','Televisión u otra fuente'],['both','Varias fuentes']]);
+ body.append(el('p','Tipo de montaje: '+mount),f,btn('Ver necesidades del proyecto',()=>{
+  const summary=['Bocinas: '+mount,'Áreas: '+zones.selectedOptions[0].textContent,'Tamaño: '+area.selectedOptions[0].textContent,'Control: '+independent.selectedOptions[0].textContent,'Fuente: '+source.selectedOptions[0].textContent];
+  audioSummary('Audio ambiental',summary,'Confirma tipo de altavoz activo/pasivo, potencia, impedancia, cobertura, número de canales del amplificador y cableado. No se calcula todavía una cantidad exacta de bocinas.',()=>ambientDetails(mount));
+ },'primary'),btn('← Cambiar montaje',ambient,'a34back'));
+}
+function cinema(state={},step=0){
+ start('Audio para televisión · paso '+(step+1)+' de 3');
+ const g=el('div',undefined,'a34grid');
+ if(step===0){
+  body.append(illustration('bar'),el('p','Primero selecciona una barra de sonido. ¿Tu televisor tiene HDMI ARC/eARC, salida óptica o no sabes?'));
+  const f=el('div',undefined,'a34form'),tv=select(f,'Conexión disponible',[['unknown','No sé'],['earc','HDMI eARC'],['arc','HDMI ARC'],['optical','Óptica']]);tv.value=state.tv||'unknown';
+  body.append(f,btn('Continuar con barra de sonido',()=>cinema({...state,tv:tv.value},1),'primary'),btn('← Audio',guidedAudio,'a34back'));return;
+ }
+ if(step===1){
+  body.append(el('p','¿Deseas agregar un bajo o subwoofer?'));
+  g.append(visualTile('Sí, agregar subwoofer','Bajos más profundos.','sub',()=>cinema({...state,sub:true},2)),visualTile('No, solo la barra por ahora','Puedes evaluar una ampliación después.','bar',()=>cinema({...state,sub:false},2)));
+ }else{
+  body.append(el('p','¿Deseas agregar dos bocinas traseras envolventes?'));
+  g.append(visualTile('Sí, agregar bocinas traseras','Requiere una barra o sistema que las admita.','surround',()=>rearMount(state)),visualTile('No, por ahora','Finalizar con la configuración seleccionada.','bar',()=>finishCinema({...state,rear:false,mount:''})));
+ }
+ body.append(g,btn('← Atrás',()=>cinema(state,step-1),'a34back'));
+}
+function rearMount(state){
+ start('Bocinas traseras · tipo de instalación');
+ const g=el('div',undefined,'a34grid');
+ for(const [k,t,d] of mountOptions)g.append(visualTile(t,d,k,()=>finishCinema({...state,rear:true,mount:t})));
+ body.append(g,note('Para canales surround 5.1 convencionales se prefiere ubicación lateral o ligeramente posterior cerca de la altura del oído. El techo es una alternativa de instalación que debe validarse; no equivale automáticamente a canales Atmos.'),btn('← Atrás',()=>cinema(state,2),'a34back'));
+}
+function finishCinema(state){
+ const config=state.sub&&state.rear?'Objetivo: sonido envolvente 5.1 (si la barra reproduce L/C/R discretos y admite ambos accesorios).':state.rear?'Objetivo: sonido envolvente con bocinas traseras, sin subwoofer adicional.':state.sub?'Objetivo: barra con subwoofer; número de canales según modelo.':'Objetivo: barra de sonido; número de canales según modelo.';
+ audioSummary('Audio para televisión',['Barra de sonido: requerida','Conexión TV: '+({unknown:'Por confirmar',earc:'HDMI eARC',arc:'HDMI ARC',optical:'Óptica'}[state.tv]||'Por confirmar'),'Subwoofer: '+(state.sub?'Sí':'No adicional'),'Bocinas traseras: '+(state.rear?'Sí, dos · '+state.mount:'No'),config],'No todas las barras aceptan subwoofer o bocinas traseras de terceros. Verifica modelos aprobados, si requieren módulo/amplificador adicional, conexiones, canales y compatibilidad del televisor. No se confirmará 5.1 real sin estos datos.',()=>cinema(state,2));
+}
+function audioSummary(title,lines,warning,back){
+ start(title+' · resumen');
+ const c=el('div',undefined,'a34result');for(const line of lines)c.append(el('p',line));c.append(badge({status:'unknown'}),note(warning));
+ body.append(c,note('Selección orientativa: el catálogo aún no contiene campos estructurados suficientes para recomendar combinaciones de audio verificadas.'),btn('Explorar catálogo de audio',()=>browse('Audio'),'primary'),btn('← Modificar selección',back,'a34back'),btn('Diseñar otra área',guidedAudio,'a34back'));
+}
+function guidedDomotics(){
+ start('Domótica · define tu sistema');
+ const f=el('div',undefined,'a34form');
+ const protocol=select(f,'¿Qué tecnología utilizas o prefieres?',[['','No sé / estoy empezando'],...protocolOptions.map(p=>[p,p])]);
+ const platform=select(f,'¿Cómo deseas controlar los equipos?',[['','No sé / sin preferencia'],...platformOptions.map(p=>[p,p])]);
+ const existing=select(f,'¿Ya tienes un controlador o hub?',[['unknown','No sé'],['yes','Sí'],['no','No, estoy empezando']]);
+ const g=el('div',undefined,'a34grid');
+ const goals=cats.find(c=>c.name==='Domótica')?.subs||[];
+ function refresh(){g.replaceChildren();for(const t of goals)g.append(tile(t,'Explorar opciones para esta necesidad.',()=>browse('Domótica',{goal:t,protocol:protocol.value,platform:platform.value,existing:existing.value})))}
+ body.append(el('p','Si no conoces el protocolo, elige “No sé”. No necesitas conocimientos técnicos para comenzar.'),f,note('Wi-Fi: depende de la red. Zigbee y Z-Wave: necesitan un coordinador/controlador compatible. Matter: verifica si usa Wi-Fi o Thread y si necesita controlador o router de borde. Un mismo asistente de voz no garantiza comunicación directa.'),el('h3','¿Qué deseas automatizar?'),g);refresh();
+}
+function browse(category,prefs={}){
  start(category==='Audio'?'Sistemas de audio':'Domótica inteligente');
  const f=el('div',undefined,'a34form'),subs=cats.find(c=>c.name===category)?.subs||[];
  const goal=select(f,'¿Qué necesitas?',[['','Todas las opciones'],...subs.map(s=>[s,s])]);
  const proto=category==='Domótica'?select(f,'¿Qué protocolo utilizas?',[['','No sé / sin preferencia'],...protocolOptions.map(s=>[s,s])]):null;
  const plat=category==='Domótica'?select(f,'¿Con qué plataforma deseas controlar?',[['','No sé / sin preferencia'],...platformOptions.map(s=>[s,s])]):null;
+ if(prefs.goal)goal.value=prefs.goal;
+ if(proto&&prefs.protocol)proto.value=prefs.protocol;
+ if(plat&&prefs.platform)plat.value=prefs.platform;
+ if(category==='Domótica'&&prefs.existing!=='yes'&&prefs.protocol&&['Zigbee','Z-Wave','Thread','Matter'].includes(prefs.protocol))body.append(note('Verifica el controlador, coordinador o router de borde que requiere el equipo antes de comprar.'));
  const out=el('div',undefined,'a34results');out.setAttribute('aria-live','polite');
  function show(){
   out.replaceChildren();const items=active().filter(p=>p.cat===category&&(!goal.value||p.sub===goal.value)&&p.stock>0).map(p=>({p,r:evaluate(p,proto?.value,plat?.value)})).filter(x=>x.r.status!=='incompatible');
@@ -329,7 +426,7 @@ function compare(){
 }
 function project(){
  start('Diseñar mi proyecto');body.append(el('p','Empieza seleccionando una categoría. La primera etapa organiza las necesidades y permite revisar los productos del catálogo.'));
- const g=el('div',undefined,'a34grid');g.append(tile('Proyecto de domótica','Revisar necesidades y equipos.',()=>browse('Domótica')),tile('Proyecto de audio','Explorar equipos de sonido.',()=>browse('Audio')));
+ const g=el('div',undefined,'a34grid');g.append(tile('Proyecto de domótica','Revisar necesidades y equipos.',guidedDomotics),tile('Proyecto de audio','Explorar equipos de sonido.',guidedAudio));
  body.append(g,note('Las cotizaciones integradas y el guardado de proyectos llegarán en una fase posterior. El servicio de asesoría existente permanece disponible en la instalación con servidor.'));
 }
 function open(){home();if(!dlg.open)dlg.showModal()}
