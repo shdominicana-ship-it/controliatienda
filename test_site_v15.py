@@ -1,6 +1,9 @@
 import copy,json,sqlite3,tempfile,unittest
 from pathlib import Path
 import site_v15 as site
+import banners_v22 as banners
+import media_v16 as media
+from datetime import datetime, timezone
 
 class SiteTests(unittest.TestCase):
     def setUp(self):
@@ -29,5 +32,25 @@ class SiteTests(unittest.TestCase):
         d=copy.deepcopy(site.DEFAULT);d['seo_title']='<script>bad</script>';d['seo_description']='" onload="bad'
         self.assertNotIn('<script>',site.title(d,{}))
         self.assertIn('&quot;',site.meta(d));self.assertIn('noindex',site.meta(d))
+
+    def test_banner_schedule_and_revision(self):
+        media.init(self.c);banners.init(self.c)
+        old=banners.read(self.c)
+        self.assertEqual(len(banners.public(self.c)["banners"]),4)
+        cfg=copy.deepcopy(old["data"])
+        cfg["seconds"]=9
+        cfg["banners"][0]["start"]="2027-01-01T08:00"
+        cfg["banners"][0]["end"]="2027-01-01T10:00"
+        cfg["banners"][1]["enabled"]=False
+        saved=banners.save(self.c,0,cfg)
+        self.assertEqual(saved["revision"],1)
+        self.assertIsNone(banners.save(self.c,0,cfg))
+        self.assertEqual(len(banners.public(self.c,datetime(2027,1,1,11,59,tzinfo=timezone.utc))["banners"]),2)
+        self.assertEqual(len(banners.public(self.c,datetime(2027,1,1,12,0,tzinfo=timezone.utc))["banners"]),3)
+        self.assertEqual(len(banners.public(self.c,datetime(2027,1,1,14,0,tzinfo=timezone.utc))["banners"]),2)
+        for key,value in [("image","javascript:alert(1)"),("value","Inexistente"),("end","2026-01-01T00:00")]:
+            bad=copy.deepcopy(cfg);bad["banners"][0][key]=value
+            with self.assertRaises(ValueError):banners.save(self.c,1,bad)
+        self.assertEqual(banners.read(self.c)["revision"],1)
 
 if __name__=='__main__':unittest.main()
