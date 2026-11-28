@@ -14,6 +14,7 @@ class SiteTests(unittest.TestCase):
     def test_revision_and_defaults(self):
         old=site.read(self.c);self.assertEqual(old['revision'],0)
         self.assertTrue(old['data']['flags']['registration'])
+        self.assertEqual(old['data']['socials']['instagram'],'https://www.instagram.com/controliaRD/')
         data=copy.deepcopy(old['data']);data['seo_title']='Tienda prueba';data['hidden_menu']=['Audio'];data['menu_order']=['Audio','Domótica']
         data['policies']['returns']='Condición de prueba';data['faq']=[{'question':'¿Entrega?','answer':'Según cobertura'}]
         data['socials']['instagram']='https://example.com/profile';data['flags']['registration']=False

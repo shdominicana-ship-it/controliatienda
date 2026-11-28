@@ -6,7 +6,7 @@ from html import escape
 FLAGS=("categories","navigation_offers","favorites","compare","quotes","campaigns","registration")
 SOCIALS=("instagram","facebook","youtube","tiktok")
 POLICIES=("warranty","returns","privacy","delivery","terms")
-DEFAULT={"seo_title":"","seo_description":"","accent":"","header":"#ffffff","footer":"#101d32","socials":{k:"" for k in SOCIALS},"policies":{k:"" for k in POLICIES},"faq":[],"flags":{k:True for k in FLAGS},"menu_order":[],"hidden_menu":[]}
+DEFAULT={"seo_title":"","seo_description":"","accent":"","header":"#ffffff","footer":"#101d32","socials":{k:("https://www.instagram.com/controliaRD/" if k=="instagram" else "") for k in SOCIALS},"policies":{k:"" for k in POLICIES},"faq":[],"flags":{k:True for k in FLAGS},"menu_order":[],"hidden_menu":[]}
 def init(c):
     c.execute("CREATE TABLE IF NOT EXISTS site_config (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, data TEXT NOT NULL)")
     c.execute("INSERT OR IGNORE INTO site_config VALUES(1,0,?)",(json.dumps(DEFAULT),))
