@@ -1,0 +1,34 @@
+/* Permanent storefront offers, using the authoritative published sale prices. */
+(()=>{
+const server=window.CONTROLIA_SERVER;if(!server)return;
+const el=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
+const btn=(t,fn)=>{const b=el('button',t);b.type='button';b.className='adbtn';b.onclick=fn;return b};
+const active=p=>p.active!==false&&p.stock>0&&isSale(p);
+const css=el('style');css.textContent='.offer-feature{margin:24px 0 36px;border:1px solid #efbf9d;border-radius:10px;overflow:hidden;background:#fffaf5}.offer-feature-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 20px;background:linear-gradient(100deg,#a83b04,#c34b08);color:white}.offer-feature-head h2{margin:0;font-size:24px;font-weight:900;color:white}.offer-feature-head p{margin:4px 0 0;font-size:13px;color:white}.offer-feature-head button{background:white;color:#8b3102;font-weight:bold;border:0;border-radius:5px;padding:10px}.offer-feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;padding:14px}.offer-feature-card{position:relative;min-width:0;border:1px solid #e4d5c8;background:white;padding:12px;display:flex;flex-direction:column;gap:7px}.offer-feature-card h3{font-size:15px;color:#081a39;margin:4px 0;overflow-wrap:anywhere}.offer-feature-card .offer-photo{height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden}.offer-photo img,.offer-photo svg{width:100%;height:100%;object-fit:contain}.offer-discount{position:absolute;top:8px;left:8px;background:#ad3d04;color:white;font-weight:800;padding:5px 8px;font-size:13px;border-radius:4px;z-index:1}.offer-current{color:#a83b04;font-weight:900;font-size:20px}.offer-feature-card del{color:#637080;font-size:13px}.offer-feature-card .primary{margin-top:auto;padding:8px;font-size:13px}.offer-editor{display:grid;gap:12px}.offer-editor-row{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;border-bottom:1px solid #d6dce2;padding:10px 0;align-items:center}.offer-editor-row input{width:100%;padding:8px;border:1px solid #bac8d3;color:#081a39;background:white}.offer-editor-row small{display:block;color:#526477}.offer-editor label{display:grid;gap:5px}@media(max-width:480px){.offer-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px}.offer-feature-card{padding:8px}.offer-feature-head h2{font-size:20px}.offer-current{font-size:16px}}';document.head.append(css);
+if(server.admin){
+ const d=el('dialog');d.className='v5dialog';const h=el('div');h.className='v5head';h.append(el('h2','Ofertas destacadas'),btn('Cerrar',()=>d.close()));const body=el('div'),msg=el('p');msg.setAttribute('role','status');d.append(h,body,msg);document.body.append(d);
+ function open(){
+ d.showModal();body.replaceChildren();msg.textContent='';
+ const draft=new Map(products.map(p=>[p.id,p.sale||0]));
+ body.append(el('p','Los productos visibles con existencias y precio de oferta inferior al normal aparecen automáticamente en portada. La oferta sigue vigente hasta cambiarla o eliminarla. Guarda en borrador y después usa Guardar y publicar.'));
+ const count=el('p');body.append(count);const search=el('input');search.placeholder='Buscar producto o marca';search.setAttribute('aria-label','Buscar producto para oferta');body.append(search);const rows=el('div');body.append(rows);
+ const f=el('form');f.className='offer-editor';const save=el('button','Guardar ofertas en borrador');save.type='submit';save.className='primary';f.append(save);body.append(f);
+ function stats(){const n=products.filter(p=>p.active!==false&&p.stock>0&&draft.get(p.id)>0&&draft.get(p.id)<p.price).length;count.textContent=n+' ofertas disponibles en borrador'+(n<4?' · Recomendación: mantener de 4 a 6 artículos, si hay inventario y margen.':'');}
+ function draw(){rows.replaceChildren();const q=search.value.trim().toLowerCase();for(const p of products.filter(p=>[p.name,p.brand,p.model,p.sku].join(' ').toLowerCase().includes(q))){
+ const row=el('div');row.className='offer-editor-row';const info=el('div');info.append(el('strong',p.name),el('small',p.brand+' · Precio normal '+money(p.price)+' · Existencias: '+p.stock+(p.active===false?' · Oculto':'')));
+ const l=el('label','Oferta RD$'),i=el('input');i.type='number';i.min=0;i.step='.01';i.value=draft.get(p.id)||'';i.placeholder='Sin oferta';i.oninput=()=>{draft.set(p.id,i.value===''?0:Number(i.value));stats()};l.append(i);row.append(info,l);rows.append(row)
+ }stats()}
+ search.oninput=draw;draw();
+ f.onsubmit=e=>{e.preventDefault();for(const p of products){const n=draft.get(p.id);if(!Number.isFinite(n)||n<0||n>=p.price&&n!==0||Math.abs(n*100-Math.round(n*100))>0.000001){msg.textContent='Revisa precio de oferta: '+p.name;return}}for(const p of products)p.sale=draft.get(p.id);persist();msg.textContent='Ofertas guardadas en borrador. Usa Guardar y publicar para activarlas.'};
+ }
+ document.querySelector('.serverbar')?.append(btn('Ofertas destacadas',open));return;
+}
+const list=products.filter(active).sort((a,b)=>(1-retailPrice(b)/b.price)-(1-retailPrice(a)/a.price));if(!list.length)return;
+const en=document.documentElement.lang==='en',L=(es,eng)=>en?eng:es;
+const section=el('section');section.className='offer-feature';section.id='ofertas-destacadas';
+const head=el('div');head.className='offer-feature-head';const intro=el('div');intro.append(el('h2',L('Ofertas destacadas','Featured deals')),el('p',L('Ahorra en tecnología. Precios vigentes sujetos a disponibilidad.','Save on technology. Current prices subject to availability.')));
+const all=btn(L('Ver todas las ofertas','View all deals'),()=>{state={...state,cat:'Todas',sub:'',brand:'',q:'',fav:false,offers:true,protocol:'',platform:''};document.getElementById('search').value='';render();document.getElementById('catalogo').scrollIntoView({block:'start'})});head.append(intro,all);section.append(head);
+const grid=el('div');grid.className='offer-feature-grid';
+for(const p of list.slice(0,6)){const card=el('article');card.className='offer-feature-card';const discount=Math.round(100*(1-retailPrice(p)/p.price));const flag=el('span','−'+discount+'%');flag.className='offer-discount';const pic=el('button');pic.className='offer-photo';pic.type='button';pic.innerHTML=photo(p);pic.onclick=()=>detail(p.id);card.append(flag,pic,el('small',p.brand),el('h3',p.name),el('del',money(p.price)));const price=el('strong',money(retailPrice(p)));price.className='offer-current';card.append(price);if(professionalPrice(p))card.append(el('small',L('Tu precio profesional: ','Your professional price: ')+money(effective(p))));const b=btn(L('Agregar al carrito','Add to cart'),()=>add(p.id));b.className='primary';card.append(b);grid.append(card)}
+section.append(grid);const hero=document.querySelector('.hero');if(hero)hero.after(section);else document.getElementById('catalogo')?.before(section);
+})();
