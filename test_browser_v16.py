@@ -582,8 +582,15 @@ with tempfile.TemporaryDirectory() as td:
                 expect(ap.locator("#search")).to_be_visible()
                 expect(ap.locator("#cartbtn")).to_be_visible()
                 expect(ap.locator("#products .product").first).to_be_attached()
-                assert ap.evaluate("document.documentElement.scrollWidth<=innerWidth+2"),f"Page horizontal overflow at {width}"
+                overflow=ap.evaluate("""() => {
+                    if(document.documentElement.scrollWidth<=innerWidth+2)return [];
+                    return [...document.querySelectorAll('body *')].filter(e=>{
+                        const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+2&&
+                        !e.closest('.drawer,.nav .dropdown,[hidden]')&&getComputedStyle(e).position!=='fixed';
+                    }).slice(0,20).map(e=>({tag:e.tagName,id:e.id,cls:String(e.className),right:Math.round(e.getBoundingClientRect().right)}));
+                }""")
                 ap.screenshot(path=str(screenshots/f"{width}-01-inicio.png"),animations="disabled")
+                assert ap.evaluate("document.documentElement.scrollWidth<=innerWidth+2"),f"Page horizontal overflow at {width}: {overflow}"
                 product=ap.locator("#products [data-detail='1']").first
                 product.scroll_into_view_if_needed()
                 ap.screenshot(path=str(screenshots/f"{width}-02-catalogo.png"),animations="disabled")
