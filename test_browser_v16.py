@@ -60,6 +60,13 @@ with tempfile.TemporaryDirectory() as td:
             professional=next(a for a in reg.json() if a["login"]=="integrador-test")
             assert professional["approval"]=="pending" and professional["profile"]["specialty"]=="Domótica"
             assert guest.request.get(base+"/api/admin/accounts").status==401
+            # Test-only price; no commercial price is written to seed.json.
+            data=admin.request.get(base+"/api/admin").json()
+            data["nexora-products-v2"][0]["proPrice"]=1200
+            revision=page.evaluate("window.CONTROLIA_SERVER.revision")
+            price_save=admin.request.post(base+"/api/publish",headers={"Origin":base,"X-CSRF-Token":csrf},data={"revision":revision,"data":data})
+            assert price_save.ok,price_save.text()
+            assert "professionalPrice" not in guest.request.get(base+"/api/catalog").json()["nexora-products-v2"][0]
             # Separate context checks approved visibility without modifying guest order tests.
             pro=browser.new_context()
             login=pro.request.post(base+"/api/account/login",headers={"Origin":base},data={"login":"integrador-test","password":"test-password-123!"})
@@ -70,7 +77,12 @@ with tempfile.TemporaryDirectory() as td:
             pro_page=pro.new_page()
             pro_page.goto(base+"/",wait_until="domcontentloaded")
             assert pro_page.evaluate("window.CONTROLIA_SERVER.professional") is True
-            assert all("proPrice" not in x for x in pro.request.get(base+"/api/catalog").json()["nexora-products-v2"])
+            catalog=pro.request.get(base+"/api/catalog").json()["nexora-products-v2"]
+            assert catalog[0]["professionalPrice"]==1200 and all("proPrice" not in x for x in catalog)
+            assert "professionalPrice" not in catalog[1]
+            expect(pro_page.locator(".product").first.locator(".pro-price-label")).to_contain_text("Precio profesional")
+            revoked=admin.request.post(base+"/api/admin/account",headers={"Origin":base,"X-CSRF-Token":csrf},data={"id":professional["id"],"action":"rejected"})
+            assert revoked.ok and "professionalPrice" not in pro.request.get(base+"/api/catalog").json()["nexora-products-v2"][0]
             pro.close()
 
             expect(p.get_by_role("button",name="Diseña tu hogar inteligente",exact=True)).to_be_visible()
