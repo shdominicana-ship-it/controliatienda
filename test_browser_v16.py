@@ -40,6 +40,16 @@ with tempfile.TemporaryDirectory() as td:
             page.get_by_role("button",name="Guardar recomendaciones").click()
             expect(page.get_by_text("Recomendaciones guardadas.",exact=False)).to_be_visible()
             page.get_by_role("button",name="Cerrar",exact=True).last.click()
+            page.get_by_role("button",name="Kits comerciales",exact=True).click()
+            expect(page.get_by_role("heading",name="Kits comerciales")).to_be_visible()
+            page.get_by_role("button",name="Nuevo kit",exact=True).click()
+            page.locator(".kit-form").get_by_label("Nombre",exact=True).fill("Kit de prueba")
+            page.locator(".kit-form").get_by_label("Visible en la tienda").check()
+            page.locator(".kit-line select").nth(0).select_option("1")
+            page.locator(".kit-line select").nth(1).select_option("2")
+            page.get_by_role("button",name="Guardar y publicar kits").click()
+            expect(page.get_by_text("Kits guardados.",exact=False)).to_be_visible()
+            page.get_by_role("button",name="Cerrar",exact=True).last.click()
             assert not errors,errors
             guest=browser.new_context(viewport={"width":1440,"height":900})
             p=guest.new_page();errors=[];p.on("pageerror",lambda error:errors.append(str(error)))
@@ -64,6 +74,20 @@ with tempfile.TemporaryDirectory() as td:
             p.get_by_role("button",name="Banner anterior").click()
             expect(p.locator("#herotitle")).to_contain_text("Un hogar más inteligente.")
             assert guest.request.get(base+"/api/admin/banners").status==401
+            expect(p.locator(".kit-card")).to_contain_text("Kit de prueba")
+            assert guest.request.get(base+"/api/admin/kits").status==401
+            p.get_by_role("button",name="Cotizar instalación del kit").click()
+            form=p.locator("dialog[open] .kit-form")
+            form.get_by_label("Nombre",exact=True).fill("Cliente prueba")
+            form.get_by_label("Teléfono",exact=True).fill("8295550101")
+            form.get_by_label("Sector / municipio").fill("Santo Domingo")
+            form.get_by_label("Autorizo a CONTROLIA a contactarme para cotizar").check()
+            form.get_by_role("button",name="Enviar solicitud de instalación").click()
+            expect(p.locator("dialog[open]").get_by_role("heading",name="Solicitud recibida")).to_be_visible()
+            p.locator("dialog[open]").get_by_role("button",name="Cerrar",exact=True).click()
+            services=admin.request.get(base+"/api/admin/services").json()["requests"]
+            assert any(s["plan"].get("source")=="catalog" and len(s["lines"])==2 for s in services)
+
 
             p.get_by_role("button",name="Contacto",exact=True).click()
             expect(p.get_by_role("heading",name="Compras al por mayor y profesionales")).to_be_visible()
