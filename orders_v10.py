@@ -4,12 +4,14 @@ from decimal import Decimal, ROUND_HALF_UP
 from contextlib import closing
 import promotions_v12 as promo
 import reports_v13 as reports
+import retention_v28 as retention
 
 TRANSITIONS={"Solicitado":["Confirmado","Cancelado"],"Confirmado":["En preparación","Cancelado"],"En preparación":["Enviado","Listo para retiro","Cancelado"],"Enviado":["Entregado","Cancelado"],"Listo para retiro":["Entregado","Cancelado"],"Entregado":[],"Cancelado":[]}
 PRODUCTS="nexora-products-v2"
 COD="controlia-store-cod-v8"
 
 def init(c):
+    retention.init(c)
     promo.init(c)
     reports.init(c)
     c.execute("CREATE TABLE IF NOT EXISTS delivery_zones (id TEXT PRIMARY KEY, name TEXT NOT NULL, fee INTEGER NOT NULL, free_from INTEGER, enabled INTEGER NOT NULL, pickup INTEGER NOT NULL)")
@@ -92,6 +94,7 @@ def create(connect,x,account_id=None):
         c.execute("INSERT INTO cod_orders VALUES(?,?,?,?)",(ref,request_id,fingerprint,json.dumps(o,ensure_ascii=False)))
         promo.redeem(c,ref,q["promotion"])
         reports.capture(c,ref,d,q)
+        retention.purchased(c,x.get('saved_cart'),q['lines'])
         return receipt(c,o)
 def receipt(c,o):
     row=c.execute("SELECT token FROM order_tracking WHERE ref=?",(o["ref"],)).fetchone()
