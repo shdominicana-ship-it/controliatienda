@@ -101,6 +101,20 @@ with tempfile.TemporaryDirectory() as td:
   assert req('/api/admin/service',{'ref':ref,'status':'En revisión'},csrf)[0]==200
   assert req('/api/admin/advisor',dict(enabled=False,installation=False,title='Prueba',intro='Prueba'),csrf)[0]==200
   assert req('/api/advisor/recommend',plan,auth=False)[0]==400
+  assert req('/api/admin/site',auth=False)[0]==401
+  code,out=req('/api/admin/site');assert code==200
+  cfg=json.loads(out);cfg['data']['seo_title']='Prueba <script>bad</script>'
+  cfg['data']['seo_description']='Descripción "prueba"'
+  cfg['data']['flags']['registration']=False
+  cfg['data']['hidden_menu']=['Audio']
+  assert req('/api/admin/site',cfg)[0]==403
+  assert req('/api/admin/site',cfg,csrf)[0]==200
+  assert req('/api/admin/site',cfg,csrf)[0]==409
+  page=req('/',auth=False)[1]
+  assert 'Prueba &lt;script&gt;bad&lt;/script&gt;' in page and 'noindex,nofollow' in page
+  assert req('/api/account/register',dict(login='new-user',name='Prueba',password='test-password-123',kind='retail'),auth=False)[0]==403
+  assert req('/api/account/login',account,auth=False)[0]==200
+  print('PASS: site configuration permissions, revision, SEO and registration switch')
   print('PASS: advisor and private service workflow')
   print('PASS: private commercial reporting API')
   print('PASS: promotion administration, CSRF and public campaigns')
