@@ -2,8 +2,10 @@
 import json,re,secrets,time,hmac
 from contextlib import closing
 import orders_v10 as cod
+import documents_v29b as documents
 
 def init(c):
+    documents.init(c)
     c.execute("CREATE TABLE IF NOT EXISTS wholesale_quotes(ref TEXT PRIMARY KEY,request_id TEXT UNIQUE NOT NULL,fingerprint TEXT NOT NULL,token TEXT NOT NULL,revision INTEGER NOT NULL,data TEXT NOT NULL)")
 def create(connect,x,aid=None):
     rid=cod.string(x.get("request_id"),80)
@@ -66,7 +68,7 @@ def update(c,x):
         terms=cod.string(x.get("terms"),2000)
         subtotal=sum(l["total"] for l in normalized)
         if subtotal+shipping>10**14:raise ValueError("Importe demasiado alto.")
-        q["offer"]={"lines":normalized,"subtotal":subtotal,"shipping":shipping,"total":subtotal+shipping,"expires":expires,"terms":terms,"issued":now}
+        q["offer"]={"document_issuer":documents.issuer(c),"lines":normalized,"subtotal":subtotal,"shipping":shipping,"total":subtotal+shipping,"expires":expires,"terms":terms,"issued":now}
         q["status"]="Cotizada"
     elif action=="review":
         if q["status"] not in ("Solicitada","Cotizada","Interés confirmado"):raise ValueError("Estado inválido.")

@@ -5,6 +5,7 @@ import banners_v22 as banners
 import recommendations_v24 as rec
 import kits_v25 as kits
 import wholesale_v27 as wholesale
+import documents_v29b as docs
 import time
 import media_v16 as media
 from datetime import datetime, timezone
@@ -128,6 +129,12 @@ class SiteTests(unittest.TestCase):
         offer={"ref":q["ref"],"revision":0,"action":"offer","lines":[{"name":"Equipo","qty":500,"unit":150000}],"shipping":10000,"expires":int(time.time())+3600,"terms":"Total incluye los impuestos aplicables en esta prueba."}
         saved=wholesale.update(self.c,offer)
         self.assertEqual(saved["offer"]["total"],75010000)
+        p=docs.quote(self.c,q["ref"],1)
+        self.assertIn(b"Cotizacion comercial",p)
+        self.assertIn(b"RD$ 750,100.00",p)
+        self.assertNotIn(b"8290000000",p)
+        self.assertIsNone(docs.quote(self.c,q["ref"],0))
+
         self.assertIsNone(wholesale.update(self.c,offer))
         with self.assertRaises(ValueError):wholesale.interest(self.c,{**q,"revision":0})
         accepted=wholesale.interest(self.c,{**q,"revision":1})

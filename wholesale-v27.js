@@ -28,7 +28,7 @@ if(server.admin){
    if(!rows.length)body.append(el('p','No hay solicitudes de cotización.'));
    for(const q of rows){
     const box=el('details');box.className='wholesale-card';box.append(el('summary',q.ref+' · '+q.status+' · '+(q.company||q.name)),el('p',q.name+' · '+q.company),el('p',q.phone+' · '+q.email),el('p',q.note),...q.items.map(l=>el('p',l.qty+' × '+l.name+' · '+l.model+' '+l.sku)));
-    offerSummary(box,q);box.append(el('p','Historial: '+q.history.map(h=>h.status+' '+date(h.at)).join(' → ')));
+    offerSummary(box,q);if(q.offer){const pdfButton=btn('Descargar cotización PDF',()=>window.CONTROLIA_PDF({kind:'quote',ref:q.ref,revision:q.revision},pdfButton,msg));box.append(pdfButton)}box.append(el('p','Historial: '+q.history.map(h=>h.status+' '+date(h.at)).join(' → ')));
     if(q.status==='Cerrada'){body.append(box);continue}
     const edit=el('div');
     const change=async(action)=>{try{await api('/api/admin/wholesale',{ref:q.ref,revision:q.revision,action});await refresh();msg.textContent='Estado actualizado.'}catch(e){msg.textContent=e.message}};
@@ -64,7 +64,7 @@ let seq=0;
 function reset(t){seq++;title.textContent=t;body.replaceChildren();msg.textContent='';if(!d.open)d.showModal()}
 function lookup(r='',c=''){
  reset('Consultar cotización');const f=el('form');f.className='wholesale-form';const ref=field(f,'Referencia de cotización','text',r,true,20),code=field(f,'Código privado','password',c,true,32),b=submit(f,'Consultar cotización'),out=el('div');body.append(f,out);
- const render=q=>{out.replaceChildren();offerSummary(out,q);if(q.status==='Cotizada'&&!q.expired)out.append(btn('Confirmar interés en esta oferta',async()=>{if(!confirm('¿Deseas que CONTROLIA te contacte para confirmar la compra? Esto no registra un pedido.'))return;try{const x=await api('/api/wholesale/interest',{ref:ref.value,code:code.value,revision:q.revision});render(x);msg.textContent='Interés registrado. CONTROLIA confirmará disponibilidad y condiciones.'}catch(err){msg.textContent=err.message}}))};
+ const render=q=>{out.replaceChildren();offerSummary(out,q);if(q.offer){const credentials={ref:q.ref,code:code.value,revision:q.revision};const pdfButton=btn('Descargar cotización PDF',()=>window.CONTROLIA_PDF({kind:'quote',...credentials},pdfButton,msg));out.append(pdfButton)}if(q.status==='Cotizada'&&!q.expired)out.append(btn('Confirmar interés en esta oferta',async()=>{if(!confirm('¿Deseas que CONTROLIA te contacte para confirmar la compra? Esto no registra un pedido.'))return;try{const x=await api('/api/wholesale/interest',{ref:ref.value,code:code.value,revision:q.revision});render(x);msg.textContent='Interés registrado. CONTROLIA confirmará disponibilidad y condiciones.'}catch(err){msg.textContent=err.message}}))};
  f.onsubmit=async e=>{e.preventDefault();const n=++seq;b.disabled=true;out.replaceChildren();try{const q=await api('/api/wholesale/view',{ref:ref.value,code:code.value});if(n===seq){render(q);msg.textContent=''}}catch(err){if(n===seq)msg.textContent=err.message}finally{if(n===seq)b.disabled=false}};if(r&&c)f.requestSubmit();
 }
 function request(fromCart=false){

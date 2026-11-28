@@ -18,6 +18,7 @@ import recommendations_v24 as recommendations
 import kits_v25 as kits
 import wholesale_v27 as wholesale
 import retention_v28 as retention
+import documents_v29b as documents
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
 SEED=json.loads((ROOT/'seed.json').read_text(encoding='utf-8'))
@@ -170,7 +171,7 @@ class Handler(BaseHTTPRequestHandler):
         html=(ROOT/'index.html').read_text(encoding='utf-8')
         html=re.sub(r'<title>.*?</title>',lambda m:'<title>'+site.title(cfg['data'],d['nexora-identity-v2'])+'</title>',html,count=1)
         html=html.replace('</head>',site.meta(cfg['data'])+'<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/store-i18n-v29a.js"></script></body>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/documents-v29b.js"></script><script src="/store-i18n-v29a.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         if not deployment.allowed_host(DEPLOY,self.headers.get('Host',''),self.server.server_port):return self.api(403,{'error':'Host no autorizado'})
@@ -192,6 +193,10 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/promotions-v12.js':return self.send(200,(ROOT/'promotions-v12.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/reports-v13.js':return self.send(200,(ROOT/'reports-v13.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/advisor-v14.js':return self.send(200,(ROOT/'advisor-v14.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/documents-v29b.js':return self.send(200,(ROOT/'documents-v29b.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/api/admin/document-config':
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            with closing(connect()) as c:return self.api(200,documents.read(c))
         if p=='/store-i18n-v29a.js':return self.send(200,(ROOT/'store-i18n-v29a.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/site-v15.js':return self.send(200,(ROOT/'site-v15.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/banners-v22.js':return self.send(200,(ROOT/'banners-v22.js').read_bytes(),'application/javascript; charset=utf-8')
@@ -337,6 +342,34 @@ class Handler(BaseHTTPRequestHandler):
                     result=retention.view(c,x) if p.endswith('view') else {'ok':True} if retention.delete(c,x) else None
                 return self.api(200,result) if result else self.api(404,{'error':'Carrito vencido o código incorrecto.'})
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p=='/api/document/pdf':
+            if not self.allow_attempt(p,30):return self.api(429,{'error':'Demasiadas solicitudes. Intenta en cinco minutos.'})
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                ref=x.get('ref','');kind=x.get('kind')
+                if not isinstance(ref,str) or kind not in ('order','quote') or not re.fullmatch(('CTL-' if kind=='order' else 'COT-')+r'[A-F0-9]{16}',ref):raise ValueError('Referencia inválida')
+                sess=self.session()
+                owner=bool(sess and hmac.compare_digest(self.headers.get('X-CSRF-Token',''),sess['csrf']))
+                with closing(connect()) as c:
+                    c.execute('BEGIN')
+                    if kind=='order':
+                        authorized=owner
+                        if not authorized and isinstance(x.get('code'),str):authorized=bool(cod.track(c,x))
+                        if not authorized:
+                            a=self.account()
+                            if a and a['role'] in ('retail','professional'):
+                                row=c.execute('SELECT data FROM cod_orders WHERE ref=?',(ref,)).fetchone()
+                                authorized=bool(row and json.loads(row[0]).get('account_id')==a['id'])
+                        data=documents.order(c,ref) if authorized else None
+                    else:
+                        authorized=owner or (isinstance(x.get('code'),str) and bool(wholesale.view(c,x)))
+                        rev=x.get('revision')
+                        if type(rev) is not int or rev<0:raise ValueError('Revisión inválida')
+                        data=documents.quote(c,ref,rev) if authorized else None
+                if not data:return self.api(404,{'error':'Documento no disponible o versión modificada.'})
+                return self.send(200,data,'application/pdf',(('Content-Disposition','attachment; filename="'+ref+'.pdf"'),))
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/order/track':
             if not self.allow_attempt(p,20):return self.api(429,{'error':'Demasiadas consultas. Intenta en cinco minutos.'})
             try:
@@ -381,6 +414,15 @@ class Handler(BaseHTTPRequestHandler):
                 with closing(connect()) as c,c:
                     url=media.store(c,x.get('image'))
                 return self.api(201,{'url':url})
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p=='/api/admin/document-config':
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                with closing(connect()) as c,c:
+                    c.execute('BEGIN IMMEDIATE')
+                    result=documents.save(c,x)
+                return self.api(200,result) if result else self.api(409,{'error':'Configuración modificada. Actualiza antes de guardar.'})
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/api/admin/cart-reminders':
             try:
