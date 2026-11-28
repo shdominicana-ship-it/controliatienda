@@ -1,0 +1,144 @@
+"""CONTROLIA local pilot. Python 3.10+, standard library only."""
+import argparse, getpass, hashlib, hmac, json, os, re, secrets, sqlite3, time
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.cookies import SimpleCookie
+from urllib.parse import urlsplit, parse_qs
+from threading import Lock
+ROOT=Path(__file__).resolve().parent
+SEED=json.loads((ROOT/'seed.json').read_text(encoding='utf-8'))
+DB=Path(os.environ.get('CONTROLIA_DB',ROOT/'data'/'controlia.sqlite3'))
+MAX=4_000_000
+PUBLIC={'nexora-cats-v3','nexora-brands-v3','nexora-products-v2','nexora-identity-v2','nexora-hero-v3','controlia-store-contact-v4','controlia-store-content-v7','controlia-store-cod-v8'}
+PRODUCT_FIELDS={'id','name','brand','cat','sub','price','sale','stock','active','image','art','desc','model','sku','voltage','warranty','hub','verified','datasheet','tech','protocols','platforms'}
+SESSIONS={}; FAILURES={}; LOCK=Lock()
+
+def connect():
+    c=sqlite3.connect(DB,timeout=10); c.execute('PRAGMA busy_timeout=10000'); return c
+
+def init(password=None):
+    DB.parent.mkdir(parents=True,exist_ok=True)
+    with connect() as c:
+        c.execute('CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, data TEXT NOT NULL)')
+        c.execute('CREATE TABLE IF NOT EXISTS auth (id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, digest TEXT)')
+        c.execute('INSERT OR IGNORE INTO settings VALUES(1,0,?)',(json.dumps(SEED,ensure_ascii=False),))
+        if not c.execute('SELECT 1 FROM auth').fetchone():
+            password=password or getpass.getpass('Crea una contraseña de administrador (mínimo 12 caracteres): ')
+            if len(password)<12: raise ValueError('Contraseña demasiado corta.')
+            salt=secrets.token_hex(16); c.execute('INSERT INTO auth VALUES(1,?,?)',(salt,digest(password,salt)))
+    try: DB.chmod(0o600)
+    except OSError: pass
+
+def digest(p,salt): return hashlib.pbkdf2_hmac('sha256',p.encode(),bytes.fromhex(salt),600_000).hex()
+def check_password(p):
+    if not isinstance(p,str) or len(p)>512:return False
+    with connect() as c: salt,d=c.execute('SELECT salt,digest FROM auth WHERE id=1').fetchone()
+    return hmac.compare_digest(digest(p,salt),d)
+def snapshot():
+    with connect() as c: r,d=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
+    return r,json.loads(d)
+def public_data(d):
+    result={k:d[k] for k in PUBLIC if k in d}
+    result['nexora-products-v2']=[{k:v for k,v in p.items() if k in PRODUCT_FIELDS} for p in d['nexora-products-v2'] if p.get('active',True)]
+    return result
+
+def validate(d):
+    if not isinstance(d,dict) or set(d)!=set(SEED): raise ValueError('Campos de configuración inválidos.')
+    for k,v in d.items():
+        if type(v) is not type(SEED[k]): raise ValueError('Tipo inválido: '+k)
+    cats=d['nexora-cats-v3']; products=d['nexora-products-v2']; ids=set(); names={}
+    if not cats or len(cats)>100 or len(products)>10000: raise ValueError('Tamaño de catálogo inválido.')
+    for c in cats:
+        if not isinstance(c,dict) or not isinstance(c.get('name'),str) or not c['name'] or c['name'] in names or not isinstance(c.get('subs'),list) or not all(isinstance(x,str) for x in c['subs']):raise ValueError('Categoría inválida.')
+        names[c['name']]=c['subs']
+    for p in products:
+        if not isinstance(p,dict) or type(p.get('id')) is not int or p['id']<=0 or p['id'] in ids: raise ValueError('ID de producto inválido.')
+        ids.add(p['id'])
+        if not isinstance(p.get('name'),str) or not p['name'].strip() or p.get('cat') not in names or (p.get('sub') and p['sub'] not in names[p['cat']]):raise ValueError('Producto o categoría inválida.')
+        if type(p.get('stock')) is not int or p['stock']<0 or type(p.get('active')) is not bool:raise ValueError('Inventario inválido.')
+        for k in ('price','sale','proPrice'):
+            v=p.get(k,0)
+            if k=='proPrice' and v is None:continue
+            if type(v) not in (int,float) or not 0<=v<=99_999_999:raise ValueError('Precio inválido.')
+        if p.get('sale',0)>0 and p['sale']>=p['price']:raise ValueError('Oferta inválida.')
+        image=p.get('image','')
+        if not isinstance(image,str) or (image and not re.match(r'^https://',image,re.I) and not (len(image)<=160000 and re.fullmatch(r'data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}',image))):raise ValueError('Imagen inválida.')
+    cod=d['controlia-store-cod-v8']; identity=d['nexora-identity-v2']
+    if type(cod.get('enabled')) is not bool or not all(isinstance(cod.get(k),str) and len(cod[k])<=500 for k in ('headline','sub','terms')):raise ValueError('Condiciones de entrega inválidas.')
+    if not re.fullmatch(r'#[0-9a-fA-F]{6}',str(identity.get('color',''))) or not isinstance(identity.get('name'),str):raise ValueError('Identidad inválida.')
+    if len(d['controlia-store-customers-v6'])>10000 or len(d['controlia-store-orders-v6'])>10000:raise ValueError('Registros demasiado grandes.')
+
+def publish(rev,d):
+    validate(d)
+    with connect() as c:
+        cur=c.execute('UPDATE settings SET revision=revision+1,data=? WHERE id=1 AND revision=?',(json.dumps(d,ensure_ascii=False,allow_nan=False),rev))
+        if cur.rowcount!=1:return None
+    return rev+1
+
+def js_json(obj):return json.dumps(obj,ensure_ascii=True,allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
+LOGIN='''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CONTROLIA · Administración</title><style>body{font:16px Arial;background:#101d32;color:white;display:grid;place-items:center;min-height:90vh}form{display:grid;gap:15px;width:min(340px,84vw);background:white;color:#101d32;padding:28px;border-radius:16px}input,button{font:inherit;padding:12px;border-radius:8px;border:1px solid #9ca3af}button{background:#155eea;color:white;border:0}a{color:#155eea}</style><form method="post" action="/login"><h1>CONTROLIA</h1><b>Administración privada</b><label>Contraseña</label><input name="password" type="password" required autocomplete="current-password" maxlength="512"><button>Iniciar sesión</button><a href="/">Volver a tienda</a><small>Entorno de prueba local.</small></form></html>'''
+class Handler(BaseHTTPRequestHandler):
+    def send(self,status,body,ctype='text/html; charset=utf-8',headers=()):
+        if isinstance(body,str):body=body.encode('utf-8')
+        self.send_response(status); self.send_header('Content-Type',ctype);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
+        for k,v in headers:self.send_header(k,v)
+        self.end_headers();self.wfile.write(body)
+    def api(self,status,obj):self.send(status,json.dumps(obj,ensure_ascii=False),'application/json; charset=utf-8')
+    def token(self):
+        try:c=SimpleCookie(self.headers.get('Cookie',''));return c['controlia_session'].value if 'controlia_session' in c else ''
+        except:return ''
+    def session(self):
+        with LOCK:
+            for k,v in list(SESSIONS.items()):
+                if v['expires']<time.time():del SESSIONS[k]
+            return SESSIONS.get(self.token())
+    def same_origin(self):
+        return self.headers.get('Origin')==('http://'+self.headers.get('Host','')) and self.headers.get('Host') in {f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'}
+    def body(self):
+        n=int(self.headers.get('Content-Length','0'))
+        if not 0<n<=MAX:raise ValueError('Tamaño de solicitud inválida.')
+        return self.rfile.read(n)
+    def page(self,admin=False):
+        rev,d=snapshot();sess=self.session() if admin else None
+        payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d),'csrf':sess['csrf'] if sess else ''}
+        html=(ROOT/'index.html').read_text(encoding='utf-8');html=html.replace('</head>','<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
+        self.send(200,html)
+    def do_GET(self):
+        p=urlsplit(self.path).path
+        if p=='/':return self.page()
+        if p=='/admin':return self.page(True) if self.session() else self.send(200,LOGIN)
+        if p=='/logo.svg':return self.send(200,(ROOT/'logo.svg').read_bytes(),'image/svg+xml')
+        if p=='/api/catalog':return self.api(200,public_data(snapshot()[1]))
+        if p=='/api/admin':return self.api(200,snapshot()[1]) if self.session() else self.api(401,{'error':'No autorizado'})
+        self.send(404,'No encontrado','text/plain; charset=utf-8')
+    def do_POST(self):
+        p=urlsplit(self.path).path
+        if not self.same_origin():return self.api(403,{'error':'Origen no autorizado'})
+        if p=='/login':
+            ip=self.client_address[0];now=time.time()
+            with LOCK:
+                attempts=[x for x in FAILURES.get(ip,[]) if now-x<300];FAILURES[ip]=attempts
+                if len(attempts)>=5:return self.send(429,'Demasiados intentos. Intenta en cinco minutos.','text/plain; charset=utf-8')
+                attempts.append(now)
+            try:pw=parse_qs(self.body().decode()).get('password',[''])[0]
+            except:return self.send(400,'Solicitud inválida')
+            if not check_password(pw):return self.send(401,LOGIN.replace('</form>','<p>Contraseña incorrecta.</p></form>'))
+            token=secrets.token_urlsafe(32)
+            with LOCK:SESSIONS.pop(self.token(),None);SESSIONS[token]={'csrf':secrets.token_urlsafe(32),'expires':time.time()+8*3600};FAILURES.pop(ip,None)
+            return self.send(303,'',headers=(('Location','/admin'),('Set-Cookie',f'controlia_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800')))
+        sess=self.session()
+        if not sess:return self.api(401,{'error':'Inicia sesión nuevamente.'})
+        if not hmac.compare_digest(self.headers.get('X-CSRF-Token',''),sess['csrf']):return self.api(403,{'error':'Token inválido'})
+        if p=='/logout':
+            with LOCK:SESSIONS.pop(self.token(),None)
+            return self.send(200,'OK','text/plain',(('Set-Cookie','controlia_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
+        if p=='/api/publish':
+            try:
+                x=json.loads(self.body());rev=x['revision'];d=x['data']
+                if type(rev) is not int:raise ValueError('Revisión inválida.')
+                r=publish(rev,d)
+                return self.api(200,{'revision':r}) if r is not None else self.api(409,{'error':'Otro administrador publicó cambios. Exporta tu respaldo y recarga antes de publicar.'})
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        self.api(404,{'error':'No encontrado'})
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8080);args=parser.parse_args();init(os.environ.get('CONTROLIA_ADMIN_PASSWORD'));print(f'Tienda: http://127.0.0.1:{args.port}/\nAdministración: http://127.0.0.1:{args.port}/admin',flush=True);ThreadingHTTPServer(('127.0.0.1',args.port),Handler).serve_forever()
