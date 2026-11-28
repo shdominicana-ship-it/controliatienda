@@ -41,3 +41,11 @@ jobs:
       - run: python -m py_compile site_v15.py
       - run: node --check site-v15.js
       - run: python -m unittest -v test_site_v15
+
+      - run: python -m py_compile deployment_v16.py backup_v16.py media_v16.py
+      - run: python -m unittest -v test_deployment_v16
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python test_browser_v16.py
+      - run: docker compose --env-file staging.env.example -f compose.staging.yml config --quiet
+      - run: docker build -t controlia-staging:test .
