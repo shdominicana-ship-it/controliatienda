@@ -6,6 +6,8 @@ from http.cookies import SimpleCookie
 from urllib.parse import urlsplit, parse_qs
 from threading import Lock
 import orders_v10 as cod
+import accounts_v11 as accounts
+from contextlib import closing
 ROOT=Path(__file__).resolve().parent
 SEED=json.loads((ROOT/'seed.json').read_text(encoding='utf-8'))
 DB=Path(os.environ.get('CONTROLIA_DB',ROOT/'data'/'controlia.sqlite3'))
@@ -22,6 +24,7 @@ def init(password=None):
     with connect() as c:
         c.execute('CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, data TEXT NOT NULL)')
         cod.init(c)
+        accounts.init(c)
         c.execute('CREATE TABLE IF NOT EXISTS auth (id INTEGER PRIMARY KEY CHECK(id=1), salt TEXT, digest TEXT)')
         c.execute('INSERT OR IGNORE INTO settings VALUES(1,0,?)',(json.dumps(SEED,ensure_ascii=False),))
         if not c.execute('SELECT 1 FROM auth').fetchone():
@@ -96,6 +99,18 @@ class Handler(BaseHTTPRequestHandler):
             for k,v in list(SESSIONS.items()):
                 if v['expires']<time.time():del SESSIONS[k]
             return SESSIONS.get(self.token())
+    def account_token(self):
+        try:
+            c=SimpleCookie(self.headers.get('Cookie',''))
+            return c['controlia_account'].value if 'controlia_account' in c else ''
+        except:return ''
+    def account(self):return accounts.session(connect,self.account_token())
+    def allow_attempt(self,kind,limit=10):
+        k=(kind,self.client_address[0]);now=time.time()
+        with LOCK:
+            entries=[t for t in FAILURES.get(k,[]) if now-t<300]
+            if len(entries)>=limit:return False
+            FAILURES[k]=entries+[now];return True
     def same_origin(self):
         return self.headers.get('Origin')==('http://'+self.headers.get('Host','')) and self.headers.get('Host') in {f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'}
     def body(self):
@@ -106,7 +121,7 @@ class Handler(BaseHTTPRequestHandler):
         rev,d=snapshot();sess=self.session() if admin else None
         payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d),'csrf':sess['csrf'] if sess else ''}
         html=(ROOT/'index.html').read_text(encoding='utf-8');html=html.replace('</head>','<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
-        html=html.replace('</body>','<script src="/orders-v10.js"></script></body>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         p=urlsplit(self.path).path
@@ -114,6 +129,26 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/admin':return self.page(True) if self.session() else self.send(200,LOGIN)
         if p=='/logo.svg':return self.send(200,(ROOT/'logo.svg').read_bytes(),'image/svg+xml')
         if p=='/orders-v10.js':return self.send(200,(ROOT/'orders-v10.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/accounts-v11.js':return self.send(200,(ROOT/'accounts-v11.js').read_bytes(),'application/javascript; charset=utf-8')
+        if p=='/api/account':
+            a=self.account()
+            return self.api(200,a) if a else self.api(401,{'error':'Inicia sesión'})
+        if p in ('/api/account/history','/api/staff/orders'):
+            a=self.account()
+            if not a:return self.api(401,{'error':'Inicia sesión'})
+            with closing(connect()) as c:
+                if p=='/api/staff/orders':
+                    if a['role']!='orders':return self.api(403,{'error':'No autorizado'})
+                    return self.api(200,cod.list_orders(c))
+                if a['role'] not in ('retail','professional'):return self.api(403,{'error':'No autorizado'})
+                rows=accounts.history(c,a['id'])
+                for o in rows:
+                    o.pop('account_id',None)
+                    for h in o['history']:h.pop('actor',None)
+                return self.api(200,rows)
+        if p in ('/api/admin/accounts','/api/admin/audit'):
+            if not self.session():return self.api(401,{'error':'No autorizado'})
+            with closing(connect()) as c:return self.api(200,accounts.list_accounts(c) if p.endswith('accounts') else accounts.audit_rows(c))
         if p=='/api/zones':
             with connect() as c:return self.api(200,cod.zones(c))
         if p=='/api/admin/zones':
@@ -128,11 +163,40 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         p=urlsplit(self.path).path
         if not self.same_origin():return self.api(403,{'error':'Origen no autorizado'})
-        if p in ('/api/quote','/api/order'):
+        if p in ('/api/account/register','/api/account/login','/api/account/recover'):
+            if not self.allow_attempt(p,8):return self.api(429,{'error':'Demasiados intentos. Intenta en cinco minutos.'})
             try:
                 x=json.loads(self.body())
                 if not isinstance(x,dict):raise ValueError('Solicitud inválida')
-                return self.api(200 if p=='/api/quote' else 201,cod.quote(connect,x) if p=='/api/quote' else cod.create(connect,x))
+                if p.endswith('register'):return self.api(201,accounts.create(connect,x))
+                if p.endswith('recover'):return self.api(200,accounts.recover(connect,x))
+                token=accounts.login(connect,x)
+                if self.account_token():accounts.logout(connect,self.account_token())
+                return self.send(200,'{"ok":true}','application/json',(('Set-Cookie',f'controlia_account={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800'),))
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p in ('/api/account/logout','/api/staff/order'):
+            a=self.account()
+            if not a:return self.api(401,{'error':'Inicia sesión'})
+            if not hmac.compare_digest(self.headers.get('X-CSRF-Token',''),a['csrf']):return self.api(403,{'error':'Token inválido'})
+            if p.endswith('logout'):
+                accounts.logout(connect,self.account_token())
+                return self.send(200,'{"ok":true}','application/json',(('Set-Cookie','controlia_account=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
+            if a['role']!='orders':return self.api(403,{'error':'No autorizado'})
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                return self.api(200,cod.change(connect,x,a['id']))
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
+        if p in ('/api/quote','/api/order'):
+            if not self.allow_attempt(p,60 if p=='/api/quote' else 15):return self.api(429,{'error':'Demasiadas solicitudes. Intenta en cinco minutos.'})
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                x.pop('account_id',None)
+                a=self.account()
+                if a and a['role']=='orders':return self.api(403,{'error':'Cierra la sesión de personal para comprar.'})
+                aid=a['id'] if a else None
+                return self.api(200 if p=='/api/quote' else 201,cod.quote(connect,x,aid) if p=='/api/quote' else cod.create(connect,x,aid))
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p=='/login':
             ip=self.client_address[0];now=time.time()
@@ -152,6 +216,12 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/logout':
             with LOCK:SESSIONS.pop(self.token(),None)
             return self.send(200,'OK','text/plain',(('Set-Cookie','controlia_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'),))
+        if p in ('/api/admin/account','/api/admin/staff'):
+            try:
+                x=json.loads(self.body())
+                if not isinstance(x,dict):raise ValueError('Solicitud inválida')
+                return self.api(200,accounts.create(connect,x,staff=True) if p.endswith('staff') else accounts.change(connect,x))
+            except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         if p in ('/api/admin/zones','/api/admin/order'):
             try:
                 x=json.loads(self.body())
