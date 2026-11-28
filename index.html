@@ -747,6 +747,13 @@ if(serverMode?.admin){
 #planner35 .p35preview{flex:1;min-height:360px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#e9edf2;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
 #planner35 .p35preview[hidden],#planner35 [hidden]{display:none!important}
 #planner35 .p35preview iframe{width:100%;min-height:480px;flex:1;border:0;background:white}
+#planner35 .p35devicepanel{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#planner35 .p35devicepanel select{max-width:100%;flex:1;min-width:150px}
+#planner35 .p35devicepanel .p35objects,#planner35 .p35legend{width:100%}
+#planner35 .p35legend{display:flex;flex-wrap:wrap;gap:5px;font-size:11px}
+#planner35 .p35legend span{padding:3px 5px;border-radius:4px;background:#f1f4f8}
+#planner35 .p35devicepanel .p35object{flex-wrap:wrap}
+#planner35 .p35devicepanel .p35object span{flex:1;min-width:130px}
 #planner35 .p35stage{position:relative;flex:none;line-height:0;max-width:none}
 #planner35 .p35stage svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}
 #planner35 .p35editor{border:1px solid var(--line);border-radius:10px;padding:10px}
@@ -817,21 +824,86 @@ const editorBar=make('div',undefined,'p35tools'),editorHint=make('p',undefined,'
 const modeSelect=make('select'),metersInput=make('input'),roomInput=make('input'),materialSelect=make('select');
 metersInput.type='number';metersInput.min='0.001';metersInput.max='10000';metersInput.step='any';metersInput.value='3';
 roomInput.maxLength=80;roomInput.value='';
-const modes=[['pan','Navegar','Navigate'],['scale','Calibrar escala','Calibrate scale'],['measure','Medir distancia','Measure distance'],['room','Dibujar habitación','Draw room'],['wall','Dibujar pared','Draw wall']];
+const modes=[['pan','Navegar','Navigate'],['scale','Calibrar escala','Calibrate scale'],['measure','Medir distancia','Measure distance'],['room','Dibujar habitación','Draw room'],['wall','Dibujar pared','Draw wall'],['device','Colocar dispositivo','Place device'],['moveDevice','Mover dispositivo','Move device']];
 const materials=[['concrete','Concreto','Concrete'],['block','Bloque','Masonry'],['drywall','Yeso / drywall','Drywall'],['wood','Madera','Wood'],['glass','Cristal','Glass'],['unknown','Sin determinar','Unknown']];
 function optionFill(sel,rows){const prev=sel.value;sel.replaceChildren();for(const [key,es,en] of rows){const o=make('option',L(es,en));o.value=key;sel.append(o)}if(rows.some(x=>x[0]===prev))sel.value=prev}
 let stage=null,overlay=null,geometry={scale:null,reference:null,objects:[]},draft=[],mode='pan',dragPan=null;
-const finish=button('',()=>completeRoom()),cancelDraft=button('',()=>{draft=[];drawGeometry()}),clear=button('',()=>{if(!confirm(L('¿Eliminar todas las marcas y la escala?','Remove all marks and scale?')))return;resetGeometry();drawGeometry()});
-editorBar.append(modeSelect,metersInput,roomInput,materialSelect,finish,cancelDraft,clear);editor.append(editorBar,editorHint,editorList);
+
+/* V35C: a generic placement is not a sellable catalog reference.
+   One marker represents one physical device; product association is explicit. */
+const deviceTypes=[
+ ['ap','AP','Access point','Access point','#1565c0'],['router','RT','Router','Router','#1565c0'],['switch','SW','Switch de red / PoE','Network / PoE switch','#1565c0'],['rack','RK','Rack de comunicaciones','Network rack','#1565c0'],['data','RJ','Punto de red','Network outlet','#1565c0'],
+ ['relay','RL','Relé inteligente','Smart relay','#008d76'],['light','LU','Luminaria inteligente','Smart light','#008d76'],['button','IN','Interruptor inteligente','Smart switch','#008d76'],['panel','PT','Panel táctil','Touch panel','#008d76'],['curtain','CT','Control de cortina','Curtain controller','#008d76'],['thermostat','TH','Termostato','Thermostat','#008d76'],['motion','SM','Sensor de movimiento','Motion sensor','#008d76'],['door','SA','Sensor de apertura','Contact sensor','#008d76'],['hub','HB','Hub / coordinador','Hub / coordinator','#008d76'],['plug','TC','Tomacorriente inteligente','Smart outlet','#008d76'],
+ ['ceiling','BT','Bocina de techo','Ceiling speaker','#8056a0'],['inwall','BP','Bocina empotrada en pared','In-wall speaker','#8056a0'],['wall','BS','Bocina con soporte de pared','Wall-mounted speaker','#8056a0'],['floor','BF','Bocina con soporte de piso','Floor-stand speaker','#8056a0'],['outdoor','BE','Bocina exterior','Outdoor speaker','#8056a0'],['bar','BR','Barra de sonido','Soundbar','#8056a0'],['sub','SB','Subwoofer','Subwoofer','#8056a0'],['amp','AM','Amplificador','Amplifier','#8056a0'],
+ ['camera','CV','Cámara','Camera','#b46a17'],['lock','CE','Cerradura inteligente','Smart lock','#b46a17'],['doorbell','VP','Videoportero','Video doorbell','#b46a17'],['other','OT','Otro dispositivo','Other device','#546477']
+];
+const kindInfo=k=>deviceTypes.find(x=>x[0]===k);
+function inBounds(p,w,h){return Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.y>=0&&p.x<=w&&p.y<=h}
+function nearestDevice(rows,point,radius){let best=null,min=radius;for(const p of rows){const d=distance(p,point);if(d<=min){min=d;best=p}}return best}
+function deviceCounts(rows){const m=new Map();for(const p of rows){const k=p.kind;m.set(k,(m.get(k)||0)+1)}return [...m.entries()]}
+const devicePicker=make('select'),productPicker=make('select'),productSearch=make('input'),devicePanel=make('div',undefined,'p35devicepanel'),deviceLegend=make('div',undefined,'p35legend'),deviceList=make('div',undefined,'p35objects');
+let devices=[],nextDevice=1,selectedDevice=null,movingDevice=null;
+function deviceLabel(k){const info=kindInfo(k);return info?info[en()?3:2]:k}
+function productLabel(p){return [p.brand,p.name,p.model,p.sku].filter(Boolean).join(' · ')}
+function deviceProduct(id){return products.find(p=>p.id===id&&p.active!==false)}
+function refreshProductPicker(id=''){
+ const old=String(id||productPicker.value||''),q=productSearch.value.trim().toLowerCase();
+ productPicker.replaceChildren();const none=make('option',L('Sin producto asignado','No product assigned'));none.value='';productPicker.append(none);
+ const matches=products.filter(p=>p.active!==false&&(!q||productLabel(p).toLowerCase().includes(q)));
+ const shown=matches.slice(0,100);
+ const selected=matches.find(p=>String(p.id)===old)||deviceProduct(+old);
+ if(selected&&!shown.some(p=>p.id===selected.id))shown.push(selected);
+ for(const p of shown){const o=make('option',productLabel(p));o.value=String(p.id);productPicker.append(o)}
+ if([...productPicker.options].some(o=>o.value===old))productPicker.value=old;
+}
+function resetDevices(){devices=[];nextDevice=1;selectedDevice=null;movingDevice=null;deviceList.replaceChildren();deviceLegend.replaceChildren();devicePanel.hidden=true}
+function deviceLabels(){
+ optionFill(devicePicker,deviceTypes.map(k=>[k[0],k[2],k[3]]));
+ devicePicker.setAttribute('aria-label',L('Tipo de dispositivo','Device type'));
+ productSearch.placeholder=L('Buscar producto por nombre, marca o SKU','Search product by name, brand or SKU');productSearch.setAttribute('aria-label',productSearch.placeholder);
+ productPicker.setAttribute('aria-label',L('Referencia de catálogo opcional','Optional catalog reference'));
+ refreshProductPicker();
+}
+function renderDevices(){
+ if(!overlay||!image)return;
+ devicePanel.hidden=!['device','moveDevice'].includes(mode)&&!devices.length;
+ devicePicker.hidden=mode!=='device';productSearch.hidden=mode!=='device';productPicker.hidden=mode!=='device';
+ deviceLegend.replaceChildren();deviceList.replaceChildren();
+ const counts=deviceCounts(devices);
+ for(const [k,count] of counts){const v=kindInfo(k);const chip=make('span',v[1]+' · '+deviceLabel(k)+' × '+count);chip.style.borderLeft='4px solid '+v[4];deviceLegend.append(chip)}
+ if(!devices.length)deviceList.append(make('small',L('Todavía no hay dispositivos en el plano.','No devices have been placed yet.')));
+ const unit=image.naturalWidth/Math.max(1,stage.clientWidth||preview.clientWidth),r=11*unit;
+ for(const p of devices){
+  const k=kindInfo(p.kind);if(!k)continue;
+  const selected=p.id===selectedDevice;
+  const g=svgNode('g',{'data-device':p.id});
+  g.append(svgNode('circle',{cx:p.x,cy:p.y,r,fill:k[4],stroke:selected?'#f5ab18':'#fff','stroke-width':selected?3:1.5,'vector-effect':'non-scaling-stroke'}));
+  const t=svgNode('text',{x:p.x,y:p.y+3*unit,fill:'#fff','font-size':9*unit,'font-family':'Arial','font-weight':'700','text-anchor':'middle','pointer-events':'none'});t.textContent=k[1];g.append(t);
+  const title=svgNode('title');title.textContent=deviceLabel(p.kind)+' #'+p.id+(p.productId?' · '+(deviceProduct(p.productId)?.name||L('Referencia no disponible','Unavailable reference')):'');g.append(title);overlay.append(g);
+  const row=make('div',undefined,'p35object'),prod=deviceProduct(p.productId);
+  const text=make('span','#'+p.id+' '+deviceLabel(p.kind)+' · '+(p.productId?(prod?productLabel(prod):L('Referencia no disponible','Unavailable reference')):L('Sin referencia','Unassigned')));
+  row.append(text,button(L('Mover','Move'),()=>{selectedDevice=p.id;mode='moveDevice';modeSelect.value=mode;drawGeometry()}),button(L('Asignar','Assign'),()=>{
+   const picker=make('select');picker.setAttribute('aria-label',L('Referencia para dispositivo','Device reference'));const none=make('option',L('Sin referencia','Unassigned'));none.value='';picker.append(none);
+   for(const v of products.filter(x=>x.active!==false)){const o=make('option',productLabel(v));o.value=String(v.id);picker.append(o)}
+   picker.value=prod?String(prod.id):'';const save=button(L('Guardar','Save'),()=>{p.productId=picker.value?Number(picker.value):null;drawGeometry()});row.replaceChildren(text,picker,save,button(L('Cancelar','Cancel'),drawGeometry));
+  }),button(L('Quitar','Remove'),()=>{devices=devices.filter(x=>x.id!==p.id);if(selectedDevice===p.id)selectedDevice=null;drawGeometry()}));deviceList.append(row);
+ }
+}
+productSearch.addEventListener('input',()=>refreshProductPicker());
+devicePicker.addEventListener('change',()=>{productPicker.value='';});
+devicePanel.append(devicePicker,productSearch,productPicker,deviceLegend,deviceList);
+
+const finish=button('',()=>completeRoom()),cancelDraft=button('',()=>{draft=[];drawGeometry()}),clear=button('',()=>{if(!confirm(L('¿Eliminar todas las marcas y la escala?','Remove all marks and scale?')))return;resetGeometry();resetDevices();drawGeometry()});
+editorBar.append(modeSelect,metersInput,roomInput,materialSelect,finish,cancelDraft,clear);editor.append(editorBar,editorHint,editorList,devicePanel);
 function resetGeometry(){geometry={scale:null,reference:null,objects:[]};draft=[];mode='pan';modeSelect.value='pan';dragPan=null}
-function resetEditor(){resetGeometry();stage=null;overlay=null;editor.hidden=true;editorList.replaceChildren();editorHint.textContent=''}
+function resetEditor(){resetGeometry();resetDevices();stage=null;overlay=null;editor.hidden=true;editorList.replaceChildren();editorHint.textContent=''}
 function editorLabels(){
- optionFill(modeSelect,modes);optionFill(materialSelect,materials);modeSelect.setAttribute('aria-label',L('Herramienta de dibujo','Drawing tool'));
+ optionFill(modeSelect,modes);optionFill(materialSelect,materials);deviceLabels();modeSelect.setAttribute('aria-label',L('Herramienta de dibujo','Drawing tool'));
  metersInput.setAttribute('aria-label',L('Distancia de referencia en metros','Reference distance in meters'));metersInput.title=L('Distancia real en metros','Real distance in meters');
  roomInput.placeholder=L('Nombre habitación','Room name');roomInput.setAttribute('aria-label',L('Nombre de habitación','Room name'));materialSelect.setAttribute('aria-label',L('Material de pared','Wall material'));
  finish.textContent=L('Cerrar habitación','Finish room');cancelDraft.textContent=L('Cancelar trazado','Cancel drawing');clear.textContent=L('Borrar marcas','Clear marks');
 }
-modeSelect.onchange=()=>{mode=modeSelect.value;draft=[];drawGeometry()};
+modeSelect.onchange=()=>{mode=modeSelect.value;draft=[];selectedDevice=null;movingDevice=null;drawGeometry()};
 function pointAt(clientX,clientY,rect,w,h){return {x:Math.max(0,Math.min(w,(clientX-rect.left)*w/rect.width)),y:Math.max(0,Math.min(h,(clientY-rect.top)*h/rect.height))}}
 function attachEditor(img){
  stage=make('div',undefined,'p35stage');overlay=svgNode('svg',{viewBox:'0 0 '+img.naturalWidth+' '+img.naturalHeight,preserveAspectRatio:'none','aria-label':L('Superficie de dibujo del plano','Floor plan drawing surface')});
@@ -839,8 +911,21 @@ function attachEditor(img){
  overlay.addEventListener('pointerdown',e=>{
   if(e.button!==0&&e.pointerType==='mouse')return;
   if(mode==='pan'){dragPan={x:e.clientX,y:e.clientY,left:preview.scrollLeft,top:preview.scrollTop};overlay.setPointerCapture(e.pointerId);return}
-  e.preventDefault();if(geometry.objects.length>=500&&mode!=='scale'){inform(L('Máximo 500 elementos por plano.','Maximum 500 elements per plan.'),true);return}
+  e.preventDefault();if(geometry.objects.length>=500&&!['scale','device','moveDevice'].includes(mode)){inform(L('Máximo 500 elementos por plano.','Maximum 500 elements per plan.'),true);return}
   const p=pointAt(e.clientX,e.clientY,overlay.getBoundingClientRect(),img.naturalWidth,img.naturalHeight);
+  if(mode==='device'){
+   if(devices.length>=500){inform(L('Máximo 500 dispositivos por plano.','Maximum 500 devices per plan.'),true);return}
+   if(!kindInfo(devicePicker.value)||!inBounds(p,img.naturalWidth,img.naturalHeight))return;
+   const id=productPicker.value?Number(productPicker.value):null;
+   devices.push({id:nextDevice++,kind:devicePicker.value,x:p.x,y:p.y,productId:deviceProduct(id)?id:null});
+   selectedDevice=devices[devices.length-1].id;drawGeometry();return;
+  }
+  if(mode==='moveDevice'){
+   const hit=nearestDevice(devices,p,15*img.naturalWidth/Math.max(1,stage.clientWidth));
+   if(hit){selectedDevice=hit.id;movingDevice={id:hit.id,pointer:e.pointerId};overlay.setPointerCapture(e.pointerId)}
+   else if(selectedDevice!==null){const v=devices.find(x=>x.id===selectedDevice);if(v){v.x=p.x;v.y=p.y}selectedDevice=null}
+   drawGeometry();return;
+  }
   if(mode!=='scale'&&!geometry.scale){inform(L('Calibra la escala antes de dibujar o medir.','Calibrate scale before drawing or measuring.'),true);return}
   if(draft.length>=100){inform(L('Máximo 100 vértices por habitación.','Maximum 100 vertices per room.'),true);return}
   if(draft.length&&distance(draft[draft.length-1],p)<1)return;
@@ -854,8 +939,8 @@ function attachEditor(img){
   }
   drawGeometry();
  });
- overlay.addEventListener('pointermove',e=>{if(!dragPan)return;preview.scrollLeft=dragPan.left+dragPan.x-e.clientX;preview.scrollTop=dragPan.top+dragPan.y-e.clientY});
- for(const event of ['pointerup','pointercancel','lostpointercapture'])overlay.addEventListener(event,()=>{dragPan=null});
+ overlay.addEventListener('pointermove',e=>{if(movingDevice&&movingDevice.pointer===e.pointerId){const v=devices.find(x=>x.id===movingDevice.id);if(v){Object.assign(v,pointAt(e.clientX,e.clientY,overlay.getBoundingClientRect(),img.naturalWidth,img.naturalHeight));drawGeometry()}return}if(!dragPan)return;preview.scrollLeft=dragPan.left+dragPan.x-e.clientX;preview.scrollTop=dragPan.top+dragPan.y-e.clientY});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])overlay.addEventListener(event,()=>{dragPan=null;movingDevice=null});
 }
 function completeRoom(){
  if(mode!=='room'||!geometry.scale||!simplePolygon(draft)){inform(L('Marca al menos tres vértices formando una habitación sin cruces.','Mark at least three vertices forming a non-crossing room.'),true);return}
@@ -866,7 +951,7 @@ function drawGeometry(){
  if(!overlay)return;
  metersInput.hidden=mode!=='scale';roomInput.hidden=mode!=='room';materialSelect.hidden=mode!=='wall';finish.hidden=mode!=='room';cancelDraft.hidden=mode==='pan';overlay.style.cursor=mode==='pan'?'grab':'crosshair';
  editorHint.textContent=(geometry.scale?L('Escala: ','Scale: ')+(1/geometry.scale).toFixed(2)+' px/m. ':L('Sin escala. ','Not calibrated. '))+
- ({pan:L('Arrastra para desplazarte.','Drag to pan.'),scale:L('Introduce metros reales y pulsa dos puntos conocidos.','Enter real meters and click two known points.'),measure:L('Pulsa inicio y fin.','Click start and end.'),room:L('Pulsa los vértices y cierra la habitación.','Click vertices then finish the room.'),wall:L('Elige material y marca los extremos de la pared.','Choose material and mark wall endpoints.')}[mode]);
+ ({pan:L('Arrastra para desplazarte.','Drag to pan.'),scale:L('Introduce metros reales y pulsa dos puntos conocidos.','Enter real meters and click two known points.'),measure:L('Pulsa inicio y fin.','Click start and end.'),room:L('Pulsa los vértices y cierra la habitación.','Click vertices then finish the room.'),wall:L('Elige material y marca los extremos de la pared.','Choose material and mark wall endpoints.'),device:L('Elige un tipo y opcionalmente un producto; pulsa el plano para colocar una unidad.','Choose a type and optional product; click the plan to place one unit.'),moveDevice:L('Arrastra un símbolo o selecciona Mover y pulsa su nueva posición.','Drag a marker or select Move and click its new position.')}[mode]);
  overlay.replaceChildren();editorList.replaceChildren();
  const draw=(points,color,closed=false,dashed=false)=>{
   const shape=svgNode(closed?'polygon':'polyline',{points:points.map(p=>p.x+','+p.y).join(' '),fill:closed?'#159b8528':'none',stroke:color,'stroke-width':2.5,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'});
@@ -882,6 +967,7 @@ function drawGeometry(){
   const row=make('div',undefined,'p35object');row.append(make('span',label),button(L('Quitar','Remove'),()=>{geometry.objects.splice(index,1);drawGeometry()}));editorList.append(row);
  }
  if(draft.length)draw(draft,'#d03f72',false,true);
+ renderDevices();
 }
 
 function inform(t,error=false){status.textContent=t;status.dataset.error=error?'1':'0'}
@@ -901,7 +987,7 @@ function applyZoom(){
  if(!image)return;
  const fitWidth=Math.min(baseWidth,Math.max(100,preview.clientWidth-24));
  const width=Math.round(fitWidth*zoom);image.style.width=width+'px';if(stage){stage.style.width=width+'px';stage.style.alignSelf=width>preview.clientWidth?'flex-start':'center'}
- zoomText.textContent=Math.round(zoom*100)+'%';minus.disabled=zoom<=.25;plus.disabled=zoom>=4;
+ if(overlay)drawGeometry();zoomText.textContent=Math.round(zoom*100)+'%';minus.disabled=zoom<=.25;plus.disabled=zoom>=4;
 }
 function labels(){
  intro.textContent=L('Carga el plano de tu vivienda, oficina o negocio.','Load a floor plan of your home, office or business.');
@@ -954,7 +1040,7 @@ body.append(intro,drop,meta,status,tools,editor,preview,privacy);d.append(head,b
 d.addEventListener('close',()=>{revision++;revoke();inform('');if(priorFocus?.isConnected)priorFocus.focus()});
 function open(){if(d.open)return;priorFocus=document.activeElement;labels();d.showModal();choose.focus()}
 document.addEventListener('click',e=>{if(e.target.closest('#planner35nav')){e.preventDefault();open()}});
-window.CONTROLIA_PLANNER_V35=Object.freeze({open,identify,checkFile,MAX_BYTES,MAX_PIXELS,distance,calibration,polygonArea,simplePolygon,pointAt});
+window.CONTROLIA_PLANNER_V35=Object.freeze({open,identify,checkFile,MAX_BYTES,MAX_PIXELS,distance,calibration,polygonArea,simplePolygon,pointAt,inBounds,nearestDevice,deviceCounts});
 })();
 
 </script>
