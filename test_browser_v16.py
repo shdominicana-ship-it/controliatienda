@@ -222,12 +222,22 @@ with tempfile.TemporaryDirectory() as td:
             expect(m.locator("#cartbtn")).to_be_visible()
             expect(m.locator(".wa-float")).to_be_visible()
             expect(m.locator("#codHeaderBadge")).to_be_visible()
+            badge=m.locator("#codHeaderBadge")
+            expect(badge).to_contain_text("Sin pago anticipado")
+            assert badge.evaluate("(e)=>getComputedStyle(e).backgroundImage.includes('linear-gradient')")
+            assert badge.evaluate("(e)=>e.getBoundingClientRect().right<=window.innerWidth")
+            m.emulate_media(reduced_motion="reduce")
+            assert badge.evaluate("(e)=>getComputedStyle(e).animationName")=="none"
+
             assert m.locator(".wa-float").evaluate("(e)=>getComputedStyle(e).position")== "fixed"
             assert not errors,errors
             e=browser.new_context(viewport={"width":1440,"height":900})
             ep=e.new_page();en_errors=[];ep.on("pageerror",lambda error:en_errors.append(str(error)))
             ep.goto(base+"/?lang=en")
             expect(ep.locator("html")).to_have_attribute("lang","en")
+            expect(ep.locator("#codHeaderBadge")).to_contain_text("PAY ON DELIVERY")
+            expect(ep.locator("#codHeaderBadge")).to_contain_text("No upfront payment")
+
             expect(ep.locator("#search")).to_have_attribute("placeholder","Search products, brands and technology…")
             expect(ep.locator("#nav [data-cat='Domótica']").first).to_contain_text("Smart home")
             expect(ep.locator(".store-footer-extra address")).to_contain_text("Plaza 2B")
