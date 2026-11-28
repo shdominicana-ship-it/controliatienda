@@ -37,3 +37,7 @@ jobs:
       - run: python -m py_compile advisor_v14.py
       - run: node --check advisor-v14.js
       - run: python -m unittest -v test_advisor_v14
+
+      - run: python -m py_compile site_v15.py
+      - run: node --check site-v15.js
+      - run: python -m unittest -v test_site_v15
