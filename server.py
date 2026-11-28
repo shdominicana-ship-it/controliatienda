@@ -106,6 +106,7 @@ class Handler(BaseHTTPRequestHandler):
         rev,d=snapshot();sess=self.session() if admin else None
         payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d),'csrf':sess['csrf'] if sess else ''}
         html=(ROOT/'index.html').read_text(encoding='utf-8');html=html.replace('</head>','<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
+        html=html.replace('</body>','<script src="/orders-v10.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
         p=urlsplit(self.path).path
