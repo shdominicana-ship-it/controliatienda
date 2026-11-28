@@ -6,7 +6,7 @@ from html import escape
 FLAGS=("categories","navigation_offers","favorites","compare","quotes","campaigns","registration")
 SOCIALS=("instagram","facebook","youtube","tiktok")
 POLICIES=("warranty","returns","privacy","delivery","terms")
-DEFAULT={"seo_title":"","seo_description":"","accent":"#155eea","header":"#ffffff","footer":"#101d32","socials":{k:"" for k in SOCIALS},"policies":{k:"" for k in POLICIES},"faq":[],"flags":{k:True for k in FLAGS},"menu_order":[],"hidden_menu":[]}
+DEFAULT={"seo_title":"","seo_description":"","accent":"","header":"#ffffff","footer":"#101d32","socials":{k:"" for k in SOCIALS},"policies":{k:"" for k in POLICIES},"faq":[],"flags":{k:True for k in FLAGS},"menu_order":[],"hidden_menu":[]}
 def init(c):
     c.execute("CREATE TABLE IF NOT EXISTS site_config (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, data TEXT NOT NULL)")
     c.execute("INSERT OR IGNORE INTO site_config VALUES(1,0,?)",(json.dumps(DEFAULT),))
@@ -44,7 +44,7 @@ def validate(c,x):
         v=x[k]
         if not isinstance(v,list) or len(v)>100 or not all(isinstance(a,str) and a in known for a in v) or len(v)!=len(set(v)):raise ValueError("Menú inválido; revisa categorías publicadas.")
         menus[k]=v
-    return {"seo_title":text(x["seo_title"],100),"seo_description":text(x["seo_description"],300),"accent":color(x["accent"]),"header":color(x["header"]),"footer":color(x["footer"]),"socials":{k:url(x["socials"][k]) for k in SOCIALS},"policies":{k:text(x["policies"][k],12000) for k in POLICIES},"faq":questions,"flags":x["flags"],**menus}
+    return {"seo_title":text(x["seo_title"],100),"seo_description":text(x["seo_description"],300),"accent":color(x["accent"]) if x["accent"]!="" else "","header":color(x["header"]),"footer":color(x["footer"]),"socials":{k:url(x["socials"][k]) for k in SOCIALS},"policies":{k:text(x["policies"][k],12000) for k in POLICIES},"faq":questions,"flags":x["flags"],**menus}
 def save(c,rev,x):
     if type(rev) is not int or rev<0:raise ValueError("Revisión inválida.")
     value=validate(c,x)
