@@ -4,6 +4,10 @@ import deployment_v16 as deploy
 import backup_v16 as backups
 import media_v16 as media
 import security_v31a as security
+import readiness_v32 as readiness
+import orders_v10 as cod
+import site_v15 as site
+import marketing_v30 as marketing
 
 class DeploymentTests(unittest.TestCase):
     def test_local_and_staging(self):
@@ -26,6 +30,23 @@ class DeploymentTests(unittest.TestCase):
         self.assertTrue(lim.take("login","a",1));self.assertFalse(lim.take("login","a",1))
         self.assertTrue(lim.take("login","b",1));self.assertFalse(lim.take("login","c",1))
         now[0]=301;self.assertTrue(lim.take("login","c",1))
+    def test_readiness_is_private_advisory_and_readonly(self):
+        c=sqlite3.connect(":memory:")
+        try:
+            c.execute("CREATE TABLE settings(id INTEGER PRIMARY KEY,revision INTEGER,data TEXT)")
+            seed=json.loads(Path(__file__).with_name("seed.json").read_text(encoding="utf-8"))
+            c.execute("INSERT INTO settings VALUES(1,0,?)",(json.dumps(seed),))
+            cod.init(c);site.init(c);marketing.init(c)
+            before=c.total_changes
+            result=readiness.audit(c)
+            self.assertFalse(result["ready"])
+            checks={x["key"]:x for x in result["checks"]}
+            self.assertEqual(checks["models"]["status"],"pending")
+            self.assertEqual(checks["issuer"]["status"],"pending")
+            self.assertEqual(checks["delivery"]["status"],"pending")
+            self.assertEqual(checks["offers"]["status"],"warning")
+            self.assertEqual(c.total_changes,before)
+        finally:c.close()
     def test_backup_and_media(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);db=root/"source.sqlite3"
