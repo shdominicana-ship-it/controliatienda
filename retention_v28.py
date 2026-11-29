@@ -33,7 +33,7 @@ def save(connect,x):
         for i in items:
             if not isinstance(i,dict) or type(i.get("id")) is not int or type(i.get("qty")) is not int:raise ValueError("Artículo inválido.")
             pid=i["id"];q=i["qty"];p=known.get(pid)
-            if not p or pid in seen or not 1<=q<=1000 or q>p["stock"]:raise ValueError("Producto no disponible o duplicado.")
+            if not p or pid in seen or not 1<=q<=1000 or p["stock"]<=0 or (p.get("stock_mode")=="tracked" and q>p["stock"]):raise ValueError("Producto no disponible o duplicado.")
             seen.add(pid);lines.append({"id":pid,"qty":q,"identity":identity(p)})
         ref="CAR-"+secrets.token_hex(8).upper();token=secrets.token_hex(16);now=int(time.time())
         data={"lines":lines,"reminder":reminder,"phone":phone,"contacted":False,"created":now}
@@ -52,7 +52,7 @@ def view(c,x):
     if not r:return None
     ref,data=r;known=products(c);lines=[]
     for i in data["lines"]:
-        p=known.get(i["id"]);valid=bool(p and identity(p)==i["identity"] and p["stock"]>=i["qty"])
+        p=known.get(i["id"]);valid=bool(p and identity(p)==i["identity"] and p["stock"]>0 and (p.get("stock_mode")!="tracked" or p["stock"]>=i["qty"]))
         lines.append({"id":i["id"],"name":i["identity"][0],"qty":i["qty"],"available":valid})
     return {"ref":ref,"items":lines,"expires":data["created"]+TTL,"reminder":data["reminder"]}
 def delete(c,x):

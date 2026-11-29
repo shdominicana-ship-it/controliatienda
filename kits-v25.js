@@ -55,10 +55,10 @@ const section=el('section');section.className='kit-section';section.append(el('h
 const notice=el('p','Precios de los equipos vigentes, sin instalación ni envío. Las promociones aplicables se calculan al finalizar el pedido.');notice.className='kit-notice';section.append(notice);
 const grid=el('div');grid.className='kit-grid';
 for(const k of kits){
- const items=k.items.map(i=>({id:i.id,qty:i.qty,p:products.find(p=>p.id===i.id)}));if(items.some(i=>!i.p||i.p.stock<i.qty))continue;
+ const items=k.items.map(i=>({id:i.id,qty:i.qty,p:products.find(p=>p.id===i.id)}));if(items.some(i=>!i.p||purchaseLimit(i.p)<i.qty))continue;
  const c=el('article');c.className='kit-card';c.append(el('h3',k.name),el('p',k.description));for(const i of items)c.append(el('p',i.qty+' × '+i.p.name));
  const total=el('span',money(items.reduce((s,i)=>s+effective(i.p)*i.qty,0)));total.className='kit-total';c.append(total);
- const addAll=btn('Agregar kit al carrito',()=>{if(items.some(i=>(Number(cart[i.id])||0)+i.qty>i.p.stock)){toast('Inventario insuficiente para completar el kit.');return}for(const i of items)cart[i.id]=(Number(cart[i.id])||0)+i.qty;updateCart();toast('Kit agregado al carrito');openCart()});addAll.className='primary';c.append(addAll);
+ const addAll=btn('Agregar kit al carrito',()=>{if(items.some(i=>(Number(cart[i.id])||0)+i.qty>purchaseLimit(i.p))){toast('Inventario insuficiente para completar el kit.');return}for(const i of items)cart[i.id]=(Number(cart[i.id])||0)+i.qty;updateCart();toast('Kit agregado al carrito');openCart()});addAll.className='primary';c.append(addAll);
  if(installation){const b=btn('Cotizar instalación del kit',()=>requestInstall(k.items));b.className='kit-install-btn';c.append(b)}grid.append(c)
 }
 if(grid.childElementCount){section.append(grid);document.getElementById('catalogo')?.before(section)}
