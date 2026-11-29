@@ -59,7 +59,7 @@ def calculate(c,d,x,account_id=None):
     for item in raw:
         if not isinstance(item,dict):raise ValueError("Artículo inválido")
         pid=integer(item.get("id"),1,2**53-1);qty=integer(item.get("qty"),1,1000);p=products.get(pid)
-        if pid in seen or not p or not p.get("active",True) or p["stock"]<qty:raise ValueError("Artículo repetido, no disponible o sin inventario suficiente.")
+        if pid in seen or not p or not p.get("active",True) or p["price"]<=0 or p["stock"]<qty:raise ValueError("Artículo repetido, no disponible o sin inventario suficiente.")
         seen.add(pid); sale=p.get("sale",0);unit=cents(sale if 0<sale<p["price"] else p["price"])
         if professional and p.get("proPrice") is not None and p["proPrice"]>0:unit=min(unit,cents(p["proPrice"]))
         lines.append({"id":pid,"name":p["name"],"qty":qty,"unit":unit,"total":unit*qty})
