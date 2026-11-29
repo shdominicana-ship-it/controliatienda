@@ -6,7 +6,7 @@ from decimal import Decimal, ROUND_HALF_UP
 PRODUCTS="nexora-products-v2"
 GOALS={"lighting":"Iluminación","panels":"Paneles Touch y Controles","curtains":"Shutters y Cortinas","energy":"Energía","sensors":"Sensores","security":"Seguridad"}
 PLATFORMS=("Alexa","Google Home","Home Assistant","Apple Home","SmartThings","Tuya Smart")
-PROTOCOLS=("Wi-Fi","Zigbee","Z-Wave","Matter","Bluetooth","Thread","Ethernet","Modbus","Infrarrojo","RF")
+PROTOCOLS=("Wi-Fi","Zigbee","Z-Wave","Matter","Bluetooth","Thread","Ethernet","Modbus","Modbus TCP","DALI","1-Wire","LoRa","Infrarrojo","RF")
 STATUSES={"Pendiente":["En revisión","Cancelada"],"En revisión":["Contactada","Cancelada"],"Contactada":["Cotizada","Cancelada"],"Cotizada":["Cerrada","Cancelada"],"Cerrada":[],"Cancelada":[]}
 def init(c):
     c.execute("CREATE TABLE IF NOT EXISTS advisor_config (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL)")

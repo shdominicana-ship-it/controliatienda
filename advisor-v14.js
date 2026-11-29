@@ -8,7 +8,7 @@ const select=(f,label,values)=>{const l=el('label',label),s=el('select');for(con
 const cash=n=>money(n/100),d=el('dialog');d.className='v5dialog';const head=el('div');head.className='v5head';const title=el('h2','Diseña tu hogar inteligente');head.append(title,btn('Cerrar',()=>d.close()));const body=el('div'),msg=el('p');msg.setAttribute('role','status');d.append(head,body,msg);document.body.append(d);
 const goals=[['lighting','Iluminación'],['panels','Paneles de control'],['curtains','Cortinas y shutters'],['energy','Energía'],['sensors','Sensores'],['security','Seguridad']];
 const platforms=['Alexa','Google Home','Home Assistant','Apple Home','SmartThings','Tuya Smart'];
-const protocols=['Wi-Fi','Zigbee','Z-Wave','Matter','Bluetooth','Thread','Ethernet','Modbus','Infrarrojo','RF'];
+const protocols=['Wi-Fi','Zigbee','Z-Wave','Matter','Bluetooth','Thread','Ethernet','Modbus','Modbus TCP','DALI','1-Wire','LoRa','Infrarrojo','RF'];
 let cfg;
 if(!serverMode.admin){
  let plan,result,chosen,pending=null,submitting=false,seq=0;
