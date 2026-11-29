@@ -215,7 +215,7 @@ with tempfile.TemporaryDirectory() as td:
             catalog=pro.request.get(base+"/api/catalog").json()["nexora-products-v2"]
             assert catalog[0]["professionalPrice"]==1200 and all("proPrice" not in x for x in catalog)
             assert "professionalPrice" not in catalog[1]
-            expect(pro_page.locator(".product").first.locator(".pro-price-label")).to_contain_text("Precio profesional")
+            expect(pro_page.locator(".product").first.locator(".pro-price-label")).to_contain_text("Precio Dealer")
             revoked=admin.request.post(base+"/api/admin/account",headers={"Origin":base,"X-CSRF-Token":csrf},data={"id":professional["id"],"action":"rejected"})
             assert revoked.ok and "professionalPrice" not in pro.request.get(base+"/api/catalog").json()["nexora-products-v2"][0]
             pro.close()
@@ -613,6 +613,27 @@ with tempfile.TemporaryDirectory() as td:
                 expect(ap.locator("#search")).to_be_visible()
                 expect(ap.locator("#cartbtn")).to_be_visible()
                 expect(ap.locator("#products .product").first).to_be_attached()
+                # Simulate extreme image aspect ratios without depending on an external CDN.
+                ap.evaluate("""() => {
+                    const imgs=[...document.querySelectorAll('#products .product-art .real-photo-frame')].slice(0,2);
+                    imgs.forEach((frame,i)=>{
+                        frame.replaceChildren();
+                        const im=document.createElement('img');im.className='productphoto';
+                        im.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+(i?2000:100)+'" height="'+(i?100:2000)+'"><rect width="100%" height="100%" fill="steelblue"/></svg>');
+                        frame.append(im);
+                    });
+                }""")
+                ap.wait_for_function("Array.from(document.querySelectorAll('#products .productphoto')).slice(0,2).every(i=>i.complete&&i.naturalWidth>0)")
+                assert ap.evaluate("""() => Array.from(document.querySelectorAll('#products .product')).every(card=>{
+                    const art=card.querySelector('.product-art').getBoundingClientRect(),info=card.querySelector('.productinfo').getBoundingClientRect();
+                    const im=card.querySelector('.productphoto');
+                    if(art.bottom>info.top+1)return false;
+                    if(!im||im.hidden)return true;
+                    const r=im.getBoundingClientRect();return r.bottom<=art.bottom+1&&r.top>=art.top-1&&r.left>=art.left-1&&r.right<=art.right+1;
+                })"""),f"Product image overlaps text at {width}px"
+                if width<=720:
+                    assert ap.evaluate("""() => document.querySelector('.heroart').getBoundingClientRect().bottom<=document.querySelector('.herotext').getBoundingClientRect().top+1"""),f"Hero image overlaps text at {width}px"
+
                 overflow=ap.evaluate("""() => {
                     if(document.documentElement.scrollWidth<=innerWidth+2)return [];
                     return [...document.querySelectorAll('body *')].filter(e=>{
