@@ -56,7 +56,7 @@ class DeploymentTests(unittest.TestCase):
         c=sqlite3.connect(":memory:")
         try:
             c.execute("CREATE TABLE settings(id INTEGER PRIMARY KEY,revision INTEGER,data TEXT)")
-            seed=json.loads(Path(__file__).with_name("seed.json").read_text(encoding="utf-8"))
+            seed=json.loads(Path(__file__).with_name("seed.test.json").read_text(encoding="utf-8"))
             c.execute("INSERT INTO settings VALUES(1,0,?)",(json.dumps(seed),))
             cod.init(c);site.init(c);marketing.init(c)
             before=c.total_changes

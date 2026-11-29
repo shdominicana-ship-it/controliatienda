@@ -3,7 +3,7 @@ import os,subprocess,tempfile,time,json,urllib.request,urllib.error,http.cookiej
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 with tempfile.TemporaryDirectory() as td:
- env={**os.environ,'CONTROLIA_DB':td+'/test.sqlite','CONTROLIA_ADMIN_PASSWORD':'test-only-password-123!'}
+ env={**os.environ,'CONTROLIA_MODE':'local','CONTROLIA_TEST_SEED':'1','CONTROLIA_DB':td+'/test.sqlite','CONTROLIA_ADMIN_PASSWORD':'test-only-password-123!'}
  with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
  base=f'http://127.0.0.1:{port}'
  def start():

@@ -9,7 +9,7 @@ class PromotionTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory();self.db=Path(self.tmp.name)/'test.sqlite';self.now=int(time.time())
         with self.connect() as c:
             c.execute('CREATE TABLE settings(id INTEGER PRIMARY KEY,revision INTEGER,data TEXT)')
-            seed=json.loads(Path(__file__).with_name('seed.json').read_text(encoding='utf-8'))
+            seed=json.loads(Path(__file__).with_name('seed.test.json').read_text(encoding='utf-8'))
             seed[orders.PRODUCTS][0].update(stock=10,price=2000,sale=0)
             seed[orders.PRODUCTS][1].update(stock=10,price=1000,sale=0)
             c.execute('INSERT INTO settings VALUES(1,0,?)',(json.dumps(seed),))

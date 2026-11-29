@@ -11,7 +11,7 @@ class ReportTests(unittest.TestCase):
         self.today=datetime.fromtimestamp(self.now,reports.RD).date().isoformat()
         with self.connect() as c:
             c.execute('CREATE TABLE settings(id INTEGER PRIMARY KEY,revision INTEGER,data TEXT)')
-            d=json.loads(Path(__file__).with_name('seed.json').read_text(encoding='utf-8'))
+            d=json.loads(Path(__file__).with_name('seed.test.json').read_text(encoding='utf-8'))
             d[orders.PRODUCTS][0].update(stock=4,price=2000,sale=0)
             d[reports.PRICE]['1']={'cost':1000,'minMargin':20,'minStock':3,'reference':2500,'source':'Referencia prueba'}
             c.execute('INSERT INTO settings VALUES(1,0,?)',(json.dumps(d),))

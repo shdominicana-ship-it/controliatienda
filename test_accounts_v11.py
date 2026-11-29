@@ -10,7 +10,7 @@ class AccountTests(unittest.TestCase):
         self.path=Path(self.tmp.name)/'test.sqlite'
         with self.connect() as c:
             c.execute('CREATE TABLE settings(id INTEGER PRIMARY KEY,revision INTEGER,data TEXT)')
-            seed=json.loads(Path(__file__).with_name('seed.json').read_text(encoding='utf-8'))
+            seed=json.loads(Path(__file__).with_name('seed.test.json').read_text(encoding='utf-8'))
             seed[o.PRODUCTS][0].update(stock=4,price=2000,sale=1500,proPrice=1000)
             c.execute('INSERT INTO settings VALUES(1,0,?)',(json.dumps(seed),))
             a.init(c);o.init(c)

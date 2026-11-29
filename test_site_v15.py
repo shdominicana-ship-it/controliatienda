@@ -15,7 +15,7 @@ class SiteTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory();self.path=Path(self.tmp.name)/'test.sqlite'
         self.c=sqlite3.connect(self.path)
         self.c.execute('CREATE TABLE settings(id INTEGER PRIMARY KEY,revision INTEGER,data TEXT)')
-        seed=json.loads(Path(__file__).with_name('seed.json').read_text(encoding='utf-8'))
+        seed=json.loads(Path(__file__).with_name('seed.test.json').read_text(encoding='utf-8'))
         self.c.execute('INSERT INTO settings VALUES(1,0,?)',(json.dumps(seed),))
         site.init(self.c);self.c.commit()
     def tearDown(self):self.c.close();self.tmp.cleanup()

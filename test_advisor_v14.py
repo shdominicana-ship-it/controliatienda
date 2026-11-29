@@ -5,7 +5,7 @@ import advisor_v14 as a
 class AdvisorTest(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.db=Path(self.tmp.name)/'test.sqlite'
-        self.d=json.loads(Path(__file__).with_name('seed.json').read_text(encoding='utf-8'))
+        self.d=json.loads(Path(__file__).with_name('seed.test.json').read_text(encoding='utf-8'))
         p=self.d[a.PRODUCTS][0];p.update(model='TEST-1',verified='true',datasheet='https://example.com/test',platforms='Alexa, Home Assistant',protocols='Wi-Fi',stock=10)
         with self.connect() as c:
             c.execute('CREATE TABLE settings(id INTEGER PRIMARY KEY,revision INTEGER,data TEXT)')

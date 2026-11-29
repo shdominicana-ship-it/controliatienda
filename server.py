@@ -27,7 +27,11 @@ import readiness_v32 as readiness
 import variants_v32b as variants
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
-SEED=json.loads((ROOT/'seed.json').read_text(encoding='utf-8'))
+# Test fixtures require an explicit local, disposable database.
+_TEST_SEED=os.environ.get('CONTROLIA_TEST_SEED')=='1'
+if _TEST_SEED and (os.environ.get('CONTROLIA_MODE','local')!='local' or not os.environ.get('CONTROLIA_DB')):
+    raise RuntimeError('Los datos de prueba requieren modo local y una base de datos explícita.')
+SEED=json.loads((ROOT/('seed.test.json' if _TEST_SEED else 'seed.json')).read_text(encoding='utf-8'))
 DB=Path(os.environ.get('CONTROLIA_DB',ROOT/'data'/'controlia.sqlite3'))
 MAX=4_000_000
 DEPLOY=deployment.settings()

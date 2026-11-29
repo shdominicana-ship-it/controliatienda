@@ -1,0 +1,346 @@
+{
+  "nexora-cats-v3": [
+    {
+      "name": "Domótica",
+      "icon": "home",
+      "desc": "Control inteligente",
+      "subs": [
+        "Iluminación",
+        "Paneles Touch y Controles",
+        "Shutters y Cortinas",
+        "Energía",
+        "Sensores",
+        "Seguridad"
+      ]
+    },
+    {
+      "name": "Audio",
+      "icon": "headphones",
+      "desc": "Sonido que se siente",
+      "subs": [
+        "Amplificadores",
+        "Bocinas",
+        "Home Theater",
+        "Accesorios de audio"
+      ]
+    },
+    {
+      "name": "Seguridad Electrónica",
+      "icon": "shield",
+      "desc": "Protege lo que importa",
+      "subs": []
+    },
+    {
+      "name": "Celulares",
+      "icon": "phone",
+      "desc": "Siempre conectado",
+      "subs": []
+    },
+    {
+      "name": "Accesorios",
+      "icon": "plug",
+      "desc": "Complementa tu tecnología",
+      "subs": []
+    }
+  ],
+  "nexora-products-v2": [
+    {
+      "id": 1,
+      "brand": "Shelly",
+      "name": "Módulo relé inteligente",
+      "cat": "Domótica",
+      "sub": "Iluminación",
+      "price": 1795,
+      "sale": 1495,
+      "art": "relay",
+      "desc": "Automatiza circuitos de iluminación.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 2,
+      "brand": "Moes",
+      "name": "Interruptor táctil inteligente",
+      "cat": "Domótica",
+      "sub": "Iluminación",
+      "price": 2295,
+      "sale": 0,
+      "art": "switch",
+      "desc": "Control de iluminación desde un panel táctil.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 3,
+      "brand": "Qyvix",
+      "name": "Panel Touch de automatización",
+      "cat": "Domótica",
+      "sub": "Paneles Touch y Controles",
+      "price": 8950,
+      "sale": 0,
+      "art": "panel",
+      "desc": "Interfaz central de control para tu espacio.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 4,
+      "brand": "Moes",
+      "name": "Control inteligente de cortinas",
+      "cat": "Domótica",
+      "sub": "Shutters y Cortinas",
+      "price": 2495,
+      "sale": 2195,
+      "art": "curtain",
+      "desc": "Control de apertura y cierre de cortinas.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 5,
+      "brand": "Shelly",
+      "name": "Monitor de energía inteligente",
+      "cat": "Domótica",
+      "sub": "Energía",
+      "price": 4895,
+      "sale": 0,
+      "art": "energy",
+      "desc": "Visualiza el consumo eléctrico.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 6,
+      "brand": "Qyvix",
+      "name": "Sensor de movimiento",
+      "cat": "Domótica",
+      "sub": "Sensores",
+      "price": 1495,
+      "sale": 0,
+      "art": "sensor",
+      "desc": "Detección de movimiento para automatización.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 7,
+      "brand": "Moes",
+      "name": "Sensor de apertura",
+      "cat": "Domótica",
+      "sub": "Sensores",
+      "price": 995,
+      "sale": 0,
+      "art": "door",
+      "desc": "Detecta la apertura de puertas y ventanas.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 8,
+      "brand": "Qyvix",
+      "name": "Cerradura inteligente",
+      "cat": "Domótica",
+      "sub": "Seguridad",
+      "price": 7495,
+      "sale": 0,
+      "art": "lock",
+      "desc": "Control de acceso para el hogar.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 9,
+      "brand": "Shelly",
+      "name": "Control de persianas inteligente",
+      "cat": "Domótica",
+      "sub": "Shutters y Cortinas",
+      "price": 2695,
+      "sale": 0,
+      "art": "relay",
+      "desc": "Control de persianas y motores compatibles.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 10,
+      "brand": "Shelly",
+      "name": "Control de iluminación compacto",
+      "cat": "Domótica",
+      "sub": "Iluminación",
+      "price": 1595,
+      "sale": 0,
+      "art": "relay",
+      "desc": "Módulo de control para circuitos compatibles.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 11,
+      "brand": "Marca por definir",
+      "name": "Amplificador de audio estéreo",
+      "cat": "Audio",
+      "sub": "Amplificadores",
+      "price": 11995,
+      "sale": 0,
+      "art": "amp",
+      "desc": "Amplificación para sistemas de sonido.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 12,
+      "brand": "Marca por definir",
+      "name": "Bocina inalámbrica",
+      "cat": "Audio",
+      "sub": "Bocinas",
+      "price": 3495,
+      "sale": 2995,
+      "art": "speaker",
+      "desc": "Audio para espacios interiores.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 13,
+      "brand": "Marca por definir",
+      "name": "Sistema Home Theater",
+      "cat": "Audio",
+      "sub": "Home Theater",
+      "price": 24995,
+      "sale": 0,
+      "art": "theater",
+      "desc": "Sonido para disfrutar películas y música.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 14,
+      "brand": "Marca por definir",
+      "name": "Cable de audio digital",
+      "cat": "Audio",
+      "sub": "Accesorios de audio",
+      "price": 695,
+      "sale": 0,
+      "art": "cable",
+      "desc": "Conexión de componentes de audio.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 15,
+      "brand": "Marca por definir",
+      "name": "Cámara de seguridad exterior",
+      "cat": "Seguridad Electrónica",
+      "sub": "",
+      "price": 4295,
+      "sale": 0,
+      "art": "camera",
+      "desc": "Vigilancia electrónica para espacios exteriores.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 16,
+      "brand": "Marca por definir",
+      "name": "Videoportero inteligente",
+      "cat": "Seguridad Electrónica",
+      "sub": "",
+      "price": 6995,
+      "sale": 0,
+      "art": "doorbell",
+      "desc": "Visualiza visitantes desde un dispositivo compatible.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 17,
+      "brand": "Marca por definir",
+      "name": "Smartphone pantalla completa",
+      "cat": "Celulares",
+      "sub": "",
+      "price": 12995,
+      "sale": 0,
+      "art": "phone",
+      "desc": "Teléfono de referencia para el catálogo.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 18,
+      "brand": "Marca por definir",
+      "name": "Cargador USB de pared",
+      "cat": "Accesorios",
+      "sub": "",
+      "price": 895,
+      "sale": 0,
+      "art": "charger",
+      "desc": "Accesorio de alimentación para dispositivos.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    },
+    {
+      "id": 19,
+      "brand": "Marca por definir",
+      "name": "Cable de carga USB",
+      "cat": "Accesorios",
+      "sub": "",
+      "price": 495,
+      "sale": 0,
+      "art": "cable",
+      "desc": "Conexión y carga para dispositivos compatibles.",
+      "stock": 10,
+      "active": true,
+      "image": ""
+    }
+  ],
+  "nexora-brands-v3": {
+    "Domótica": [
+      "Qyvix",
+      "Shelly",
+      "Moes"
+    ]
+  },
+  "nexora-identity-v2": {
+    "name": "CONTROLIA",
+    "subtitle": "Domótica y tecnología",
+    "color": "#0755a6",
+    "logo": "/logo-controlia-06.svg"
+  },
+  "nexora-hero-v3": {
+    "kicker": "Tu hogar, a tu manera",
+    "title": "Un hogar más inteligente.",
+    "accent": "Una vida más fácil.",
+    "desc": "Enciende las luces desde tu celular, protege a tu familia y disfruta de tu música favorita. Empieza a transformar tu hogar hoy."
+  },
+  "controlia-store-contact-v4": {
+    "whatsapp": "18297584030"
+  },
+  "controlia-store-commercial-v7": {},
+  "controlia-store-content-v7": {},
+  "controlia-store-customers-v6": [],
+  "controlia-store-orders-v6": [],
+  "controlia-store-cod-v8": {
+    "enabled": true,
+    "headline": "¡Compra ahora y paga al recibir!",
+    "sub": "Sin pago anticipado en pedidos con entrega contra pago.",
+    "terms": "Sujeto a disponibilidad, cobertura y condiciones de entrega confirmadas por CONTROLIA. El costo de envío se confirma antes de aceptar el pedido."
+  }
+}

@@ -13,7 +13,7 @@ class OrdersTest(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.db=Path(self.tmp.name)/'test.db'
-        self.seed=json.loads(Path(__file__).with_name('seed.json').read_text(encoding='utf-8'))
+        self.seed=json.loads(Path(__file__).with_name('seed.test.json').read_text(encoding='utf-8'))
         self.seed[cod.PRODUCTS][0].update(stock=2,price=2000,sale=1500)
         with self.connect() as c:
             c.execute('CREATE TABLE settings (id INTEGER PRIMARY KEY, revision INTEGER, data TEXT)')
