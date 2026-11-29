@@ -224,6 +224,13 @@ with tempfile.TemporaryDirectory() as td:
             p.locator('[data-add="1"]').first.click()
             p.locator("#cartbtn").click()
             expect(p.locator("#cartitems .recommendations")).to_be_visible()
+            assert p.evaluate("""() => Array.from(document.querySelectorAll('#cartitems .real-photo-frame')).every(f=>{
+                const r=f.getBoundingClientRect();
+                return Array.from(f.querySelectorAll('.productphoto,.photo-pending')).filter(e=>!e.hidden).every(e=>{
+                    const q=e.getBoundingClientRect();
+                    return q.top>=r.top-1&&q.bottom<=r.bottom+1&&q.left>=r.left-1&&q.right<=r.right+1;
+                });
+            })"""),"Cart images and placeholders must stay in their own frames"
             p.get_by_role("button",name="Guardar carrito",exact=True).click()
             saved_form=p.locator("dialog[open] .retention-form")
             saved_form.get_by_label("Autorizo guardar este carrito durante siete días.").check()
@@ -650,6 +657,14 @@ with tempfile.TemporaryDirectory() as td:
                 expect(ap.locator("#modal")).to_be_visible()
                 expect(ap.locator("#closemodal")).to_be_in_viewport()
                 expect(ap.locator(".detail-quantity")).to_be_visible()
+                # A long specification must not move the photo down the detail panel.
+                assert ap.evaluate("""() => {
+                    const grid=document.querySelector('#modalcontent .detailgrid'), art=grid.querySelector('.detailart');
+                    const a=art.getBoundingClientRect(), g=grid.getBoundingClientRect();
+                    const text=grid.children[1].getBoundingClientRect();
+                    return Math.abs(a.top-g.top)<=2 && (innerWidth<=720 ? a.bottom<=text.top+1 : Math.abs(a.top-text.top)<=2);
+                }"""),f"Product detail image not aligned at top at {width}px"
+
                 ap.screenshot(path=str(screenshots/f"{width}-03-producto.png"),animations="disabled")
                 ap.locator(".detail-quantity").get_by_role("button",name="Agregar al carrito",exact=True).click()
                 ap.locator("#closemodal").click()
