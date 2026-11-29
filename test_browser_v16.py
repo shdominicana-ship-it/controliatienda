@@ -31,6 +31,36 @@ with tempfile.TemporaryDirectory() as td:
             expect(page.get_by_text("Verificaciones manuales obligatorias",exact=True)).to_be_visible()
             page.locator("dialog[open]").get_by_role("button",name="Cerrar",exact=True).click()
 
+            # Quick inventory action: real server publication, no deletion or fictitious restock.
+            page.locator("#adsearch").fill("Cable de carga USB")
+            row=page.locator("#adrows tr").filter(has_text="Cable de carga USB")
+            expect(row.get_by_role("button",name="Marcar agotado",exact=True)).to_be_visible()
+            row.get_by_role("button",name="Marcar agotado",exact=True).click()
+            expect(row.get_by_role("button",name="Reponer stock",exact=True)).to_be_visible()
+            if "borrador" in page.locator("#admsg").inner_text():
+                page.locator("#publishbtn").click()
+            expect(page.locator("#publishstatus")).to_contain_text("Publicado")
+            inv=browser.new_context(viewport={"width":1440,"height":900})
+            ip=inv.new_page();ip.goto(base+"/")
+            card=ip.locator("#products .product").filter(has_text="Cable de carga USB")
+            expect(card.locator(".tag")).to_have_text("AGOTADO")
+            expect(card.locator("[data-add='19']")).to_be_disabled()
+            card.locator("[data-detail='19']").first.click()
+            expect(ip.locator(".detail-quantity button[type=submit]")).to_be_disabled()
+            current=inv.request.get(base+"/api/catalog").json()["nexora-products-v2"]
+            assert next(x for x in current if x["id"]==19)["stock"]==0
+            row.get_by_role("button",name="Reponer stock",exact=True).click()
+            expect(page.locator("#adform input[name=stock]")).to_have_value("0")
+            page.locator("#adform input[name=stock]").fill("10")
+            page.locator("#adform button[type=submit], #adform button:not([type])").first.click()
+            expect(row.get_by_role("button",name="Marcar agotado",exact=True)).to_be_visible()
+            page.locator("#publishbtn").click()
+            expect(page.locator("#publishstatus")).to_contain_text("Publicado")
+            ip.reload()
+            expect(card.locator("[data-add='19']")).to_be_enabled()
+            inv.close()
+            page.locator("#adsearch").fill("")
+
             page.get_by_role("button",name="Ofertas destacadas",exact=True).click()
             expect(page.get_by_role("heading",name="Ofertas destacadas")).to_be_visible()
             page.get_by_label("Buscar producto para oferta").fill("Interruptor táctil inteligente")
