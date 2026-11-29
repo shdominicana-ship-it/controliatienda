@@ -32,6 +32,7 @@ with tempfile.TemporaryDirectory() as td:
             page.locator("dialog[open]").get_by_role("button",name="Cerrar",exact=True).click()
 
             # Quick inventory action: real server publication, no deletion or fictitious restock.
+            page.get_by_role("button",name="Productos e inventario",exact=True).click()
             page.locator("#adsearch").fill("Cable de carga USB")
             row=page.locator("#adrows tr").filter(has_text="Cable de carga USB")
             expect(row.get_by_role("button",name="Marcar agotado",exact=True)).to_be_visible()
