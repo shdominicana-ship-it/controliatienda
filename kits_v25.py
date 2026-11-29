@@ -35,6 +35,6 @@ def public(c):
     result=[]
     for k in read(c)["kits"]:
         if not k["enabled"]:continue
-        if not all(i["id"] in known and known[i["id"]].get("active",True) and known[i["id"]]["stock"]>=i["qty"] and rec.identity(known[i["id"]])==i["identity"] for i in k["items"]):continue
+        if not all(i["id"] in known and known[i["id"]].get("active",True) and known[i["id"]]["stock"]>0 and (known[i["id"]].get("stock_mode")!="tracked" or known[i["id"]]["stock"]>=i["qty"]) and rec.identity(known[i["id"]])==i["identity"] for i in k["items"]):continue
         result.append({"id":k["id"],"name":k["name"],"description":k["description"],"items":[{"id":i["id"],"qty":i["qty"]} for i in k["items"]]})
     return result

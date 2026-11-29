@@ -26,7 +26,7 @@ if(!serverMode.admin){
   if(Object.keys(chosen).length){
    const addAll=btn('Agregar selección al carrito',()=>{
     if(!validSelection())return;const counts={};for(const p of Object.values(chosen))counts[p.id]=(counts[p.id]||0)+p.quantity;
-    for(const [id,q] of Object.entries(counts)){const p=products.find(x=>x.id===Number(id));if(!p||p.active===false||(Number(cart[id])||0)+q>p.stock){msg.textContent='El inventario disponible no alcanza. Actualiza la tienda.';return}}
+    for(const [id,q] of Object.entries(counts)){const p=products.find(x=>x.id===Number(id));if(!p||p.active===false||(Number(cart[id])||0)+q>purchaseLimit(p)){msg.textContent='El inventario disponible no alcanza. Actualiza la tienda.';return}}
     for(const [id,q] of Object.entries(counts))cart[id]=(Number(cart[id])||0)+q;updateCart();d.close();openCart();
    });addAll.disabled=!validSelection();summary.append(addAll);
   }

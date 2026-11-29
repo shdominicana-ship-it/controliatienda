@@ -56,7 +56,8 @@
       "desc": "Automatiza circuitos de iluminación.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 2,
@@ -70,7 +71,8 @@
       "desc": "Control de iluminación desde un panel táctil.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 3,
@@ -84,7 +86,8 @@
       "desc": "Interfaz central de control para tu espacio.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 4,
@@ -98,7 +101,8 @@
       "desc": "Control de apertura y cierre de cortinas.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 5,
@@ -112,7 +116,8 @@
       "desc": "Visualiza el consumo eléctrico.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 6,
@@ -126,7 +131,8 @@
       "desc": "Detección de movimiento para automatización.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 7,
@@ -140,7 +146,8 @@
       "desc": "Detecta la apertura de puertas y ventanas.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 8,
@@ -154,7 +161,8 @@
       "desc": "Control de acceso para el hogar.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 9,
@@ -168,7 +176,8 @@
       "desc": "Control de persianas y motores compatibles.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 10,
@@ -182,7 +191,8 @@
       "desc": "Módulo de control para circuitos compatibles.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 11,
@@ -196,7 +206,8 @@
       "desc": "Amplificación para sistemas de sonido.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 12,
@@ -210,7 +221,8 @@
       "desc": "Audio para espacios interiores.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 13,
@@ -224,7 +236,8 @@
       "desc": "Sonido para disfrutar películas y música.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 14,
@@ -238,7 +251,8 @@
       "desc": "Conexión de componentes de audio.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 15,
@@ -252,7 +266,8 @@
       "desc": "Vigilancia electrónica para espacios exteriores.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 16,
@@ -266,7 +281,8 @@
       "desc": "Visualiza visitantes desde un dispositivo compatible.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 17,
@@ -280,7 +296,8 @@
       "desc": "Teléfono de referencia para el catálogo.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 18,
@@ -294,7 +311,8 @@
       "desc": "Accesorio de alimentación para dispositivos.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     },
     {
       "id": 19,
@@ -308,7 +326,8 @@
       "desc": "Conexión y carga para dispositivos compatibles.",
       "stock": 10,
       "active": true,
-      "image": ""
+      "image": "",
+      "stock_mode": "tracked"
     }
   ],
   "nexora-brands-v3": {

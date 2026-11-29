@@ -25,6 +25,16 @@ class OrdersTest(unittest.TestCase):
     def connect(self):return sqlite3.connect(self.db,timeout=10)
     def stock(self):
         with self.connect() as c:return cod.snapshot(c)[1][cod.PRODUCTS][0]['stock']
+    def test_manual_availability_multiple_units(self):
+        with self.connect() as c:
+            _,d=cod.snapshot(c);d[cod.PRODUCTS][0].update(stock=1,stock_mode='manual');cod.update_stock(c,d)
+        r={**self.req,'items':[{'id':1,'qty':5}],'expected_total':750000}
+        self.assertEqual(cod.quote(self.connect,r)['total'],750000)
+        o=cod.create(self.connect,r);self.assertEqual(self.stock(),1)
+        with self.connect() as c:
+            _,d=cod.snapshot(c);d[cod.PRODUCTS][0]['stock']=0;cod.update_stock(c,d)
+        with self.assertRaises(ValueError):cod.quote(self.connect,r)
+        cod.change(self.connect,{'ref':o['ref'],'status':'Cancelado'});self.assertEqual(self.stock(),0)
     def test_quote_and_cancel(self):
         q=cod.quote(self.connect,self.req);self.assertEqual(q['total'],170000)
         o=cod.create(self.connect,self.req);self.assertEqual(self.stock(),1)

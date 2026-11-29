@@ -43,7 +43,7 @@ def recommend(d,x):
     for g in goals:
         candidates=[]
         for p in d[PRODUCTS]:
-            if not p.get("active",True) or p["stock"]<quantity or not matches_goal(p,g):continue
+            if not p.get("active",True) or (p["stock"]<=0 or (p.get("stock_mode")=="tracked" and p["stock"]<quantity) or quantity>1000) or not matches_goal(p,g):continue
             price=effective(p);subtotal=price*quantity
             if budget and subtotal>budget:continue
             known=verified(p)
@@ -104,7 +104,7 @@ def request_service(connect,x):
             if suggestions["budget"] and total>suggestions["budget"]:raise ValueError("La selección supera el presupuesto.")
             combined={}
             for l in lines:combined[l["id"]]=combined.get(l["id"],0)+l["quantity"]
-            stock={p["id"]:p["stock"] for p in d[PRODUCTS]}
+            stock={p["id"]:(min(1000,p["stock"]) if p.get("stock_mode")=="tracked" else 1000 if p["stock"]>0 else 0) for p in d[PRODUCTS]}
             if any(q>stock[pid] for pid,q in combined.items()):raise ValueError("Inventario insuficiente.")
         ref="SRV-"+secrets.token_hex(8).upper();now=int(time.time())
         row={"ref":ref,"name":name,"phone":phone,"zone":zone,"note":note,"kind":kind,"plan":plan,"lines":lines,"estimate":total,"status":"Pendiente","created":now,"history":[{"status":"Pendiente","at":now}]}

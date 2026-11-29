@@ -36,7 +36,7 @@ DB=Path(os.environ.get('CONTROLIA_DB',ROOT/'data'/'controlia.sqlite3'))
 MAX=4_000_000
 DEPLOY=deployment.settings()
 PUBLIC={'nexora-cats-v3','nexora-brands-v3','nexora-products-v2','nexora-identity-v2','nexora-hero-v3','controlia-store-contact-v4','controlia-store-content-v7','controlia-store-cod-v8'}
-PRODUCT_FIELDS={'id','name','brand','cat','sub','price','sale','stock','active','image','art','desc','model','sku','voltage','warranty','hub','verified','datasheet','tech','protocols','platforms','variant_group','variant_title','variant_type','variant_options','audio_role','audio_mount','audio_power_type','audio_ohms','audio_rms','audio_tv','audio_channels','audio_sub_skus','audio_rear_skus'}
+PRODUCT_FIELDS={'id','name','brand','cat','sub','price','sale','stock','stock_mode','active','image','art','desc','model','sku','voltage','warranty','hub','verified','datasheet','tech','protocols','platforms','variant_group','variant_title','variant_type','variant_options','audio_role','audio_mount','audio_power_type','audio_ohms','audio_rms','audio_tv','audio_channels','audio_sub_skus','audio_rear_skus'}
 SESSIONS={}; LIMITS=security.RateLimits(); LOCK=Lock()
 SMTP=recovery.settings()
 
@@ -112,6 +112,7 @@ def validate(d):
         ids.add(p['id'])
         if not isinstance(p.get('name'),str) or not p['name'].strip() or p.get('cat') not in names or (p.get('sub') and p['sub'] not in names[p['cat']]):raise ValueError('Producto o categoría inválida.')
         if type(p.get('stock')) is not int or p['stock']<0 or type(p.get('active')) is not bool:raise ValueError('Inventario inválido.')
+        if p.get('stock_mode','manual') not in ('manual','tracked'):raise ValueError('Modo de inventario inválido.')
         for k in ('price','sale','proPrice'):
             v=p.get(k,0)
             if k=='proPrice' and v is None:continue
