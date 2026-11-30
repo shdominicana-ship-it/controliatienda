@@ -62,7 +62,7 @@ def calculate(c,d,x,account_id=None):
         if mode not in ("delivery","pickup","uber","messenger"):raise ValueError("Selecciona modalidad de entrega.")
         if mode=="messenger" and area not in ("dn","sde","other"):raise ValueError("Selecciona la zona del mensajero.")
         if mode!="messenger":area=None
-        label={"pickup":"Retiro en tienda","uber":"Uber coordinado por el cliente","messenger":"Mensajero CONTROLIA","delivery":"Por coordinar"}[mode]
+        label={"pickup":"Retiro en tienda","uber":"Uber coordinado por CONTROLIA, pagado por el cliente","messenger":"Mensajero CONTROLIA","delivery":"Por coordinar"}[mode]
         if area:label+=" · "+{"dn":"Distrito Nacional","sde":"Santo Domingo Este","other":"Otra localidad / interior"}[area]
         shipping_pending=mode=="delivery" or (mode=="messenger" and area=="other")
         z={"name":label,"pickup":mode=="pickup","fee":30000 if mode=="messenger" and area in ("dn","sde") else 0,"free_from":None}
