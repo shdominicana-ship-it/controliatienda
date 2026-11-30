@@ -33,6 +33,7 @@ if _TEST_SEED and (os.environ.get('CONTROLIA_MODE','local')!='local' or not os.e
     raise RuntimeError('Los datos de prueba requieren modo local y una base de datos explícita.')
 SEED=json.loads((ROOT/('seed.test.json' if _TEST_SEED else 'seed.json')).read_text(encoding='utf-8'))
 DB=Path(os.environ.get('CONTROLIA_DB',ROOT/'data'/'controlia.sqlite3'))
+CATALOG_PHOTO=re.compile(r'/images/products/SHD-SH-\d{3}\.jpg')
 MAX=4_000_000
 DEPLOY=deployment.settings()
 PUBLIC={'nexora-cats-v3','nexora-brands-v3','nexora-products-v2','nexora-identity-v2','nexora-hero-v3','controlia-store-contact-v4','controlia-store-content-v7','controlia-store-cod-v8'}
@@ -67,6 +68,17 @@ def init(password=None):
         if identity=={'name':'CONTROLIA','subtitle':'SMART TECH','color':'#155eea','logo':''}:
             data['nexora-identity-v2']=SEED['nexora-identity-v2'].copy()
             c.execute('UPDATE settings SET revision=?,data=? WHERE id=1',(rev+1,json.dumps(data,ensure_ascii=False)))
+        if not _TEST_SEED:
+            aliases=json.loads((ROOT/'catalog-photo-sources.json').read_text(encoding='utf-8'))
+            current_rev,current_raw=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
+            current=json.loads(current_raw);changed=False
+            for p in current['nexora-products-v2']:
+                sku=p.get('sku');old=p.get('image','')
+                if sku in aliases and (not old or old in aliases[sku]):
+                    new='/images/products/'+sku+'.jpg'
+                    if (ROOT/new.lstrip('/')).is_file():
+                        p['image']=new;changed=True
+            if changed:c.execute('UPDATE settings SET revision=?,data=? WHERE id=1',(current_rev+1,json.dumps(current,ensure_ascii=False)))
         if not c.execute('SELECT 1 FROM auth').fetchone():
             if not password and DEPLOY['secure']:raise ValueError('Define CONTROLIA_ADMIN_PASSWORD para inicializar staging.')
             password=password or getpass.getpass('Crea una contraseña de administrador (mínimo 12 caracteres): ')
@@ -119,7 +131,7 @@ def validate(d):
             if type(v) not in (int,float) or not 0<=v<=99_999_999:raise ValueError('Precio inválido.')
         if p.get('sale',0)>0 and p['sale']>=p['price']:raise ValueError('Oferta inválida.')
         image=p.get('image','')
-        if not isinstance(image,str) or (image and not re.match(r'^https://',image,re.I) and not media.PATH.fullmatch(image) and not (len(image)<=160000 and re.fullmatch(r'data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}',image))):raise ValueError('Imagen inválida.')
+        if not isinstance(image,str) or (image and not re.match(r'^https://',image,re.I) and not media.PATH.fullmatch(image) and not (CATALOG_PHOTO.fullmatch(image) and (ROOT/image.lstrip('/')).is_file()) and not (len(image)<=160000 and re.fullmatch(r'data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}',image))):raise ValueError('Imagen inválida.')
 
         audio_limits={'audio_role':40,'audio_mount':40,'audio_power_type':20,'audio_ohms':20,'audio_rms':20,'audio_tv':100,'audio_channels':30,'audio_sub_skus':500,'audio_rear_skus':500}
         for key,limit in audio_limits.items():
@@ -249,6 +261,8 @@ class Handler(BaseHTTPRequestHandler):
             except sqlite3.Error:return self.api(503,{'status':'unavailable'})
         if p=='/':return self.page()
         if p=='/admin':return self.page(True) if self.session() else self.send(200,LOGIN.replace('Entorno de prueba local.','Acceso exclusivo para personal autorizado.') if DEPLOY['mode']=='production' else LOGIN)
+        if CATALOG_PHOTO.fullmatch(p):
+            return self.static_asset(p.lstrip('/'),'image/jpeg') if (ROOT/p.lstrip('/')).is_file() else self.send(404,'No encontrado','text/plain')
         if media.PATH.fullmatch(p):
             with closing(connect()) as c:raw=media.get(c,p)
             return self.send(200,raw,'image/jpeg') if raw else self.send(404,'No encontrado','text/plain')
