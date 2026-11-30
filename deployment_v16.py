@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 def settings(env=None):
     env=os.environ if env is None else env
     mode=env.get("CONTROLIA_MODE","local")
-    if mode not in ("local","staging"):raise ValueError("CONTROLIA_MODE debe ser local o staging.")
+    if mode not in ("local","staging","production"):raise ValueError("CONTROLIA_MODE debe ser local, staging o production.")
     if mode=="local":return {"mode":mode,"host":"127.0.0.1","origin":None,"authority":None,"secure":False}
     origin=env.get("CONTROLIA_ORIGIN","")
     p=urlsplit(origin)
@@ -15,6 +15,7 @@ def settings(env=None):
     if proxy:
         try:proxy=str(ipaddress.ip_address(proxy))
         except ValueError:raise ValueError("CONTROLIA_TRUSTED_PROXY debe ser una IP exacta.")
+    if mode=="production" and not proxy:raise ValueError("Producción requiere CONTROLIA_TRUSTED_PROXY.")
     return {"mode":mode,"host":"0.0.0.0","origin":origin,"authority":p.hostname,"secure":True,"proxy":proxy or None}
 
 def allowed_host(cfg,host,port):

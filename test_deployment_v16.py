@@ -21,6 +21,15 @@ class DeploymentTests(unittest.TestCase):
         self.assertFalse(deploy.same_origin(cfg,"wrong.example.com","https://staging.example.com",8080))
         for origin in ["http://staging.example.com","https://staging.example.com/path","https://staging.example.com:444","https://u:p@staging.example.com"]:
             with self.assertRaises(ValueError):deploy.settings({"CONTROLIA_MODE":"staging","CONTROLIA_ORIGIN":origin})
+    def test_production_settings(self):
+        env={"CONTROLIA_MODE":"production","CONTROLIA_ORIGIN":"https://shop.example.com","CONTROLIA_TRUSTED_PROXY":"172.31.240.2"}
+        cfg=deploy.settings(env)
+        self.assertTrue(cfg["secure"])
+        self.assertEqual(cfg["mode"],"production")
+        self.assertTrue(deploy.same_origin(cfg,"shop.example.com","https://shop.example.com",8080))
+        with self.assertRaises(ValueError):deploy.settings({**env,"CONTROLIA_TRUSTED_PROXY":""})
+        self.assertNotIn("noindex",site.meta(site.DEFAULT,indexable=True))
+        self.assertIn("noindex",site.meta(site.DEFAULT))
     def test_proxy_and_bounded_rate_limits(self):
         self.assertEqual(security.client_ip("127.0.0.1","1.2.3.4"),"127.0.0.1")
         self.assertEqual(security.client_ip("172.31.240.2","1.2.3.4","172.31.240.2"),"1.2.3.4")

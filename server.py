@@ -158,7 +158,8 @@ class Handler(BaseHTTPRequestHandler):
         if isinstance(body,str):body=body.encode('utf-8')
         self.send_response(status); self.send_header('Content-Type',ctype)
         if status!=304:self.send_header('Content-Length',str(len(body)))
-        self.send_header('Cache-Control',cache);self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('X-Robots-Tag','noindex, nofollow');self.send_header('Referrer-Policy','same-origin');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
+        self.send_header('Cache-Control',cache);self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Referrer-Policy','same-origin');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
+        if DEPLOY['mode']!='production' or urlsplit(self.path).path!='/':self.send_header('X-Robots-Tag','noindex, nofollow')
         self.send_header('Permissions-Policy','camera=(), microphone=(), geolocation=(self)')
         for k,v in headers:
             if k.lower()=='set-cookie' and DEPLOY['secure']:v+='; Secure'
@@ -223,6 +224,7 @@ class Handler(BaseHTTPRequestHandler):
             payload['installation']=bool(advisor.config(c)['enabled'] and advisor.config(c)['installation'])
         payload['site']=cfg
         payload['email_recovery']=bool(SMTP)
+        payload['production']=DEPLOY['mode']=='production'
         html=(ROOT/'index.html').read_text(encoding='utf-8')
         html=re.sub(r'<title>.*?</title>',lambda m:'<title>'+site.title(cfg['data'],d['nexora-identity-v2'])+'</title>',html,count=1)
         lang=parse_qs(urlsplit(self.path).query).get('lang',['es'])[0]
@@ -234,7 +236,7 @@ class Handler(BaseHTTPRequestHandler):
             og='<meta property="og:type" content="website"><meta property="og:title" content="'+site.title(cfg['data'],d['nexora-identity-v2'])+'"><meta property="og:description" content="'+escape(cfg['data']['seo_description'],quote=True)+'">'
             if marketing_cfg['social_image']:og+='<meta property="og:image" content="'+escape(marketing_cfg['social_image'],quote=True)+'">'
             html=html.replace('</head>',og+'</head>',1)
-        html=html.replace('</head>',site.meta(cfg['data'])+'<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
+        html=html.replace('</head>',site.meta(cfg['data'],indexable=DEPLOY['mode']=='production' and not admin)+'<script>window.CONTROLIA_SERVER='+js_json(payload)+';</script></head>',1)
         html=html.replace('</body>','<script src="/orders-v10.js"></script><script src="/accounts-v11.js"></script><script src="/promotions-v12.js"></script><script src="/reports-v13.js"></script><script src="/advisor-v14.js"></script><script src="/site-v15.js"></script><script src="/banners-v22.js"></script><script src="/recommendations-v24.js"></script><script src="/kits-v25.js"></script><script src="/tracking-v26.js"></script><script src="/wholesale-v27.js"></script><script src="/retention-v28.js"></script><script src="/documents-v29b.js"></script><script src="/store-i18n-v29a.js"></script><script src="/marketing-v30.js"></script><script src="/reviews-v30b.js"></script><script src="/featured-offers-v31a.js"></script><script src="/recovery-v31b.js"></script><script src="/readiness-v32.js"></script><script src="/variants-v32b.js"></script></body>',1)
         self.send(200,html)
     def do_GET(self):
@@ -246,7 +248,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.api(200,{'status':'ok'})
             except sqlite3.Error:return self.api(503,{'status':'unavailable'})
         if p=='/':return self.page()
-        if p=='/admin':return self.page(True) if self.session() else self.send(200,LOGIN)
+        if p=='/admin':return self.page(True) if self.session() else self.send(200,LOGIN.replace('Entorno de prueba local.','Acceso exclusivo para personal autorizado.') if DEPLOY['mode']=='production' else LOGIN)
         if media.PATH.fullmatch(p):
             with closing(connect()) as c:raw=media.get(c,p)
             return self.send(200,raw,'image/jpeg') if raw else self.send(404,'No encontrado','text/plain')
@@ -259,7 +261,7 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/advisor-v14.js':return self.static_asset('advisor-v14.js','application/javascript; charset=utf-8')
         if p=='/documents-v29b.js':return self.static_asset('documents-v29b.js','application/javascript; charset=utf-8')
         if p=='/marketing-v30.js':return self.static_asset('marketing-v30.js','application/javascript; charset=utf-8')
-        if p=='/robots.txt':return self.send(200,'User-agent: *\nDisallow: /\n','text/plain; charset=utf-8')
+        if p=='/robots.txt':return self.send(200,('User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /login\n' if DEPLOY['mode']=='production' else 'User-agent: *\nDisallow: /\n'),'text/plain; charset=utf-8')
         if p=='/variants-v32b.js':return self.static_asset('variants-v32b.js','application/javascript; charset=utf-8')
         if p=='/readiness-v32.js':return self.static_asset('readiness-v32.js','application/javascript; charset=utf-8')
         if p=='/api/admin/readiness':
