@@ -1,0 +1,39 @@
+name: Importar fotografías verificadas
+on:
+  push:
+    branches: [feature/import-photos-verified]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalog-photo-audit
+          run-id: 46342436780
+          github-token: ${{ github.token }}
+          path: /tmp/verified-photos
+      - name: Crear ramas de revisión con fotos locales
+        run: |
+          git config user.name "controlia-photo-import"
+          git config user.email "controlia-photo-import@users.noreply.github.com"
+          git worktree add --detach /tmp/controlia-main 307635315a4b81190512d30367e45337bf94da6f
+          git worktree add --detach /tmp/controlia-demo 1122df2a0ff9d08f187ce03f9528fa29f6c1b3bd
+          python scripts/import_verified_photos.py /tmp/verified-photos /tmp/controlia-main /tmp/controlia-demo
+          python -m py_compile /tmp/controlia-main/server.py
+          git -C /tmp/controlia-main add .
+          git -C /tmp/controlia-main commit -m "Store 42 audited catalog JPEGs locally with safe SKU migration"
+          git -C /tmp/controlia-demo add .
+          git -C /tmp/controlia-demo commit -m "Serve 42 audited catalog JPEGs from GitHub Pages"
+          git -C /tmp/controlia-main push origin HEAD:refs/heads/feature/local-catalog-photos
+          git -C /tmp/controlia-demo push origin HEAD:refs/heads/feature/demo-local-catalog-photos
