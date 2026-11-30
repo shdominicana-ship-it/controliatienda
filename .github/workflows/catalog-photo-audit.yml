@@ -1,0 +1,28 @@
+name: Auditoría de fotografías CONTROLIA
+on:
+  push:
+    branches: [feature/catalog-photo-audit]
+  pull_request:
+    paths:
+      - 'seed.json'
+      - 'scripts/audit_catalog_photos.py'
+      - '.github/workflows/catalog-photo-audit.yml'
+permissions:
+  contents: read
+jobs:
+  photos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - run: python scripts/audit_catalog_photos.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-photo-audit
+          path: photo-audit/
+          retention-days: 14
