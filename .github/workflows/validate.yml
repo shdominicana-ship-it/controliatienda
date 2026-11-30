@@ -48,6 +48,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python test_browser_v16.py
       - run: python test_commercial_catalog.py
+      - run: python test_launch_stability.py
       - name: Capturas de auditoría visual
         if: always()
         uses: actions/upload-artifact@v4
