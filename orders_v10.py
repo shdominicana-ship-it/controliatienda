@@ -55,10 +55,17 @@ def calculate(c,d,x,account_id=None):
         if not row or not row[2] or row[0] not in ("retail","professional"):raise ValueError("Cuenta no habilitada para comprar.")
         professional=row[0]=="professional" and row[1]=="approved"
     if not d.get(COD,{}).get("enabled"):raise ValueError("Pago al recibir no disponible.")
+    mode=None; area=None; shipping_pending=False
     if x.get("assisted") is True:
         mode=x.get("delivery")
-        if mode not in ("delivery","pickup"):raise ValueError("Selecciona entrega o retiro.")
-        z={"name":"Por coordinar" if mode=="delivery" else "Retiro en tienda","pickup":mode=="pickup","fee":0,"free_from":None}
+        area=x.get("delivery_area")
+        if mode not in ("delivery","pickup","uber","messenger"):raise ValueError("Selecciona modalidad de entrega.")
+        if mode=="messenger" and area not in ("dn","sde","other"):raise ValueError("Selecciona la zona del mensajero.")
+        if mode!="messenger":area=None
+        label={"pickup":"Retiro en tienda","uber":"Uber coordinado por el cliente","messenger":"Mensajero CONTROLIA","delivery":"Por coordinar"}[mode]
+        if area:label+=" · "+{"dn":"Distrito Nacional","sde":"Santo Domingo Este","other":"Otra localidad / interior"}[area]
+        shipping_pending=mode=="delivery" or (mode=="messenger" and area=="other")
+        z={"name":label,"pickup":mode=="pickup","fee":30000 if mode=="messenger" and area in ("dn","sde") else 0,"free_from":None}
     else:
         zid=string(x.get("zone"),40); z=next((z for z in zones(c) if z["id"]==zid),None)
         if not z:raise ValueError("Zona de entrega no habilitada.")
@@ -74,8 +81,8 @@ def calculate(c,d,x,account_id=None):
         lines.append({"id":pid,"name":p["name"],"sku":p.get("sku",""),"variant_options":p.get("variant_options",{}),"qty":qty,"unit":unit,"total":unit*qty,"stock_reserved":p.get("stock_mode")=="tracked"})
     subtotal=sum(l["total"] for l in lines)
     shipping=0 if z["pickup"] or (z["free_from"] is not None and subtotal>=z["free_from"]) else z["fee"]
-    promotion,discount,shipping_discount=promo.choose(c,lines,subtotal,shipping,x.get("coupon",""),guard=lambda discount: reports.protected(d,lines,discount))
-    return {"lines":lines,"subtotal":subtotal,"shipping":shipping,"discount":discount,"shipping_discount":shipping_discount,"promotion":promotion,"total":subtotal+shipping-discount-shipping_discount,"zone":z["name"],"pickup":bool(z["pickup"]),"professional":professional}
+    promotion,discount,shipping_discount=promo.choose(c,lines,subtotal,0 if mode in ("pickup","uber","messenger") else shipping,x.get("coupon",""),guard=lambda discount: reports.protected(d,lines,discount))
+    return {"lines":lines,"subtotal":subtotal,"shipping":shipping,"discount":discount,"shipping_discount":shipping_discount,"promotion":promotion,"total":subtotal+shipping-discount-shipping_discount,"zone":z["name"],"pickup":bool(z["pickup"]),"professional":professional,"delivery_method":mode,"delivery_area":area,"shipping_pending":shipping_pending}
 def quote(connect,x,account_id=None):
     with closing(connect()) as c:
         c.execute("BEGIN");_,d=snapshot(c)
@@ -104,7 +111,7 @@ def create(connect,x,account_id=None):
         if q["total"]!=expected:raise ValueError("El total cambió. Revisa y cotiza nuevamente.")
         if not q["pickup"] and not address and not (x.get("assisted") is True and location is not None):raise ValueError("Indica la dirección o ubicación de entrega.")
         ref="CTL-"+secrets.token_hex(8).upper()
-        o={**q,"document_issuer":documents.issuer(c),"account_id":account_id,"ref":ref,"name":name,"phone":phone,"address":address,"location":location,"notes":notes,"assisted":x.get("assisted") is True,"shipping_pending":x.get("assisted") is True and not q["pickup"],"status":"Solicitado","payment":"Pendiente","created":int(time.time()),"history":[{"status":"Solicitado","at":int(time.time())}]}
+        o={**q,"document_issuer":documents.issuer(c),"account_id":account_id,"ref":ref,"name":name,"phone":phone,"address":address,"location":location,"notes":notes,"assisted":x.get("assisted") is True,"shipping_pending":q["shipping_pending"],"status":"Solicitado","payment":"Pendiente","created":int(time.time()),"history":[{"status":"Solicitado","at":int(time.time())}]}
         quantities={l["id"]:l["qty"] for l in q["lines"] if l["stock_reserved"]}
         for p in d[PRODUCTS]:
             p["stock"]-=quantities.get(p["id"],0)
@@ -149,7 +156,9 @@ def change(connect,x,actor=None):
         if status not in TRANSITIONS[o["status"]]:raise ValueError("Cambio de estado no permitido.")
         if (status=="Enviado" and o["pickup"]) or (status=="Listo para retiro" and not o["pickup"]):raise ValueError("Estado incompatible con entrega.")
         if status=="Confirmado" and o.get("assisted"):
-            fee=integer(x.get("shipping",0 if o["pickup"] else None),0,10000000)
+            fixed=not o.get("shipping_pending",True)
+            fee=integer(x.get("shipping",o["shipping"] if fixed else None),0,10000000)
+            if fixed and fee!=o["shipping"]:raise ValueError("La tarifa de esta modalidad es fija.")
             if o["pickup"] and fee:raise ValueError("El retiro no tiene tarifa de envío.")
             o["shipping"]=fee
             o["shipping_pending"]=False

@@ -247,6 +247,7 @@ with tempfile.TemporaryDirectory() as td:
             p.get_by_role("button",name="Enviar pedido",exact=True).click()
             dialog=p.locator("dialog[open]").filter(has=p.get_by_role("heading",name="Completa tu pedido"))
             expect(dialog.get_by_label("Modalidad de entrega")).to_have_value(re.compile(".+"))
+            dialog.get_by_label("Zona de entrega",exact=True).select_option("other")
             dialog.get_by_label("Nombre y apellido",exact=True).fill("Cliente de prueba")
             dialog.get_by_label("Teléfono / WhatsApp",exact=True).fill("8090000000")
             dialog.get_by_label("Dirección de entrega",exact=True).fill("Dirección de prueba")
