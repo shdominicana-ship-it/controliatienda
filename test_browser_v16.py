@@ -189,7 +189,7 @@ with tempfile.TemporaryDirectory() as td:
             form.locator('[name=consent]').check()
             p.get_by_role("button",name="Enviar solicitud profesional").click()
             expect(p.get_by_text("Solicitud recibida. Tu cuenta está pendiente de aprobación",exact=False)).to_be_visible()
-            p.get_by_role("button",name="Cerrar",exact=True).click()
+            p.get_by_role("button",name="Cerrar perfil",exact=True).click()
             reg=admin.request.get(base+"/api/admin/accounts")
             assert reg.ok,reg.text()
             professional=next(a for a in reg.json() if a["login"]=="integrador-test")
