@@ -755,7 +755,7 @@
     "active": true,
     "art": "energy",
     "desc": "Transformador de corriente de 50 A para medición eléctrica. Confirmar modelo de medidor y tipo de conector: existen variantes incompatibles entre sí.",
-    "image": "",
+    "image": "https://us.shelly.com/cdn/shop/files/current_transformer_50A.png?v=1762463497",
     "sku": "SHD-SH-032",
     "model": "Shelly Clamp CT50",
     "verified": "false",
