@@ -282,7 +282,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with closing(connect()) as c:
                 c.execute('BEGIN')
-                return self.api(200,readiness.audit(c,DEPLOY['secure'],bool(SMTP)))
+                return self.api(200,readiness.audit(c,DEPLOY['secure'],bool(SMTP),DEPLOY['mode']=='production'))
         if p=='/recovery-v31b.js':return self.static_asset('recovery-v31b.js','application/javascript; charset=utf-8')
         if p=='/featured-offers-v31a.js':return self.static_asset('featured-offers-v31a.js','application/javascript; charset=utf-8')
         if p=='/reviews-v30b.js':return self.static_asset('reviews-v30b.js','application/javascript; charset=utf-8')
