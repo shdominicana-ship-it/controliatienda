@@ -4,7 +4,7 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http.cookies import SimpleCookie
 from urllib.parse import urlsplit, parse_qs
-from threading import Lock
+from threading import Lock, BoundedSemaphore
 import orders_v10 as cod
 import promotions_v12 as promotions
 import reports_v13 as reports
@@ -80,7 +80,7 @@ def init(password=None):
                         p['image']=new;changed=True
             if changed:c.execute('UPDATE settings SET revision=?,data=? WHERE id=1',(current_rev+1,json.dumps(current,ensure_ascii=False)))
         if not c.execute('SELECT 1 FROM auth').fetchone():
-            if not password and DEPLOY['secure']:raise ValueError('Define CONTROLIA_ADMIN_PASSWORD para inicializar staging.')
+            if not password and DEPLOY['secure']:raise ValueError('Define CONTROLIA_ADMIN_PASSWORD para inicializar el servidor.')
             password=password or getpass.getpass('Crea una contraseña de administrador (mínimo 12 caracteres): ')
             if len(password)<12: raise ValueError('Contraseña demasiado corta.')
             salt=secrets.token_hex(16); c.execute('INSERT INTO auth VALUES(1,?,?)',(salt,digest(password,salt)))
@@ -165,6 +165,24 @@ def publish(rev,d):
 
 def js_json(obj):return json.dumps(obj,ensure_ascii=True,allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
 LOGIN='''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CONTROLIA · Administración</title><style>body{font:16px Arial;background:#101d32;color:white;display:grid;place-items:center;min-height:90vh}form{display:grid;gap:15px;width:min(340px,84vw);background:white;color:#101d32;padding:28px;border-radius:16px}input,button{font:inherit;padding:12px;border-radius:8px;border:1px solid #9ca3af}button{background:#155eea;color:white;border:0}a{color:#155eea}</style><form method="post" action="/login"><h1>CONTROLIA</h1><b>Administración privada</b><label>Contraseña</label><input name="password" type="password" required autocomplete="current-password" maxlength="512"><button>Iniciar sesión</button><a href="/">Volver a tienda</a><small>Entorno de prueba local.</small></form></html>'''
+class BoundedHTTPServer(ThreadingHTTPServer):
+    # Bound worker threads and queue, including slow or idle clients.
+    request_queue_size=64
+    def __init__(self,*args,**kwargs):
+        self.slots=BoundedSemaphore(32)
+        super().__init__(*args,**kwargs)
+    def process_request(self,request,client_address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:super().process_request(request,client_address)
+        except BaseException:
+            self.slots.release()
+            raise
+    def process_request_thread(self,request,client_address):
+        try:super().process_request_thread(request,client_address)
+        finally:self.slots.release()
+
 class Handler(BaseHTTPRequestHandler):
     def send(self,status,body,ctype='text/html; charset=utf-8',headers=(),cache='no-store'):
         if isinstance(body,str):body=body.encode('utf-8')
@@ -702,4 +720,4 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,TypeError,KeyError,OverflowError) as e:return self.api(400,{'error':str(e)})
         self.api(404,{'error':'No encontrado'})
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8080);args=parser.parse_args();init(os.environ.get('CONTROLIA_ADMIN_PASSWORD'));print('CONTROLIA '+DEPLOY['mode']+': '+(DEPLOY['origin'] or f'http://127.0.0.1:{args.port}'),flush=True);ThreadingHTTPServer((DEPLOY['host'],args.port),Handler).serve_forever()
+    parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8080);args=parser.parse_args();init(os.environ.get('CONTROLIA_ADMIN_PASSWORD'));print('CONTROLIA '+DEPLOY['mode']+': '+(DEPLOY['origin'] or f'http://127.0.0.1:{args.port}'),flush=True);BoundedHTTPServer((DEPLOY['host'],args.port),Handler).serve_forever()

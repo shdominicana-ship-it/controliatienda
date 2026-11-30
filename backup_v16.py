@@ -26,6 +26,26 @@ def backup(source,directory,days=14):
     finally:
         temp.unlink(missing_ok=True)
 
+def restore_new(source,destination):
+    """Validate and restore into a new path only; never overwrite a running database."""
+    source=Path(source).resolve();destination=Path(destination).resolve()
+    if not source.is_file():raise FileNotFoundError(source)
+    if not destination.parent.is_dir():raise FileNotFoundError(destination.parent)
+    if any(Path(str(destination)+suffix).exists() for suffix in ("","-wal","-shm","-journal")):raise FileExistsError(destination)
+    with closing(sqlite3.connect(source.as_uri()+"?mode=ro",uri=True)) as src:
+        if src.execute("PRAGMA integrity_check").fetchone()!=("ok",):raise RuntimeError("Respaldo no íntegro.")
+        tables={r[0] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not {"settings","auth","cod_orders","order_tracking"}.issubset(tables):raise ValueError("No es un respaldo CONTROLIA completo.")
+        fd=os.open(destination,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600);os.close(fd)
+        try:
+            with closing(sqlite3.connect(destination)) as dst:
+                src.backup(dst)
+                if dst.execute("PRAGMA integrity_check").fetchone()!=("ok",):raise RuntimeError("Restauración no íntegra.")
+        except BaseException:
+            destination.unlink(missing_ok=True)
+            raise
+    return destination
+
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--source",default=os.environ.get("CONTROLIA_DB","data/controlia.sqlite3"));p.add_argument("--directory",default="backups");p.add_argument("--days",type=int,default=14);p.add_argument("--interval",type=int,default=0);a=p.parse_args()
     if a.interval and a.interval<60:p.error("Intervalo mínimo: 60 segundos")
