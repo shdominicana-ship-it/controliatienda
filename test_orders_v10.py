@@ -35,6 +35,15 @@ class OrdersTest(unittest.TestCase):
             _,d=cod.snapshot(c);d[cod.PRODUCTS][0]['stock']=0;cod.update_stock(c,d)
         with self.assertRaises(ValueError):cod.quote(self.connect,r)
         cod.change(self.connect,{'ref':o['ref'],'status':'Cancelado'});self.assertEqual(self.stock(),0)
+    def test_assisted_order_location_and_shipping(self):
+        r={**self.req,'assisted':True,'delivery':'delivery','address':'','location':{'lat':18.48,'lng':-69.9},'notes':'Llamar antes','expected_total':150000}
+        self.assertEqual(cod.quote(self.connect,r)['total'],150000)
+        o=cod.create(self.connect,r)
+        with self.connect() as c:
+            saved=cod.list_orders(c)[0];self.assertEqual(saved['location'],r['location']);self.assertTrue(saved['shipping_pending'])
+        with self.assertRaises(ValueError):cod.change(self.connect,{'ref':o['ref'],'status':'Confirmado'})
+        updated=cod.change(self.connect,{'ref':o['ref'],'status':'Confirmado','shipping':25000})
+        self.assertEqual(updated['total'],175000);self.assertFalse(updated['shipping_pending'])
     def test_quote_and_cancel(self):
         q=cod.quote(self.connect,self.req);self.assertEqual(q['total'],170000)
         o=cod.create(self.connect,self.req);self.assertEqual(self.stock(),1)

@@ -159,7 +159,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status); self.send_header('Content-Type',ctype)
         if status!=304:self.send_header('Content-Length',str(len(body)))
         self.send_header('Cache-Control',cache);self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('X-Robots-Tag','noindex, nofollow');self.send_header('Referrer-Policy','same-origin');self.send_header('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'")
-        self.send_header('Permissions-Policy','camera=(), microphone=(), geolocation=()')
+        self.send_header('Permissions-Policy','camera=(), microphone=(), geolocation=(self)')
         for k,v in headers:
             if k.lower()=='set-cookie' and DEPLOY['secure']:v+='; Secure'
             self.send_header(k,v)

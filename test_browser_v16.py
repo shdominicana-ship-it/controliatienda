@@ -244,15 +244,13 @@ with tempfile.TemporaryDirectory() as td:
 
             expect(p.locator("#cartitems .recommendation-card").first).to_contain_text("Interruptor táctil inteligente")
             assert guest.request.get(base+"/api/admin/recommendations").status==401
-            p.get_by_role("button",name="Hacer pedido · Paga al recibir",exact=True).click()
-            dialog=p.locator("dialog[open]").filter(has=p.get_by_role("heading",name="Compra ahora y paga al recibir"))
-            expect(dialog.get_by_label("Zona de entrega o retiro")).to_have_value(re.compile(".+"))
-            dialog.get_by_label("Nombre",exact=True).fill("Cliente de prueba")
-            dialog.get_by_label("Teléfono",exact=True).fill("8090000000")
-            dialog.get_by_label("Dirección",exact=True).fill("Dirección de prueba")
-            dialog.get_by_role("button",name="Calcular total").click()
-            expect(dialog.get_by_role("button",name="Confirmar pedido contra entrega")).to_be_enabled()
-            dialog.get_by_role("button",name="Confirmar pedido contra entrega").click()
+            p.get_by_role("button",name="Enviar pedido",exact=True).click()
+            dialog=p.locator("dialog[open]").filter(has=p.get_by_role("heading",name="Completa tu pedido"))
+            expect(dialog.get_by_label("Modalidad de entrega")).to_have_value(re.compile(".+"))
+            dialog.get_by_label("Nombre y apellido",exact=True).fill("Cliente de prueba")
+            dialog.get_by_label("Teléfono / WhatsApp",exact=True).fill("8090000000")
+            dialog.get_by_label("Dirección de entrega",exact=True).fill("Dirección de prueba")
+            dialog.get_by_role("button",name="Enviar pedido",exact=True).click()
             expect(dialog.get_by_text(re.compile("Solicitud recibida: CTL-"))).to_be_visible()
             expect(dialog.locator(".tracking-receipt")).to_be_visible()
             code=dialog.locator(".tracking-receipt p").first.inner_text()
@@ -284,7 +282,7 @@ with tempfile.TemporaryDirectory() as td:
             assert eligible.ok and eligible.json()==[]
             order=next(o for o in admin.request.get(base+"/api/admin/orders").json() if o["ref"]==ref)
             for status in ["Confirmado","En preparación","Enviado","Entregado"]:
-                changed=admin.request.post(base+"/api/admin/order",headers={"Origin":base,"X-CSRF-Token":csrf},data={"ref":ref,"status":status,**({"received":order["total"]} if status=="Entregado" else {})})
+                changed=admin.request.post(base+"/api/admin/order",headers={"Origin":base,"X-CSRF-Token":csrf},data={"ref":ref,"status":status,**({"received":order["total"]} if status=="Entregado" else {"shipping":0} if status=="Confirmado" else {})})
                 assert changed.ok,changed.text()
             # Refresh tracking to observe paid status and submit a verified review.
             track.get_by_role("button",name="Consultar estado",exact=True).click()

@@ -55,8 +55,13 @@ def calculate(c,d,x,account_id=None):
         if not row or not row[2] or row[0] not in ("retail","professional"):raise ValueError("Cuenta no habilitada para comprar.")
         professional=row[0]=="professional" and row[1]=="approved"
     if not d.get(COD,{}).get("enabled"):raise ValueError("Pago al recibir no disponible.")
-    zid=string(x.get("zone"),40); z=next((z for z in zones(c) if z["id"]==zid),None)
-    if not z:raise ValueError("Zona de entrega no habilitada.")
+    if x.get("assisted") is True:
+        mode=x.get("delivery")
+        if mode not in ("delivery","pickup"):raise ValueError("Selecciona entrega o retiro.")
+        z={"name":"Por coordinar" if mode=="delivery" else "Retiro en tienda","pickup":mode=="pickup","fee":0,"free_from":None}
+    else:
+        zid=string(x.get("zone"),40); z=next((z for z in zones(c) if z["id"]==zid),None)
+        if not z:raise ValueError("Zona de entrega no habilitada.")
     raw=x.get("items")
     if not isinstance(raw,list) or not 1<=len(raw)<=100:raise ValueError("Carrito inválido.")
     products={p["id"]:p for p in d[PRODUCTS]};seen=set();lines=[]
@@ -66,7 +71,7 @@ def calculate(c,d,x,account_id=None):
         if pid in seen or not p or not p.get("active",True) or p["price"]<=0 or purchase_limit(p)<qty:raise ValueError("Artículo repetido, no disponible o sin inventario suficiente.")
         seen.add(pid); sale=p.get("sale",0);unit=cents(sale if 0<sale<p["price"] else p["price"])
         if professional and p.get("proPrice") is not None and p["proPrice"]>0:unit=min(unit,cents(p["proPrice"]))
-        lines.append({"id":pid,"name":p["name"],"qty":qty,"unit":unit,"total":unit*qty,"stock_reserved":p.get("stock_mode")=="tracked"})
+        lines.append({"id":pid,"name":p["name"],"sku":p.get("sku",""),"variant_options":p.get("variant_options",{}),"qty":qty,"unit":unit,"total":unit*qty,"stock_reserved":p.get("stock_mode")=="tracked"})
     subtotal=sum(l["total"] for l in lines)
     shipping=0 if z["pickup"] or (z["free_from"] is not None and subtotal>=z["free_from"]) else z["fee"]
     promotion,discount,shipping_discount=promo.choose(c,lines,subtotal,shipping,x.get("coupon",""),guard=lambda discount: reports.protected(d,lines,discount))
@@ -80,6 +85,13 @@ def create(connect,x,account_id=None):
     if not re.fullmatch(r"[a-zA-Z0-9_-]{16,80}",request_id):raise ValueError("Referencia de solicitud inválida.")
     name=string(x.get("name"),100);phone=string(x.get("phone"),30);address=string(x.get("address",""),300,False)
     if not re.fullmatch(r"[+0-9() -]{7,30}",phone) or len(re.sub(r"\D","",phone))<7:raise ValueError("Teléfono inválido.")
+    notes=string(x.get("notes",""),500,False)
+    location=x.get("location")
+    if location is not None:
+        if not isinstance(location,dict) or set(location)!={"lat","lng"}:raise ValueError("Ubicación inválida.")
+        lat,lng=location["lat"],location["lng"]
+        if type(lat) not in (int,float) or type(lng) not in (int,float) or not -90<=lat<=90 or not -180<=lng<=180:raise ValueError("Ubicación inválida.")
+        location={"lat":round(lat,6),"lng":round(lng,6)}
     expected=integer(x.get("expected_total"),0,10**14)
     fingerprint=json.dumps({**x,**({'account_id':account_id} if account_id else {})},sort_keys=True,ensure_ascii=False)
     with closing(connect()) as c, c:
@@ -90,9 +102,9 @@ def create(connect,x,account_id=None):
             o=json.loads(existing[1]);return receipt(c,o)
         _,d=snapshot(c);q=calculate(c,d,x,account_id)
         if q["total"]!=expected:raise ValueError("El total cambió. Revisa y cotiza nuevamente.")
-        if not q["pickup"] and not address:raise ValueError("Indica la dirección de entrega.")
+        if not q["pickup"] and not address and not (x.get("assisted") is True and location is not None):raise ValueError("Indica la dirección o ubicación de entrega.")
         ref="CTL-"+secrets.token_hex(8).upper()
-        o={**q,"document_issuer":documents.issuer(c),"account_id":account_id,"ref":ref,"name":name,"phone":phone,"address":address,"status":"Solicitado","payment":"Pendiente","created":int(time.time()),"history":[{"status":"Solicitado","at":int(time.time())}]}
+        o={**q,"document_issuer":documents.issuer(c),"account_id":account_id,"ref":ref,"name":name,"phone":phone,"address":address,"location":location,"notes":notes,"assisted":x.get("assisted") is True,"shipping_pending":x.get("assisted") is True and not q["pickup"],"status":"Solicitado","payment":"Pendiente","created":int(time.time()),"history":[{"status":"Solicitado","at":int(time.time())}]}
         quantities={l["id"]:l["qty"] for l in q["lines"] if l["stock_reserved"]}
         for p in d[PRODUCTS]:
             p["stock"]-=quantities.get(p["id"],0)
@@ -136,6 +148,14 @@ def change(connect,x,actor=None):
         o=json.loads(row[0])
         if status not in TRANSITIONS[o["status"]]:raise ValueError("Cambio de estado no permitido.")
         if (status=="Enviado" and o["pickup"]) or (status=="Listo para retiro" and not o["pickup"]):raise ValueError("Estado incompatible con entrega.")
+        if status=="Confirmado" and o.get("assisted"):
+            fee=integer(x.get("shipping",0 if o["pickup"] else None),0,10000000)
+            if o["pickup"] and fee:raise ValueError("El retiro no tiene tarifa de envío.")
+            o["shipping"]=fee
+            o["shipping_pending"]=False
+            o["total"]=o["subtotal"]-o.get("discount",0)+fee-o.get("shipping_discount",0)
+            o["operator_notes"]=string(x.get("operator_notes",""),500,False)
+            o["confirmed_by"]=actor or "owner"
         if status=="Entregado":
             paid=integer(x.get("received"),0,10**14)
             if paid!=o["total"]:raise ValueError("El importe recibido debe coincidir con el total.")
