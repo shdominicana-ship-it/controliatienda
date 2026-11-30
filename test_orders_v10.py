@@ -54,6 +54,24 @@ class OrdersTest(unittest.TestCase):
         o=cod.create(self.connect,{**self.req,'assisted':True,'delivery':'messenger','delivery_area':'dn','expected_total':180000})
         with self.assertRaises(ValueError):cod.change(self.connect,{'ref':o['ref'],'status':'Confirmado','shipping':0})
         self.assertEqual(cod.change(self.connect,{'ref':o['ref'],'status':'Confirmado'})['total'],180000)
+    def test_courier_collection_and_settlement(self):
+        o=cod.create(self.connect,{**self.req,'assisted':True,'delivery':'messenger','delivery_area':'dn','expected_total':180000})
+        ref=o['ref']
+        for st in ['Confirmado','En preparación']:cod.change(self.connect,{'ref':ref,'status':st})
+        with self.assertRaises(ValueError):cod.change(self.connect,{'ref':ref,'status':'Enviado'})
+        cod.change(self.connect,{'ref':ref,'action':'assign','courier':'Mensajero prueba'})
+        cod.change(self.connect,{'ref':ref,'status':'Enviado'})
+        cod.change(self.connect,{'ref':ref,'status':'Entregado','payment_pending':True})
+        with self.connect() as c:self.assertEqual(cod.dashboard(c)['delivered_due'],180000)
+        data={'ref':ref,'action':'payment','received':180000,'payment_method':'cash','cash_holder':'courier'}
+        cod.change(self.connect,data)
+        with self.assertRaises(ValueError):cod.change(self.connect,data)
+        with self.connect() as c:self.assertEqual(cod.dashboard(c)['unsettled_cash'],180000)
+        with self.assertRaises(ValueError):cod.change(self.connect,{'ref':ref,'action':'settle'},'staff')
+        cod.change(self.connect,{'ref':ref,'action':'settle'})
+        with self.assertRaises(ValueError):cod.change(self.connect,{'ref':ref,'action':'settle'})
+        with self.connect() as c:
+            stats=cod.dashboard(c);self.assertEqual(stats['unsettled_cash'],0);self.assertEqual(stats['daily']['settled'],180000)
     def test_quote_and_cancel(self):
         q=cod.quote(self.connect,self.req);self.assertEqual(q['total'],170000)
         o=cod.create(self.connect,self.req);self.assertEqual(self.stock(),1)

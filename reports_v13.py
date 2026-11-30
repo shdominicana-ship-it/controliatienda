@@ -68,12 +68,12 @@ def report(c,start,end):
     categories=defaultdict(lambda:{"qty":0,"net":0,"known_revenue":0,"known_cost":0,"unknown_revenue":0})
     for raw,private in c.execute("SELECT o.data,s.data FROM cod_orders o LEFT JOIN order_cost_snapshots s ON s.ref=o.ref"):
         o=json.loads(raw)
-        if o["status"] not in ("Entregado","Cancelado"):
+        if o["status"]!="Cancelado" and o.get("payment")!="Recibido":
             totals["pending_orders"]+=1;totals["pending_total"]+=o["total"]
         if o["status"]=="Cancelado":
             if any(h["status"]=="Cancelado" and t0<=h["at"]<t1 for h in o["history"]):totals["cancelled_orders"]+=1
         if o["status"]!="Entregado" or o.get("payment")!="Recibido":continue
-        delivered=next((h["at"] for h in reversed(o["history"]) if h["status"]=="Entregado"),None)
+        delivered=o.get("paid_at") or next((h["at"] for h in reversed(o["history"]) if h["status"]=="Entregado"),None)
         if delivered is None or not t0<=delivered<t1:continue
         md=o.get("discount",0);sd=o.get("shipping_discount",0)
         net=o["subtotal"]-md;ship=o["shipping"]-sd

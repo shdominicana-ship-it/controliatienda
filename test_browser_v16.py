@@ -283,6 +283,9 @@ with tempfile.TemporaryDirectory() as td:
             assert eligible.ok and eligible.json()==[]
             order=next(o for o in admin.request.get(base+"/api/admin/orders").json() if o["ref"]==ref)
             for status in ["Confirmado","En preparación","Enviado","Entregado"]:
+                if status=="Enviado":
+                    assigned=admin.request.post(base+"/api/admin/order",headers={"Origin":base,"X-CSRF-Token":csrf},data={"ref":ref,"action":"assign","courier":"Mensajero prueba"})
+                    assert assigned.ok,assigned.text()
                 changed=admin.request.post(base+"/api/admin/order",headers={"Origin":base,"X-CSRF-Token":csrf},data={"ref":ref,"status":status,**({"received":order["total"]} if status=="Entregado" else {"shipping":0} if status=="Confirmado" else {})})
                 assert changed.ok,changed.text()
             # Refresh tracking to observe paid status and submit a verified review.
