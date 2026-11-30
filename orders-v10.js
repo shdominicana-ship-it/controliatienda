@@ -6,7 +6,7 @@ const button=(text,action)=>{const n=el('button',text);n.type='button';n.classNa
 const cash=n=>money(n/100);
 const api=async(path,data)=>{const opts=data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':serverMode.csrf||''},body:JSON.stringify(data)};const res=await fetch(path,opts);const out=await res.json();if(!res.ok){const e=Error(out.error||'No se pudo completar la operación');e.status=res.status;throw e}return out};
 const field=(form,label,name,type='text',required=true)=>{const l=el('label',label),i=el('input');i.name=name;i.type=type;i.required=required;l.append(i);form.append(l);return i};
-const sel=(form,label,name)=>{const l=el('label',label),s=el('select');s.name=name;l.append(s);form.append(l);return s};
+const sel=(form,label,name)=>{const l=el('label',label),s=el('select');s.name=name;s.setAttribute('aria-label',label);l.append(s);form.append(l);return s};
 const option=(s,v,t)=>{const o=el('option',t);o.value=v;s.append(o)};
 const dialog=(title)=>{const d=el('dialog');d.className='v5dialog';const h=el('div');h.className='v5head';h.append(el('h2',title),button('Cerrar',()=>d.close()));d.append(h);document.body.append(d);return d};
 if(!serverMode.admin){
