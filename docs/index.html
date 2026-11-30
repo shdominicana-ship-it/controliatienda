@@ -151,6 +151,12 @@ if(!serverMode){try{if(localStorage.getItem("controlia-catalog-approved-2026")!=
  }}catch(e){}}
 
 
+// Apply newly assigned catalog photos to existing browsers without replacing custom photos.
+if(!serverMode){try{
+ const source=new Map(defaults.map(p=>[p.sku,p]));
+ const updated=products.map(p=>{const original=source.get(p.sku);if(!original||!original.image||p.image)return p;return {...p,image:original.image};});
+ if(updated.some((p,i)=>p!==products[i])){products=updated;localStorage.setItem("nexora-products-v2",JSON.stringify(products));}
+}catch(e){}}
 // Refresh only technical data once in browser demos; preserve prices, inventory, photos and later admin edits.
 if(!serverMode){try{if(localStorage.getItem("controlia-shelly-specs-2026-v1")!=="1"){
  const specs=new Map(defaults.map(p=>[p.sku,p]));
