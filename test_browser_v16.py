@@ -106,6 +106,14 @@ with tempfile.TemporaryDirectory() as td:
             guest=browser.new_context(viewport={"width":1440,"height":900})
             p=guest.new_page();errors=[];p.on("pageerror",lambda error:errors.append(str(error)))
             p.goto(base+"/",wait_until="domcontentloaded")
+            # Live search must work without Enter, including one-character queries.
+            search=p.locator("#search")
+            search.fill("E")
+            expect(p.locator("#catalogtitle")).to_have_text("Resultados de búsqueda")
+            search.fill("EM")
+            assert p.locator("#search").input_value()=="EM"
+            assert p.evaluate("searchScore({name:'Shelly EM',model:'EM'},'EM')>searchScore({name:'Relé',desc:'sistema'},'EM')")
+            search.fill("")
             expect(p.locator(".hero-photo-default")).to_be_attached()
             assert p.evaluate("window.CONTROLIA_SERVER.email_recovery") is False
             assert guest.request.post(base+"/api/recovery/request",headers={"Origin":base},data={"login":"noaccount"}).status==503
