@@ -1,5 +1,7 @@
 """CONTROLIA V10: transactional COD orders. Money stored in integer cents."""
 import json, secrets, re, time, hmac
+from datetime import datetime, timezone, timedelta
+RD=timezone(timedelta(hours=-4))
 from decimal import Decimal, ROUND_HALF_UP
 from contextlib import closing
 import promotions_v12 as promo
@@ -139,20 +141,55 @@ def track(c,x):
     return {"ref":o["ref"],"status":o["status"],"payment":o["payment"],"created":o["created"],"pickup":o["pickup"],"total":o["total"],"history":[{"status":h["status"],"at":h["at"]} for h in o["history"]]}
 def dashboard(c):
     counts={k:0 for k in TRANSITIONS}
-    due=0
+    due=0; today=datetime.now(RD).date(); daily={"delivered":0,"collected":0,"cash":0,"transfer":0,"unspecified":0,"settled":0}; unsettled=0; delivered_due=0
+    def is_today(at):
+        return bool(at and datetime.fromtimestamp(at,RD).date()==today)
     for (raw,) in c.execute("SELECT data FROM cod_orders"):
         o=json.loads(raw);counts[o["status"]]+=1
-        if o["payment"]=="Pendiente" and o["status"] not in ("Entregado","Cancelado"):due+=o["total"]
-    return {"counts":counts,"pending_payment":due}
+        if o["payment"]=="Pendiente" and o["status"]!="Cancelado":
+            due+=o["total"]
+            if o["status"]=="Entregado":delivered_due+=o["total"]
+        if o["status"]=="Entregado" and any(h["status"]=="Entregado" and is_today(h["at"]) for h in o["history"]):daily["delivered"]+=1
+        if o["payment"]=="Recibido":
+            at=o.get("paid_at") or next((h["at"] for h in reversed(o["history"]) if h["status"]=="Entregado"),None)
+            if is_today(at):
+                daily["collected"]+=o["received"]
+                method=o.get("payment_method","unspecified");daily[method if method in ("cash","transfer") else "unspecified"]+=o["received"]
+            if o.get("cash_holder")=="courier" and not o.get("settled_at"):unsettled+=o["received"]
+            if is_today(o.get("settled_at")):daily["settled"]+=o["received"]
+    return {"counts":counts,"pending_payment":due,"delivered_due":delivered_due,"unsettled_cash":unsettled,"daily":daily,"date":today.isoformat()}
 def list_orders(c):
     return [json.loads(r[0]) for r in c.execute("SELECT data FROM cod_orders ORDER BY rowid DESC LIMIT 500")]
+def record_payment(o,x,actor):
+    if o["payment"]!="Pendiente" or o["status"]!="Entregado":raise ValueError("Solo se puede registrar un cobro pendiente de un pedido entregado.")
+    paid=integer(x.get("received"),0,10**14)
+    if paid!=o["total"]:raise ValueError("El importe recibido debe coincidir con el total.")
+    method=x.get("payment_method","unspecified")
+    holder=x.get("cash_holder","store")
+    if method not in ("cash","transfer","unspecified"):raise ValueError("Método de pago inválido.")
+    if holder not in ("store","courier"):raise ValueError("Responsable del efectivo inválido.")
+    if holder=="courier" and (method!="cash" or o.get("delivery_method")!="messenger" or not o.get("courier")):raise ValueError("Solo el mensajero asignado puede tener efectivo pendiente de liquidación.")
+    o.update(payment="Recibido",received=paid,payment_method=method,cash_holder=holder,paid_at=int(time.time()),paid_by=actor or "owner")
 def change(connect,x,actor=None):
-    ref=string(x.get("ref"),80);status=string(x.get("status"),40)
+    ref=string(x.get("ref"),80);action=x.get("action","status");status=x.get("status")
+    if action not in ("status","assign","payment","settle"):raise ValueError("Acción inválida.")
+    if action=="status":status=string(status,40)
     with closing(connect()) as c,c:
         c.execute("BEGIN IMMEDIATE")
         row=c.execute("SELECT data FROM cod_orders WHERE ref=?",(ref,)).fetchone()
         if not row:raise ValueError("Pedido no encontrado.")
         o=json.loads(row[0])
+        if action!="status":
+            if action=="assign":
+                if o.get("delivery_method")!="messenger" or o["status"] not in ("Confirmado","En preparación","Enviado"):raise ValueError("Asignación no disponible para este pedido.")
+                o["courier"]=string(x.get("courier"),100);o["assigned_at"]=int(time.time());o["assigned_by"]=actor or "owner"
+            elif action=="payment":record_payment(o,x,actor)
+            else:
+                if actor is not None:raise ValueError("Solo administración puede liquidar efectivo.")
+                if o["payment"]!="Recibido" or o.get("cash_holder")!="courier" or o.get("settled_at"):raise ValueError("No hay efectivo pendiente de liquidar.")
+                o["settled_at"]=int(time.time());o["settled_by"]="owner"
+            c.execute("UPDATE cod_orders SET data=? WHERE ref=?",(json.dumps(o,ensure_ascii=False),ref))
+            return o
         if status not in TRANSITIONS[o["status"]]:raise ValueError("Cambio de estado no permitido.")
         if (status=="Enviado" and o["pickup"]) or (status=="Listo para retiro" and not o["pickup"]):raise ValueError("Estado incompatible con entrega.")
         if status=="Confirmado" and o.get("assisted"):
@@ -165,10 +202,10 @@ def change(connect,x,actor=None):
             o["total"]=o["subtotal"]-o.get("discount",0)+fee-o.get("shipping_discount",0)
             o["operator_notes"]=string(x.get("operator_notes",""),500,False)
             o["confirmed_by"]=actor or "owner"
+        if status=="Enviado" and o.get("delivery_method")=="messenger" and not o.get("courier"):raise ValueError("Asigna el mensajero antes de despachar.")
         if status=="Entregado":
-            paid=integer(x.get("received"),0,10**14)
-            if paid!=o["total"]:raise ValueError("El importe recibido debe coincidir con el total.")
-            o["payment"]="Recibido";o["received"]=paid
+            o["status"]="Entregado"
+            if x.get("payment_pending") is not True:record_payment(o,x,actor)
         if status=="Cancelado":
             _,d=snapshot(c);byid={p["id"]:p for p in d[PRODUCTS]}
             for l in o["lines"]:
