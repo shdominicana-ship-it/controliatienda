@@ -59,8 +59,8 @@ def save(c,rev,x):
     value=validate(c,x)
     cur=c.execute("UPDATE site_config SET revision=revision+1,data=? WHERE id=1 AND revision=?",(json.dumps(value,ensure_ascii=False),rev))
     return {"revision":rev+1,"data":value} if cur.rowcount==1 else None
-def meta(cfg):
+def meta(cfg,indexable=False):
     # Pilot is never indexed; title and description are editable for later deployment.
-    return '<meta name="robots" content="noindex,nofollow">'+('<meta name="description" content="'+escape(cfg["seo_description"],quote=True)+'">' if cfg["seo_description"] else '')
+    return ('' if indexable else '<meta name="robots" content="noindex,nofollow">')+('<meta name="description" content="'+escape(cfg["seo_description"],quote=True)+'">' if cfg["seo_description"] else '')
 def title(cfg,identity):
     return escape(cfg["seo_title"] or str(identity.get("name","CONTROLIA"))+" | Tienda online",quote=True)
