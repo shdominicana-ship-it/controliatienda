@@ -44,6 +44,16 @@ class OrdersTest(unittest.TestCase):
         with self.assertRaises(ValueError):cod.change(self.connect,{'ref':o['ref'],'status':'Confirmado'})
         updated=cod.change(self.connect,{'ref':o['ref'],'status':'Confirmado','shipping':25000})
         self.assertEqual(updated['total'],175000);self.assertFalse(updated['shipping_pending'])
+    def test_assisted_delivery_methods(self):
+        for mode,area,fee,pending in [('pickup',None,0,False),('uber',None,0,False),('messenger','dn',30000,False),('messenger','sde',30000,False),('messenger','other',0,True)]:
+            r={**self.req,'assisted':True,'delivery':mode,'delivery_area':area}
+            q=cod.quote(self.connect,r)
+            self.assertEqual(q['shipping'],fee);self.assertEqual(q['shipping_pending'],pending)
+            self.assertEqual(q['total'],150000+fee)
+        with self.assertRaises(ValueError):cod.quote(self.connect,{**self.req,'assisted':True,'delivery':'messenger','delivery_area':'invalid'})
+        o=cod.create(self.connect,{**self.req,'assisted':True,'delivery':'messenger','delivery_area':'dn','expected_total':180000})
+        with self.assertRaises(ValueError):cod.change(self.connect,{'ref':o['ref'],'status':'Confirmado','shipping':0})
+        self.assertEqual(cod.change(self.connect,{'ref':o['ref'],'status':'Confirmado'})['total'],180000)
     def test_quote_and_cancel(self):
         q=cod.quote(self.connect,self.req);self.assertEqual(q['total'],170000)
         o=cod.create(self.connect,self.req);self.assertEqual(self.stock(),1)
