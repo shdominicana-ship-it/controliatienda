@@ -60,3 +60,5 @@ jobs:
       - run: docker compose --env-file staging.env.example -f compose.staging.yml config --quiet
       - run: docker build -t controlia-staging:test .
       - run: docker compose --env-file production.env.example -f compose.production.yml config --quiet
+      - run: bash -n scripts/install-production.sh
+      - run: bash scripts/test-production-runtime.sh
