@@ -74,7 +74,7 @@ class DeploymentTests(unittest.TestCase):
             checks={x["key"]:x for x in result["checks"]}
             self.assertEqual(checks["models"]["status"],"pending")
             self.assertEqual(checks["issuer"]["status"],"pending")
-            self.assertEqual(checks["delivery"]["status"],"pending")
+            self.assertEqual(checks["delivery"]["status"],"pending" if not seed[cod.COD]["enabled"] else "ok")
             self.assertEqual(checks["offers"]["status"],"warning")
             self.assertEqual(c.total_changes,before)
         finally:c.close()
