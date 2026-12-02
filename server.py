@@ -170,9 +170,9 @@ def public_data(d,professional=False):
         by_id={p['id']:p for p in d['nexora-products-v2']}
         for p in result['nexora-products-v2']:
             src=by_id[p['id']];pro=src.get('proPrice')
-            if type(pro) in (int,float) and 0<pro<=src['price']:
+            if type(pro) in (int,float) and pro>0 and (src['price']==0 or pro<=src['price']):
                 retail=src['sale'] if 0<src.get('sale',0)<src['price'] else src['price']
-                p['professionalPrice']=min(retail,pro)
+                p['professionalPrice']=min(retail,pro) if retail>0 else pro
     return result
 
 def approved_professional(a):
