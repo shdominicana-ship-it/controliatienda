@@ -13,7 +13,7 @@ if(!server.admin){
  const original=detail;
  detail=function(id){
  const p=products.find(x=>x.id===id&&x.active!==false);if(!p)return;
- original(id);if(!p.variant_group)return;
+ original(id);if(!p.variant_group||cardVariantEnabled(p))return;
  const host=document.querySelector('#modalcontent .detailgrid>div:nth-child(2)');if(!host)return;
  host.querySelector('h2').textContent=p.variant_title;
  const available=family(p).filter(v=>v.active!==false);
