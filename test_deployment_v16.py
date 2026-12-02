@@ -60,7 +60,7 @@ class DeploymentTests(unittest.TestCase):
                 seed[orders.PRODUCTS][0].update(price=2000,sale=0,proPrice=1100,stock=4)
                 c.execute("INSERT INTO settings VALUES(1,7,?)",(json.dumps(seed),))
                 accounts.init(c);orders.init(c);media.init(c)
-                raw=b"\\xff\\xd8\\xfftest\\xff\\xd9"
+                raw=b"\xff\xd8\xfftest\xff\xd9"
                 url=media.store(c,"data:image/jpeg;base64,"+base64.b64encode(raw).decode())
                 zone=orders.save_zone(c,dict(name="Prueba",fee=0,free_from=None,enabled=True,pickup=True))
             credentials=dict(login="restore-test",name="Prueba",password="restore-test-password",kind="professional")
