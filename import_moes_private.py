@@ -67,7 +67,16 @@ def apply(c, private=None, commit=False):
                     p["proPrice"] = v
                     dealer += 1
         server.validate(d)
-        variants.protect_identity(old, d)
+        # Only trusted, exact old-to-new catalog model corrections may change a variant model.
+        identity_baseline = json.loads(json.dumps(old))
+        baseline_by_sku = {p.get("sku"): p for p in identity_baseline[cod.PRODUCTS]}
+        for change in delta["changes"]:
+            sku = change["sku"]
+            if "model" in change["next"]:
+                p = baseline_by_sku[sku]
+                if p.get("model", "") == change["old"]["model"] and products[sku].get("model") == change["next"]["model"]:
+                    p["model"] = change["next"]["model"]
+        variants.protect_identity(identity_baseline, d)
         cod.protect_reserved(c, d)
         media.validate_refs(c, d)
         if commit and (edits or dealer):
