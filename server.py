@@ -33,7 +33,7 @@ if _TEST_SEED and (os.environ.get('CONTROLIA_MODE','local')!='local' or not os.e
     raise RuntimeError('Los datos de prueba requieren modo local y una base de datos explícita.')
 SEED=json.loads((ROOT/('seed.test.json' if _TEST_SEED else 'seed.json')).read_text(encoding='utf-8'))
 DB=Path(os.environ.get('CONTROLIA_DB',ROOT/'data'/'controlia.sqlite3'))
-CATALOG_PHOTO=re.compile(r'/images/products/SHD-SH-\d{3}\.jpg')
+CATALOG_PHOTO=re.compile(r'/images/products/SHD-(?:SH|QY)-\d{3}\.jpg')
 MAX=4_000_000
 DEPLOY=deployment.settings()
 PUBLIC={'nexora-cats-v3','nexora-brands-v3','nexora-products-v2','nexora-identity-v2','nexora-hero-v3','controlia-store-contact-v4','controlia-store-content-v7','controlia-store-cod-v8'}
@@ -79,6 +79,20 @@ def init(password=None):
                     if (ROOT/new.lstrip('/')).is_file():
                         p['image']=new;changed=True
             if changed:c.execute('UPDATE settings SET revision=?,data=? WHERE id=1',(current_rev+1,json.dumps(current,ensure_ascii=False)))
+        if not _TEST_SEED:
+            c.execute('CREATE TABLE IF NOT EXISTS catalog_import_history (id TEXT PRIMARY KEY)')
+            if not c.execute("SELECT 1 FROM catalog_import_history WHERE id='qy-public-2026-11-23'").fetchone():
+                rev,raw=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
+                d=json.loads(raw)
+                known={p.get('sku') for p in d['nexora-products-v2']}
+                ids={p['id'] for p in d['nexora-products-v2']}
+                incoming=[p for p in SEED['nexora-products-v2'] if p.get('brand')=='Qyvix' and p['sku'] not in known]
+                if any(p['id'] in ids for p in incoming):raise ValueError('ID QYVIX ya utilizado')
+                if incoming:
+                    d['nexora-products-v2'].extend(incoming)
+                    validate(d)
+                    c.execute('UPDATE settings SET revision=?,data=? WHERE id=1',(rev+1,json.dumps(d,ensure_ascii=False)))
+                c.execute("INSERT INTO catalog_import_history VALUES('qy-public-2026-11-23')")
         if not c.execute('SELECT 1 FROM auth').fetchone():
             if not password and DEPLOY['secure']:raise ValueError('Define CONTROLIA_ADMIN_PASSWORD para inicializar el servidor.')
             password=password or getpass.getpass('Crea una contraseña de administrador (mínimo 12 caracteres): ')
