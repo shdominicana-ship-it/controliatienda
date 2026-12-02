@@ -49,8 +49,6 @@ jobs:
       - run: python test_browser_v16.py
       - run: python test_commercial_catalog.py
       - run: python test_qyvix_private.py
-      - run: python -m py_compile import_moes_private.py test_moes_private.py
-      - run: python test_moes_private.py
       - run: python test_launch_stability.py
       - name: Capturas de auditoría visual
         if: always()
@@ -65,3 +63,13 @@ jobs:
       - run: docker compose --env-file production.env.example -f compose.production.yml config --quiet
       - run: bash -n scripts/install-production.sh
       - run: bash scripts/test-production-runtime.sh
+
+  moes-import:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile import_moes_private.py test_moes_private.py
+      - run: python test_moes_private.py
