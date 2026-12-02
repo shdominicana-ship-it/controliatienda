@@ -1,0 +1,23 @@
+name: QYVIX - auditoría de fuentes y fotografías
+on:
+  push:
+    branches: [feature/qyvix-catalog-source]
+permissions:
+  contents: read
+jobs:
+  source-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow beautifulsoup4
+      - run: python scripts/audit_qyvix_website.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qyvix-website-audit
+          path: qyvix-audit/
+          retention-days: 14
