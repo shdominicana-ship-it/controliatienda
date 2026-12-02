@@ -24,6 +24,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install Pillow==12.0.0
       - run: python scripts/audit_moes_images.py demo/docs/index.html --output moes-image-audit.json --stage moes-image-stage
+      - run: python scripts/moes_contact_sheets.py moes-image-audit.json moes-image-stage moes-contact-sheets
       - name: Registrar referencias que necesitan corrección
         run: |
           python - <<'PY'
@@ -56,4 +57,5 @@ jobs:
           path: |
             moes-image-audit.json
             moes-image-stage/
+            moes-contact-sheets/
           retention-days: 14
