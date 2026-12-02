@@ -107,6 +107,20 @@ def init(password=None):
                     validate(d)
                     c.execute('UPDATE settings SET revision=?,data=? WHERE id=1',(rev+1,json.dumps(d,ensure_ascii=False)))
                 c.execute("INSERT INTO catalog_import_history VALUES('qy-specs-20261201-v1')")
+        # Prepare previously empty phone/accessory categories once, preserving admin customizations.
+        if not _TEST_SEED and not c.execute("SELECT 1 FROM catalog_import_history WHERE id='phone-taxonomy-v1'").fetchone():
+            rev,raw=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
+            d=json.loads(raw)
+            additions={'Celulares':['Smartphones','Teléfonos básicos'],'Accesorios':['Cargadores y adaptadores','Cables y conectores','Fundas y protectores','Protectores de pantalla','Baterías externas','Soportes para celulares','Otros accesorios']}
+            changed=False
+            for category in d['nexora-cats-v3']:
+                if category['name'] in additions and category.get('subs')==[]:
+                    category['subs']=additions[category['name']].copy()
+                    changed=True
+            if changed:
+                validate(d)
+                c.execute('UPDATE settings SET revision=?,data=? WHERE id=1',(rev+1,json.dumps(d,ensure_ascii=False)))
+            c.execute("INSERT INTO catalog_import_history VALUES('phone-taxonomy-v1')")
         if not c.execute('SELECT 1 FROM auth').fetchone():
             if not password and DEPLOY['secure']:raise ValueError('Define CONTROLIA_ADMIN_PASSWORD para inicializar el servidor.')
             password=password or getpass.getpass('Crea una contraseña de administrador (mínimo 12 caracteres): ')
