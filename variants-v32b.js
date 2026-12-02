@@ -66,13 +66,45 @@ function addQyvixColorPrep(){
  b.disabled=products.some(p=>p.variant_group==='0000000000000000000000000000100a')||products.filter(p=>p.brand==='Qyvix'&&p.variant_group==='0000000000000000000000000000000a').length!==4;
  section.append(b);body.append(section);
 }
+function qyvixAudit(list){
+ const rows=list.filter(p=>String(p.brand||'').trim().toLowerCase()==='qyvix'&&!p.variant_template_hidden);
+ const groups=new Map(),images=new Map(),skuMap=new Map();
+ for(const p of rows){
+  if(p.variant_group){if(!groups.has(p.variant_group))groups.set(p.variant_group,[]);groups.get(p.variant_group).push(p)}
+  if(p.image){if(!images.has(p.image))images.set(p.image,[]);images.get(p.image).push(p)}
+  const sku=String(p.sku||'').trim().toUpperCase();if(sku){if(!skuMap.has(sku))skuMap.set(sku,[]);skuMap.get(sku).push(p)}
+ }
+ const missing=rows.filter(p=>!p.image),duplicates=[...images.values()].filter(ps=>ps.length>1),duplicateSkus=[...skuMap.values()].filter(ps=>ps.length>1);
+ const familyIssues=[];
+ for(const ps of groups.values()){
+  const keys=Object.keys(ps[0].variant_options||{}).sort().join('|'),seen=new Set();
+  for(const p of ps){const opts=p.variant_options||{},axis=Object.keys(opts).sort();const key=JSON.stringify(axis.map(k=>[k,String(opts[k]).trim().toLowerCase()]));
+   if(axis.join('|')!==keys||!axis.length||axis.some(k=>!String(opts[k]??'').trim())||seen.has(key))familyIssues.push(p);
+   seen.add(key);
+  }
+ }
+ return {rows,groups,missing,duplicates,duplicateSkus,familyIssues};
+}
+function addQyvixAudit(choice){
+ const audit=qyvixAudit(products),section=el('details');section.className='variant-entry';
+ section.append(el('summary','Diagnóstico del catálogo Qyvix · '+audit.rows.length+' referencias · '+audit.groups.size+' familias'));
+ const intro=el('p',audit.missing.length+' sin fotografía · '+audit.duplicates.length+' grupos con imagen compartida · '+audit.duplicateSkus.length+' SKU repetidos · '+audit.familyIssues.length+' inconsistencias de variantes.');
+ section.append(intro,el('p','Revisión de datos actuales, no certifica resolución, disponibilidad física ni correspondencia visual. Las imágenes compartidas no son necesariamente errores.'));
+ const rowLink=(p,label)=>btn(label+' · '+p.sku+' · '+p.name+(p.active===false?' (oculto)':''),()=>{choice.value=(p.variant_group?'g:'+p.variant_group:'p:'+p.id);choice.onchange();choice.focus()});
+ const list=(title,ps)=>{if(!ps.length)return;const sub=el('div');sub.className='variant-admin';sub.append(el('strong',title));for(const p of ps)sub.append(rowLink(p,'Revisar'));section.append(sub)};
+ list('Fotografías pendientes',audit.missing);
+ list('SKU duplicados',audit.duplicateSkus.flat());
+ list('Combinaciones inconsistentes',audit.familyIssues);
+ list('Imágenes compartidas: comprobar si corresponden al producto',audit.duplicates.flat());
+ body.append(section);
+}
 function open(){
  d.showModal();body.replaceChildren();msg.textContent='';
  addQyvixColorPrep();
  body.append(el('p','Crea primero la ficha base en Productos. Luego define aquí únicamente las combinaciones que existen. La ficha base se oculta al crear las referencias individuales. No se transfiere automáticamente su inventario.'));
  const options=[['','Selecciona producto o familia']];const seen=new Set();
  for(const p of products){if(p.variant_group){if(seen.has(p.variant_group))continue;seen.add(p.variant_group);options.push(['g:'+p.variant_group,p.brand+' · '+p.variant_title+' (familia)'])}else if(!p.variant_template_hidden)options.push(['p:'+p.id,p.brand+' · '+p.name])}
- const choice=select(body,'Producto o familia',options,'');const editor=el('div');editor.className='variant-admin';body.append(editor);
+ const choice=select(body,'Producto o familia',options,'');addQyvixAudit(choice);const editor=el('div');editor.className='variant-admin';body.append(editor);
  choice.onchange=()=>{
  editor.replaceChildren();msg.textContent='';if(!choice.value)return;
  const existing=choice.value.startsWith('g:');const groupId=existing?choice.value.slice(2):Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
