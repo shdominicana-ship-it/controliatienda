@@ -93,6 +93,20 @@ def init(password=None):
                     validate(d)
                     c.execute('UPDATE settings SET revision=?,data=? WHERE id=1',(rev+1,json.dumps(d,ensure_ascii=False)))
                 c.execute("INSERT INTO catalog_import_history VALUES('qy-public-2026-11-23')")
+        if not _TEST_SEED:
+            if not c.execute("SELECT 1 FROM catalog_import_history WHERE id='qy-specs-20261201-v1'").fetchone():
+                delta=json.loads((ROOT/'catalog-qyvix-specs-v1-delta.json').read_text(encoding='utf-8'))
+                rev,raw=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
+                d=json.loads(raw);changed=False
+                for p in d['nexora-products-v2']:
+                    if p.get('brand')!='Qyvix':continue
+                    for k,v in delta.get(p.get('sku'),{}).items():
+                        if p.get(k,'')==v['old']:
+                            p[k]=v['new'];changed=True
+                if changed:
+                    validate(d)
+                    c.execute('UPDATE settings SET revision=?,data=? WHERE id=1',(rev+1,json.dumps(d,ensure_ascii=False)))
+                c.execute("INSERT INTO catalog_import_history VALUES('qy-specs-20261201-v1')")
         if not c.execute('SELECT 1 FROM auth').fetchone():
             if not password and DEPLOY['secure']:raise ValueError('Define CONTROLIA_ADMIN_PASSWORD para inicializar el servidor.')
             password=password or getpass.getpass('Crea una contraseña de administrador (mínimo 12 caracteres): ')
