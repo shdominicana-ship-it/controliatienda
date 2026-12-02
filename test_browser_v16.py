@@ -56,6 +56,24 @@ with tempfile.TemporaryDirectory() as td:
             expect(m.locator("#codheadline")).to_be_visible()
             expect(m.locator("#cartbtn")).to_be_visible()
             assert not errors,errors
+            # Comprobar los recursos reales del servidor y el encabezado en cuatro tamaños.
+            for width,height in ((1440,900),(1024,768),(768,1024),(390,844)):
+                ctx=browser.new_context(viewport={"width":width,"height":height},reduced_motion="reduce")
+                visual=ctx.new_page();js_errors=[]
+                visual.on("pageerror",lambda error:js_errors.append(str(error)))
+                visual.goto(base+"/",wait_until="domcontentloaded")
+                expect(visual.locator(".logo img.official-brand").first).to_be_visible()
+                expect(visual.locator(".controlia-language .language-trigger")).to_be_visible()
+                expect(visual.locator(".hero-rotation")).to_be_visible()
+                assert visual.locator(".logo img.official-brand").first.evaluate("(e)=>e.complete && e.naturalWidth>0")
+                assert visual.evaluate("document.documentElement.scrollWidth <= innerWidth+2"),width
+                for asset in ("logo-controlia-06.svg","banners-v22.js","store-i18n-v29a.js"):
+                    assert ctx.request.get(base+"/"+asset).ok,asset
+                assert ctx.request.get(base+"/seed.json").status==404
+                assert ctx.request.get(base+"/server.py").status==404
+                assert ctx.request.get(base+"/docs/index.html").status==404
+                assert not js_errors,js_errors
+                ctx.close()
             browser.close()
             print("PASS: navegador escritorio/móvil, administración y pedido contra entrega")
     finally:
