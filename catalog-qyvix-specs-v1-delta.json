@@ -1,0 +1,710 @@
+{
+  "SHD-QY-010": {
+    "desc": {
+      "old": "Interruptor táctil para controlar la iluminación desde Tuya Smart o Smart Life. Permite temporizadores y automatizaciones.",
+      "new": "Interruptor táctil Wi-Fi para automatizar la iluminación."
+    },
+    "tech": {
+      "old": "Instalación con neutro o capacitor según la ficha del proveedor. La cantidad de botones se selecciona en la ficha.",
+      "new": "Horarios, escenas y control remoto. Instalación con neutro o capacitor suministrado, según conexión."
+    }
+  },
+  "SHD-QY-011": {
+    "desc": {
+      "old": "Interruptor táctil para controlar la iluminación desde Tuya Smart o Smart Life. Permite temporizadores y automatizaciones.",
+      "new": "Interruptor táctil Wi-Fi para automatizar la iluminación."
+    },
+    "tech": {
+      "old": "Instalación con neutro o capacitor según la ficha del proveedor. La cantidad de botones se selecciona en la ficha.",
+      "new": "Horarios, escenas y control remoto. Instalación con neutro o capacitor suministrado, según conexión."
+    }
+  },
+  "SHD-QY-012": {
+    "desc": {
+      "old": "Interruptor táctil para controlar la iluminación desde Tuya Smart o Smart Life. Permite temporizadores y automatizaciones.",
+      "new": "Interruptor táctil Wi-Fi para automatizar la iluminación."
+    },
+    "tech": {
+      "old": "Instalación con neutro o capacitor según la ficha del proveedor. La cantidad de botones se selecciona en la ficha.",
+      "new": "Horarios, escenas y control remoto. Instalación con neutro o capacitor suministrado, según conexión."
+    }
+  },
+  "SHD-QY-013": {
+    "desc": {
+      "old": "Interruptor táctil para controlar la iluminación desde Tuya Smart o Smart Life. Permite temporizadores y automatizaciones.",
+      "new": "Interruptor táctil Wi-Fi para automatizar la iluminación."
+    },
+    "tech": {
+      "old": "Instalación con neutro o capacitor según la ficha del proveedor. La cantidad de botones se selecciona en la ficha.",
+      "new": "Horarios, escenas y control remoto. Instalación con neutro o capacitor suministrado, según conexión."
+    }
+  },
+  "SHD-QY-014": {
+    "desc": {
+      "old": "Interruptor táctil de vidrio templado con control Zigbee, requiere hub Tuya compatible.",
+      "new": "Interruptor táctil de vidrio para iluminación mediante Zigbee."
+    },
+    "tech": {
+      "old": "La ficha del proveedor indica relé de 10 A, neutro obligatorio y función repetidor Zigbee.",
+      "new": "Relé de 10 A indicado por proveedor; neutro obligatorio. Retransmite la señal Zigbee. Verificar carga admisible según circuito."
+    },
+    "voltage": {
+      "old": "",
+      "new": "110/220 V"
+    }
+  },
+  "SHD-QY-015": {
+    "desc": {
+      "old": "Interruptor táctil de vidrio templado con control Zigbee, requiere hub Tuya compatible.",
+      "new": "Interruptor táctil de vidrio para iluminación mediante Zigbee."
+    },
+    "tech": {
+      "old": "La ficha del proveedor indica relé de 10 A, neutro obligatorio y función repetidor Zigbee.",
+      "new": "Relé de 10 A indicado por proveedor; neutro obligatorio. Retransmite la señal Zigbee. Verificar carga admisible según circuito."
+    },
+    "voltage": {
+      "old": "",
+      "new": "110/220 V"
+    }
+  },
+  "SHD-QY-016": {
+    "desc": {
+      "old": "Interruptor táctil de vidrio templado con control Zigbee, requiere hub Tuya compatible.",
+      "new": "Interruptor táctil de vidrio para iluminación mediante Zigbee."
+    },
+    "tech": {
+      "old": "La ficha del proveedor indica relé de 10 A, neutro obligatorio y función repetidor Zigbee.",
+      "new": "Relé de 10 A indicado por proveedor; neutro obligatorio. Retransmite la señal Zigbee. Verificar carga admisible según circuito."
+    },
+    "voltage": {
+      "old": "",
+      "new": "110/220 V"
+    }
+  },
+  "SHD-QY-017": {
+    "desc": {
+      "old": "Interruptor táctil de vidrio templado con control Zigbee, requiere hub Tuya compatible.",
+      "new": "Interruptor táctil de vidrio para iluminación mediante Zigbee."
+    },
+    "tech": {
+      "old": "La ficha del proveedor indica relé de 10 A, neutro obligatorio y función repetidor Zigbee.",
+      "new": "Relé de 10 A indicado por proveedor; neutro obligatorio. Retransmite la señal Zigbee. Verificar carga admisible según circuito."
+    },
+    "voltage": {
+      "old": "",
+      "new": "110/220 V"
+    }
+  },
+  "SHD-QY-018": {
+    "desc": {
+      "old": "Interruptor táctil de vidrio templado con control Zigbee, requiere hub Tuya compatible.",
+      "new": "Interruptor táctil de vidrio para iluminación mediante Zigbee."
+    },
+    "tech": {
+      "old": "La ficha del proveedor indica relé de 10 A, neutro obligatorio y función repetidor Zigbee.",
+      "new": "Relé de 10 A indicado por proveedor; neutro obligatorio. Retransmite la señal Zigbee. Verificar carga admisible según circuito."
+    },
+    "voltage": {
+      "old": "",
+      "new": "110/220 V"
+    }
+  },
+  "SHD-QY-019": {
+    "desc": {
+      "old": "Interruptor táctil de vidrio templado con control Zigbee, requiere hub Tuya compatible.",
+      "new": "Interruptor táctil de vidrio para iluminación mediante Zigbee."
+    },
+    "tech": {
+      "old": "La ficha del proveedor indica relé de 10 A, neutro obligatorio y función repetidor Zigbee.",
+      "new": "Relé de 10 A indicado por proveedor; neutro obligatorio. Retransmite la señal Zigbee. Verificar carga admisible según circuito."
+    },
+    "voltage": {
+      "old": "",
+      "new": "110/220 V"
+    }
+  },
+  "SHD-QY-020": {
+    "desc": {
+      "old": "Atenuador Zigbee 118 × 72 mm 1 botón blanco. Referencia del catálogo comercial QYVIX.",
+      "new": "Regulador táctil para luminarias compatibles con atenuación."
+    },
+    "tech": {
+      "old": "118*72mm Dimmer Switch 1 gang White",
+      "new": "Brillo ajustable de 0 a 100 %. Requiere neutro y concentrador Zigbee Tuya. Comprobar compatibilidad de la lámpara."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    }
+  },
+  "SHD-QY-021": {
+    "desc": {
+      "old": "Atenuador Zigbee 118 × 72 mm 1 botón negro. Referencia del catálogo comercial QYVIX.",
+      "new": "Regulador táctil para luminarias compatibles con atenuación."
+    },
+    "tech": {
+      "old": "118*72mm Zigbee Dimmer Switch 1 gang Black",
+      "new": "Brillo ajustable de 0 a 100 %. Requiere neutro y concentrador Zigbee Tuya. Comprobar compatibilidad de la lámpara."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    }
+  },
+  "SHD-QY-022": {
+    "desc": {
+      "old": "Atenuador Zigbee 118 × 72 mm 2 botones blanco. Referencia del catálogo comercial QYVIX.",
+      "new": "Regulador táctil para luminarias compatibles con atenuación."
+    },
+    "tech": {
+      "old": "118*72mm Dimmer Switch 2 gang White",
+      "new": "Brillo ajustable de 0 a 100 %. Requiere neutro y concentrador Zigbee Tuya. Comprobar compatibilidad de la lámpara."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    }
+  },
+  "SHD-QY-023": {
+    "desc": {
+      "old": "Atenuador Zigbee 118 × 72 mm 2 botones negro. Referencia del catálogo comercial QYVIX.",
+      "new": "Regulador táctil para luminarias compatibles con atenuación."
+    },
+    "tech": {
+      "old": "118*72mm Zigbee Dimmer Switch 2 gang Black",
+      "new": "Brillo ajustable de 0 a 100 %. Requiere neutro y concentrador Zigbee Tuya. Comprobar compatibilidad de la lámpara."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    }
+  },
+  "SHD-QY-024": {
+    "desc": {
+      "old": "Interruptor Wi-Fi de luz y abanico 5 niveles blanco. Referencia del catálogo comercial QYVIX.",
+      "new": "Control combinado para luz y ventilador de techo."
+    },
+    "tech": {
+      "old": "Wifi Fan+Light switch; 5Lv US White",
+      "new": "Cinco niveles de velocidad, asociación de tres vías y emparejamiento inicial mediante Bluetooth."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "No"
+    }
+  },
+  "SHD-QY-025": {
+    "desc": {
+      "old": "Interruptor Wi-Fi de luz y abanico 5 niveles negro. Referencia del catálogo comercial QYVIX.",
+      "new": "Control combinado para luz y ventilador de techo."
+    },
+    "tech": {
+      "old": "Wifi Fan+Light switch; 5Lv US Black",
+      "new": "Cinco niveles de velocidad, asociación de tres vías y emparejamiento inicial mediante Bluetooth."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "No"
+    }
+  },
+  "SHD-QY-026": {
+    "desc": {
+      "old": "Interruptor de calentador de agua Wi-Fi 40 A. Referencia del catálogo comercial QYVIX.",
+      "new": "Interruptor de alta corriente para programar el calentador de agua."
+    },
+    "tech": {
+      "old": "Switch Calentador de Agua 40A",
+      "new": "Corriente nominal indicada de 40 A. Dimensionar conductores, carga y protecciones según instalación."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "No"
+    },
+    "voltage": {
+      "old": "",
+      "new": "110/220 V"
+    }
+  },
+  "SHD-QY-033": {
+    "desc": {
+      "old": "Interruptor de escenas Zigbee 2 botones 6 escenas blanco. Referencia del catálogo comercial QYVIX.",
+      "new": "Pulsador inalámbrico para activar escenas y automatizaciones."
+    },
+    "tech": {
+      "old": "Scene Switch 2gang 6 Scenes white",
+      "new": "Botones mecánicos alimentados por batería. No sustituye un relé de potencia."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    },
+    "voltage": {
+      "old": "",
+      "new": "Batería"
+    }
+  },
+  "SHD-QY-034": {
+    "desc": {
+      "old": "Interruptor de escenas Zigbee 4 botones 12 escenas blanco. Referencia del catálogo comercial QYVIX.",
+      "new": "Pulsador inalámbrico para activar escenas y automatizaciones."
+    },
+    "tech": {
+      "old": "Zigbee Scene Switch 4gang 12 Scenes white",
+      "new": "Botones mecánicos alimentados por batería. No sustituye un relé de potencia."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    },
+    "voltage": {
+      "old": "",
+      "new": "Batería"
+    }
+  },
+  "SHD-QY-035": {
+    "desc": {
+      "old": "Interruptor de escenas Zigbee 4 botones 12 escenas gris. Referencia del catálogo comercial QYVIX.",
+      "new": "Pulsador inalámbrico para activar escenas y automatizaciones."
+    },
+    "tech": {
+      "old": "Zigbee Scene Switch 4gang 12 Scenes grey",
+      "new": "Botones mecánicos alimentados por batería. No sustituye un relé de potencia."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    },
+    "voltage": {
+      "old": "",
+      "new": "Batería"
+    }
+  },
+  "SHD-QY-036": {
+    "desc": {
+      "old": "Perilla de escenas y atenuación Zigbee. Referencia del catálogo comercial QYVIX.",
+      "new": "Perilla inalámbrica para manejar escenas y luminarias inteligentes compatibles."
+    },
+    "tech": {
+      "old": "Zigbee Scene + Dimmer Knob Switch",
+      "new": "Pulsación para encendido y apagado; giro para brillo y combinaciones para temperatura de color."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    }
+  },
+  "SHD-QY-037": {
+    "desc": {
+      "old": "Módulo interruptor Zigbee 1 canal. Referencia del catálogo comercial QYVIX.",
+      "new": "Módulo empotrable para automatizar circuitos de iluminación por Zigbee."
+    },
+    "tech": {
+      "old": "Zigbee switch module 1gang",
+      "new": "Control desde aplicación y función repetidora de señal Zigbee; alcance según instalación."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    }
+  },
+  "SHD-QY-038": {
+    "desc": {
+      "old": "Módulo interruptor Zigbee 2 canales. Referencia del catálogo comercial QYVIX.",
+      "new": "Módulo empotrable para automatizar circuitos de iluminación por Zigbee."
+    },
+    "tech": {
+      "old": "Zigbee switch module 2gang",
+      "new": "Control desde aplicación y función repetidora de señal Zigbee; alcance según instalación."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    }
+  },
+  "SHD-QY-040": {
+    "desc": {
+      "old": "Medidor de consumo Wi-Fi 2 canales. Referencia del catálogo comercial QYVIX.",
+      "new": "Medidor bifásico para supervisar dos líneas eléctricas de manera independiente."
+    },
+    "tech": {
+      "old": "Modulo Medidor 2 canal",
+      "new": "Mide tensión, frecuencia, potencia y energía acumulada en kWh; historial en aplicación."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "No"
+    },
+    "voltage": {
+      "old": "",
+      "new": "110 V (alimentación del medidor)"
+    }
+  },
+  "SHD-QY-047": {
+    "desc": {
+      "old": "Control remoto IR + RF Wi-Fi. Referencia del catálogo comercial QYVIX.",
+      "new": "Control Wi-Fi para transmitir órdenes IR y RF a equipos compatibles."
+    },
+    "tech": {
+      "old": "Control IR + RF",
+      "new": "Radiofrecuencia de 315/433 MHz según proveedor. Verificar codificación y mando original; no se garantiza compatibilidad con códigos variables."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "No"
+    }
+  },
+  "SHD-QY-048": {
+    "desc": {
+      "old": "Control remoto Wi-Fi con sensor de temperatura y humedad. Referencia del catálogo comercial QYVIX.",
+      "new": "Control IR para climatización y aparatos compatibles con medición ambiental."
+    },
+    "tech": {
+      "old": "Remote Control with Temperature and humidity Sensor",
+      "new": "Pantalla LCD con reloj, sensor de temperatura y humedad; Wi-Fi 2.4 GHz y Bluetooth para emparejamiento."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "No"
+    },
+    "protocols": {
+      "old": "Wi-Fi",
+      "new": "Wi-Fi, Infrarrojo"
+    }
+  },
+  "SHD-QY-049": {
+    "desc": {
+      "old": "Termostato controlador IR para aire acondicionado Wi-Fi. Referencia del catálogo comercial QYVIX.",
+      "new": "Controlador táctil de aire acondicionado por infrarrojos."
+    },
+    "tech": {
+      "old": "Wifi IR Thermostat AC Controller",
+      "new": "Selección de modo, temperatura y velocidad; sensor ambiental, límites de consigna, aviso de limpieza y aprendizaje IR."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "No"
+    },
+    "voltage": {
+      "old": "",
+      "new": "USB"
+    }
+  },
+  "SHD-QY-050": {
+    "desc": {
+      "old": "Motor de cadena para cortina enrollable Zigbee. Referencia del catálogo comercial QYVIX.",
+      "new": "Accionamiento para persianas enrollables de cadena continua."
+    },
+    "tech": {
+      "old": "Chain Roller Blind Controller US plug",
+      "new": "Permite ajustar posiciones límite y horarios. Batería recargable según proveedor; verificar tipo de cadena."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    }
+  },
+  "SHD-QY-051": {
+    "desc": {
+      "old": "Motor inteligente de cortina 3 en 1 Wi-Fi. Referencia del catálogo comercial QYVIX.",
+      "new": "Motor recargable de cortinas con adaptadores de barra o riel."
+    },
+    "tech": {
+      "old": "Motor de Cortina 3 en 1",
+      "new": "Control mediante aplicación móvil, sensor de luz y tres adaptadores. Comprobar el sistema de montaje."
+    },
+    "voltage": {
+      "old": "",
+      "new": "Batería recargable"
+    }
+  },
+  "SHD-QY-052": {
+    "desc": {
+      "old": "Sensor de movimiento PIR Zigbee. Referencia del catálogo comercial QYVIX.",
+      "new": "Detector PIR para avisos de movimiento y automatizaciones de luces."
+    },
+    "tech": {
+      "old": "Zigbee PIR Human Motion Sensor",
+      "new": "Alcance declarado de 3–7 m y ángulo ajustable de 120–150°. Autonomía anunciada de hasta dos años según uso."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    },
+    "voltage": {
+      "old": "",
+      "new": "Batería"
+    }
+  },
+  "SHD-QY-054": {
+    "desc": {
+      "old": "Sensor de presencia Wi-Fi 24 GHz USB. Referencia del catálogo comercial QYVIX.",
+      "new": "Detector de presencia por radar de 24 GHz para automatizaciones de ocupación."
+    },
+    "tech": {
+      "old": "Human Sensor 24Ghz (USB Cable)",
+      "new": "Alcance indicado superior a 6 m y campo ajustable de 60–180°. Conexión Wi-Fi directa."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "No"
+    },
+    "voltage": {
+      "old": "",
+      "new": "USB"
+    }
+  },
+  "SHD-QY-055": {
+    "desc": {
+      "old": "Sensor de presencia Zigbee 24 GHz a batería. Referencia del catálogo comercial QYVIX.",
+      "new": "Detector de presencia a batería que combina PIR y radar de 24 GHz."
+    },
+    "tech": {
+      "old": "Human Sensor 24 Ghz Zigbee - Bateria",
+      "new": "Alcance indicado superior a 6 m; ángulo de 60–180°. Instalación inalámbrica."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    },
+    "voltage": {
+      "old": "",
+      "new": "2 pilas AA"
+    }
+  },
+  "SHD-QY-056": {
+    "desc": {
+      "old": "Sensor de puerta y ventana Zigbee. Referencia del catálogo comercial QYVIX.",
+      "new": "Contacto magnético para detectar apertura y cierre de puertas y ventanas."
+    },
+    "tech": {
+      "old": "Zigbee Gate Sensor",
+      "new": "Avisos de estado y automatizaciones. Autonomía anunciada de hasta 12 meses según condiciones."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    },
+    "voltage": {
+      "old": "",
+      "new": "Batería CR2032"
+    }
+  },
+  "SHD-QY-057": {
+    "desc": {
+      "old": "Sensor de vibración Zigbee. Referencia del catálogo comercial QYVIX.",
+      "new": "Sensor para detectar vibraciones y generar avisos o automatizaciones."
+    },
+    "tech": {
+      "old": "Zigbee Vibration Sensor",
+      "new": "Sensibilidad ajustable, indicador rojo y aviso de batería baja."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    },
+    "voltage": {
+      "old": "",
+      "new": "Batería"
+    }
+  },
+  "SHD-QY-058": {
+    "desc": {
+      "old": "Sensor de fuga de agua Zigbee. Referencia del catálogo comercial QYVIX.",
+      "new": "Sensor de detección de agua para avisar de posibles fugas."
+    },
+    "tech": {
+      "old": "Zigbee Water Leakage Detector",
+      "new": "Historial de eventos y automatizaciones con equipos compatibles. Alimentación a batería."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    },
+    "voltage": {
+      "old": "",
+      "new": "Batería"
+    }
+  },
+  "SHD-QY-059": {
+    "desc": {
+      "old": "Sensor de gas natural Zigbee. Referencia del catálogo comercial QYVIX.",
+      "new": "Detector de fugas de gas con alarma local y aviso remoto mediante hub."
+    },
+    "tech": {
+      "old": "Zigbee Natural Gas Sensor",
+      "new": "Alarma indicada de 70 dB; rango declarado 0–100 % LEL. Verificar gas objetivo y certificaciones; no sustituye los dispositivos exigidos por norma."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart"
+    },
+    "hub": {
+      "old": "",
+      "new": "Sí"
+    },
+    "voltage": {
+      "old": "",
+      "new": "USB"
+    }
+  },
+  "SHD-QY-064": {
+    "desc": {
+      "old": "Gateway Zigbee (Matter). Referencia del catálogo comercial QYVIX.",
+      "new": "Concentrador para vincular dispositivos Zigbee con ecosistemas Matter compatibles."
+    },
+    "tech": {
+      "old": "Zigbee Gateway (Matter)",
+      "new": "La ficha Gateway Pro del proveedor indica red cableada y hasta 128 subdispositivos; el PDF menciona Wi-Fi. Confirmar la versión antes de instalar."
+    },
+    "protocols": {
+      "old": "Wi-Fi, Zigbee, Matter",
+      "new": "Zigbee, Matter"
+    }
+  },
+  "SHD-QY-065": {
+    "desc": {
+      "old": "Hub inalámbrico Zigbee + BLE. Referencia del catálogo comercial QYVIX.",
+      "new": "Hub compacto de equipos Zigbee y Bluetooth compatibles con Tuya."
+    },
+    "tech": {
+      "old": "Wireless Zigbee + BLE Hub",
+      "new": "Gestiona grupos, escenas y subdispositivos desde una aplicación."
+    },
+    "platforms": {
+      "old": "",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "No"
+    }
+  },
+  "SHD-QY-069": {
+    "desc": {
+      "old": "Enchufe Matter Wi-Fi 15 A con medición. Referencia del catálogo comercial QYVIX.",
+      "new": "Enchufe Matter Wi-Fi con medición del consumo eléctrico."
+    },
+    "tech": {
+      "old": "Matter Wifi US Plug 15A with power monitor",
+      "new": "Capacidad nominal indicada de 15 A y programación de horarios. La integración Matter requiere un controlador compatible."
+    },
+    "hub": {
+      "old": "",
+      "new": "Controlador Matter"
+    }
+  },
+  "SHD-QY-080": {
+    "desc": {
+      "old": "Motor de válvula de agua/gas Wi-Fi Tuya. Referencia del catálogo comercial QYVIX.",
+      "new": "Motor para accionar válvulas compatibles mediante automatizaciones."
+    },
+    "tech": {
+      "old": "Motor de Valvula de Agua/Gas WiFi Tuya",
+      "new": "Protección IP65 y accionamiento manual según proveedor. Para gas, verificar autorización específica e instalación profesional."
+    },
+    "platforms": {
+      "old": "Tuya Smart",
+      "new": "Tuya Smart, Alexa, Google Home"
+    },
+    "hub": {
+      "old": "",
+      "new": "No"
+    }
+  }
+}

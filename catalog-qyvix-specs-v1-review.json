@@ -1,0 +1,653 @@
+{
+  "date": "2026-12-01",
+  "scope": "Supplier facts; not manufacturer certification",
+  "reviewed": [
+    {
+      "sku": "SHD-QY-010",
+      "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-wifi/",
+      "fields": [
+        "desc",
+        "tech"
+      ]
+    },
+    {
+      "sku": "SHD-QY-011",
+      "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-wifi/",
+      "fields": [
+        "desc",
+        "tech"
+      ]
+    },
+    {
+      "sku": "SHD-QY-012",
+      "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-wifi/",
+      "fields": [
+        "desc",
+        "tech"
+      ]
+    },
+    {
+      "sku": "SHD-QY-013",
+      "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-wifi/",
+      "fields": [
+        "desc",
+        "tech"
+      ]
+    },
+    {
+      "sku": "SHD-QY-014",
+      "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-015",
+      "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-016",
+      "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-017",
+      "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-018",
+      "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-019",
+      "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-020",
+      "source": "https://technogar-rd.com/product/atenuador-tactil-inteligente-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-021",
+      "source": "https://technogar-rd.com/product/atenuador-tactil-inteligente-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-022",
+      "source": "https://technogar-rd.com/product/atenuador-tactil-inteligente-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-023",
+      "source": "https://technogar-rd.com/product/atenuador-tactil-inteligente-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-024",
+      "source": "https://technogar-rd.com/product/interruptor-para-luz-y-abanico/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-025",
+      "source": "https://technogar-rd.com/product/interruptor-para-luz-y-abanico/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-026",
+      "source": "https://technogar-rd.com/product/interruptor-calentador-wifi/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-033",
+      "source": "https://technogar-rd.com/product/interruptor-de-escenas-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-034",
+      "source": "https://technogar-rd.com/product/interruptor-de-escenas-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-035",
+      "source": "https://technogar-rd.com/product/interruptor-de-escenas-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-036",
+      "source": "https://technogar-rd.com/product/boton-perilla-de-escenas-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-037",
+      "source": "https://technogar-rd.com/product/modulo-inteligente-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-038",
+      "source": "https://technogar-rd.com/product/modulo-inteligente-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-040",
+      "source": "https://technogar-rd.com/product/medidor-de-consumo-wifi-dual-channel-bifasico/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-047",
+      "source": "https://technogar-rd.com/product/control-ir-rf-shutter-porton/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-048",
+      "source": "https://technogar-rd.com/product/termostato-control-ir/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "protocols"
+      ]
+    },
+    {
+      "sku": "SHD-QY-049",
+      "source": "https://technogar-rd.com/product/controlador-de-aire-acondicionado-inteligente-wifi-tuya/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-050",
+      "source": "https://technogar-rd.com/product/motor-inteligente-de-cortina-enrollable/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-051",
+      "source": "https://technogar-rd.com/product/motor-inteligente-de-cortina-3-en-1/",
+      "fields": [
+        "desc",
+        "tech",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-052",
+      "source": "https://technogar-rd.com/product/sensor-de-movimiento-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-054",
+      "source": "https://technogar-rd.com/product/sensor-de-presencia-wifi-24ghz-mmwave/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-055",
+      "source": "https://technogar-rd.com/product/sensor-de-presencia-zigbee-3-0-con-bateria-pir-mmwave/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-056",
+      "source": "https://technogar-rd.com/product/sensor-de-puerta-ventana-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-057",
+      "source": "https://technogar-rd.com/product/sensor-de-vibracion-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-058",
+      "source": "https://technogar-rd.com/product/sensor-de-fuga-de-agua-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-059",
+      "source": "https://technogar-rd.com/product/sensor-de-fugas-de-gas-zigbee-3-0/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub",
+        "voltage"
+      ]
+    },
+    {
+      "sku": "SHD-QY-064",
+      "source": "https://technogar-rd.com/product/gateway-hub-pro/",
+      "fields": [
+        "desc",
+        "tech",
+        "protocols"
+      ]
+    },
+    {
+      "sku": "SHD-QY-065",
+      "source": "https://technogar-rd.com/product/zigbee-gateway-mini/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-069",
+      "source": "https://technogar-rd.com/product/enchufe-inteligente-15a-matter/",
+      "fields": [
+        "desc",
+        "tech",
+        "hub"
+      ]
+    },
+    {
+      "sku": "SHD-QY-080",
+      "source": "https://technogar-rd.com/product/motor-de-valvula-wifi/",
+      "fields": [
+        "desc",
+        "tech",
+        "platforms",
+        "hub"
+      ]
+    }
+  ],
+  "remaining": [
+    {
+      "sku": "SHD-QY-001",
+      "source": "https://technogar-rd.com/product/bocina-6-en-1-bluetooth-carga-inalambrica-y-mas/"
+    },
+    {
+      "sku": "SHD-QY-002",
+      "source": "https://technogar-rd.com/product/localizador-inteligente-tipo-tarjeta-y-boton/"
+    },
+    {
+      "sku": "SHD-QY-003",
+      "source": "https://technogar-rd.com/product/localizador-inteligente-tipo-tarjeta-y-boton/"
+    },
+    {
+      "sku": "SHD-QY-004",
+      "source": "https://technogar-rd.com/product/robot-aspiradora-con-mapeo/"
+    },
+    {
+      "sku": "SHD-QY-005",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-006",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-007",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-008",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-009",
+      "source": "https://technogar-rd.com/product/bombillo-inteligente-wifi-9w-2-pack/"
+    },
+    {
+      "sku": "SHD-QY-027",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-028",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-029",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-030",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-031",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-032",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-039",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-041",
+      "source": "https://technogar-rd.com/product/breaker-inteligente-wifi/"
+    },
+    {
+      "sku": "SHD-QY-042",
+      "source": "https://technogar-rd.com/product/breaker-inteligente-diferencial-de-2p/"
+    },
+    {
+      "sku": "SHD-QY-043",
+      "source": "https://technogar-rd.com/product/breaker-inteligente-wifi-3p-l1-l2-l3-n-proteccion-total-para-tu-hogar-o-negocio/"
+    },
+    {
+      "sku": "SHD-QY-044",
+      "source": "https://technogar-rd.com/product/ats-interruptor-de-transferencia-automatica-wifi/"
+    },
+    {
+      "sku": "SHD-QY-045",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-046",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-053",
+      "source": "https://technogar-rd.com/product/sensor-de-presencia-humana-zigbee-3-0/"
+    },
+    {
+      "sku": "SHD-QY-060",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-061",
+      "source": "https://technogar-rd.com/product/alarma-interior-zigbee-3-0/"
+    },
+    {
+      "sku": "SHD-QY-062",
+      "source": "https://technogar-rd.com/product/alarma-exterior-solar-inteligente/"
+    },
+    {
+      "sku": "SHD-QY-063",
+      "source": "https://technogar-rd.com/product/panel-de-control-inteligente/"
+    },
+    {
+      "sku": "SHD-QY-066",
+      "source": "https://technogar-rd.com/product/repetidor-zigbee/"
+    },
+    {
+      "sku": "SHD-QY-067",
+      "source": "https://technogar-rd.com/product/termostato-inteligente-zigbee/"
+    },
+    {
+      "sku": "SHD-QY-068",
+      "source": "https://technogar-rd.com/product/termostato-inteligente-zigbee/"
+    },
+    {
+      "sku": "SHD-QY-070",
+      "source": "https://technogar-rd.com/product/tomacorriente-inteligente-wifi-pd-20w/"
+    },
+    {
+      "sku": "SHD-QY-071",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-072",
+      "source": "https://technogar-rd.com/product/camara-dual-360-wifi/"
+    },
+    {
+      "sku": "SHD-QY-073",
+      "source": "https://technogar-rd.com/product/camara-360-4mp-wifi/"
+    },
+    {
+      "sku": "SHD-QY-074",
+      "source": "https://technogar-rd.com/product/camara-recargable-wifi-3mp/"
+    },
+    {
+      "sku": "SHD-QY-075",
+      "source": "https://technogar-rd.com/product/camara-recargable-wifi-3mp/"
+    },
+    {
+      "sku": "SHD-QY-076",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-077",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-078",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-079",
+      "source": "https://technogar-rd.com/product/camara-bombillo-2mp-wifi/"
+    },
+    {
+      "sku": "SHD-QY-081",
+      "source": "https://technogar-rd.com/product/controlador-led-rgb-zigbee-smart-rgbcct/"
+    },
+    {
+      "sku": "SHD-QY-082",
+      "source": "https://technogar-rd.com/product/sync-box-tira-led-para-tv/"
+    },
+    {
+      "sku": "SHD-QY-083",
+      "source": "https://technogar-rd.com/product/boton-sos-zigbee-3-0/"
+    },
+    {
+      "sku": "SHD-QY-084",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-085",
+      "source": "https://technogar-rd.com/product/cerradura-inteligente-t83/"
+    },
+    {
+      "sku": "SHD-QY-086",
+      "source": "https://technogar-rd.com/product/cerradura-j41-qyvix/"
+    },
+    {
+      "sku": "SHD-QY-087",
+      "source": "https://technogar-rd.com/product/la-cerradura-inteligente-h002/"
+    },
+    {
+      "sku": "SHD-QY-088",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-089",
+      "source": "https://technogar-rd.com/product/cerradura-inteligente-n1d/"
+    },
+    {
+      "sku": "SHD-QY-090",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-091",
+      "source": "https://technogar-rd.com/product/cerradura-inteligente-n222/"
+    },
+    {
+      "sku": "SHD-QY-092",
+      "source": "https://technogar-rd.com/product/cerradura-inteligente-x1/"
+    },
+    {
+      "sku": "SHD-QY-093",
+      "source": "https://technogar-rd.com/product/cerradura-inteligente-h32/"
+    },
+    {
+      "sku": "SHD-QY-094",
+      "source": "https://technogar-rd.com/product/cerradura-inteligente-x77/"
+    },
+    {
+      "sku": "SHD-QY-095",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-096",
+      "source": "https://technogar-rd.com/product/cerradura-inteligente-c949/"
+    },
+    {
+      "sku": "SHD-QY-097",
+      "source": "https://technogar-rd.com/product/bateria-de-litio-para-smart-lock-puerto-tipo-c/"
+    },
+    {
+      "sku": "SHD-QY-098",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-099",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-100",
+      "source": null
+    },
+    {
+      "sku": "SHD-QY-101",
+      "source": "https://technogar-rd.com/product/token-rfid-para-smart-lock-13-56-mhz/"
+    },
+    {
+      "sku": "SHD-QY-102",
+      "source": "https://technogar-rd.com/product/dual-band-wifi-repeater-boost-your-network-instantly/"
+    }
+  ]
+}
