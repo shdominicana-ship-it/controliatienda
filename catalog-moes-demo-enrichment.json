@@ -1,0 +1,1271 @@
+{
+  "schema": "controlia-moes-enrichment-v1",
+  "changes": [
+    {
+      "sku": "MOES-SH0061",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://comodo.com.py/wp-content/uploads/2016/03/smart-switch-blanco-1botonfrontal-300x300.png"
+      }
+    },
+    {
+      "sku": "MOES-SH0062",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://i0.wp.com/comodo.com.py/wp-content/uploads/2021/08/smart-switch-blanco-2botonfrontal.png?fit=500%2C500&ssl=1"
+      }
+    },
+    {
+      "sku": "MOES-SH0063",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://comodo.com.py/wp-content/uploads/2021/08/smart-switch-blanco-3-botonesfrontal.png.webp"
+      }
+    },
+    {
+      "sku": "MOES-SH0089",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://futurecitysolution.zohocommerce.com/product-images/%E7%99%BD1.jpg/4587828000000184057/1100x1100"
+      }
+    },
+    {
+      "sku": "MOES-SH0090",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://cdn.awsli.com.br/800x800/1723/1723772/produto/241776129/interruptor-de-luz-inteligente-moes-ws-us2-rfw-n-wi-fi-rf-2-botoes-branco-9fd420-9wkck86vdi.jpg"
+      }
+    },
+    {
+      "sku": "MOES-SH0091",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://stpgservice.com/pic/WS-US3-RFW-N.jpg"
+      }
+    },
+    {
+      "sku": "MOES-SH0092",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://stpgservice.com/pic/WS-US4-RFW-N.jpg"
+      }
+    },
+    {
+      "sku": "MOES-SH0087",
+      "old": {
+        "desc": " Interruptor inteligente para calentador 16 A. Referencia SH0087.",
+        "tech": ""
+      },
+      "next": {
+        "desc": "Interruptor inteligente para calentador de agua, referencia WS-US-BW-V. Corriente de 16 A según listado comercial.",
+        "tech": "Existen referencias comerciales con corrientes nominales diferentes. Confirmar marcado, tensión, tipo de carga y requisitos de instalación antes de usarlo; no se ha verificado la ficha exacta."
+      }
+    },
+    {
+      "sku": "MOES-SH0086",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "",
+        "platforms": "",
+        "desc": " Interruptor inteligente para abanico y luz. Referencia SH0086.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://comodo.com.py/wp-content/uploads/2022/06/Modulo-ventilador-y-luz-smart.jpg",
+        "datasheet": "https://comodo.com.py/product/placa-moes-para-ventilador-luz-smart/",
+        "verified": "true",
+        "protocols": "Wi-Fi",
+        "platforms": "Tuya Smart",
+        "desc": "Interruptor táctil blanco de cuatro botones para gestionar la luz y las velocidades de un ventilador compatible.",
+        "tech": "Familia WF-US-FL, placa frontal de vidrio. Verificar la tensión nominal y compatibilidad del motor antes de instalar."
+      }
+    },
+    {
+      "sku": "MOES-SH0240",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "RF",
+        "desc": " Control remoto RF para abanico y luz. Referencia SH0240.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/01d874566dfc887d422c8d71f30bf52a_95ec11ed-4051-4a57-bef0-9e357759c824.jpg?v=1647346995&width=416",
+        "datasheet": "https://moeshouse.com/products/us-wifi-ceiling-fan-light-switch?variant=39817389211729",
+        "verified": "true",
+        "protocols": "RF 433 MHz",
+        "desc": "Control remoto de radiofrecuencia para interruptores MOES compatibles de abanico y luz.",
+        "tech": "Modelo YK2169-FL. Control independiente de iluminación y tres velocidades del ventilador; requiere receptor o interruptor compatible. No es un interruptor Wi-Fi autónomo."
+      }
+    },
+    {
+      "sku": "MOES-SH0173",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "Wi-Fi",
+        "platforms": "",
+        "voltage": "",
+        "hub": "",
+        "desc": " Mini módulo interruptor doble Wi-Fi. Referencia SH0173.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://www.moestech.com/cdn/shop/articles/17178342681860.png?v=1717834630",
+        "datasheet": "https://www.moestech.com/blogs/news/wm-104b-m",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz",
+        "platforms": "Tuya Smart, Smart Life, MOES",
+        "voltage": "90–250 V CA, 50/60 Hz",
+        "hub": "No",
+        "desc": "Módulo compacto de dos canales para automatizar interruptores y cargas compatibles desde una red Wi-Fi.",
+        "tech": "Corriente máxima total: 10 A; dimensiones 40 × 40 × 18 mm; IP20; temperatura de operación −10 a 65 °C. Respetar el límite total de corriente."
+      }
+    },
+    {
+      "sku": "MOES-SH0131",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/moes-wifi-1234-gang-smart-light-switch-push-button-alexa-google-app-remote-249900.png?v=1689109679&width=416"
+      }
+    },
+    {
+      "sku": "MOES-SH0133",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/moes-wifi-1234-gang-smart-light-switch-push-button-alexa-google-app-remote-527213.png?v=1689109679&width=416"
+      }
+    },
+    {
+      "sku": "MOES-SH0176",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "desc": " Atenuador Star Feather Wi-Fi. Referencia SH0176.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://www.hauslysmart.com/assets/images/products/smart-switches/smart-dimmer-switch-tuya-016/tuya-016-main-ws-sf-usd-catalogue-v2.webp",
+        "datasheet": "https://www.hauslysmart.com/products/smart-dimmer-switch-tuya-016/index.html",
+        "desc": "Atenuador inteligente Wi-Fi Star Feather para lámparas regulables. Imagen de referencia del modelo WS-SF-USD en acabado oscuro; confirmar color de la unidad disponible.",
+        "tech": "Referencia WS-SF-USD. Confirmar tipo de carga, potencia admisible y requisitos de cableado en la ficha de la revisión suministrada. No todas las lámparas LED admiten atenuación."
+      }
+    },
+    {
+      "sku": "MOES-SH0077",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "desc": "Tapa de vidrio para interruptor. Botones: 1 · Color: Negro.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/wall-touch-switch-us-eu-version-only-glass-panel-911927.jpg?v=1646754235&width=416",
+        "datasheet": "https://moeshouse.com/products/wall-touch-switch-glass-panel",
+        "verified": "true",
+        "desc": "Tapa frontal de vidrio de repuesto para interruptor táctil MOES compatible, 1 botón, color negro.",
+        "tech": "Formato americano US; solo placa de vidrio, no incluye mecanismo electrónico ni interruptor. Comprobar compatibilidad física con el modelo instalado."
+      }
+    },
+    {
+      "sku": "MOES-SH0078",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "desc": "Tapa de vidrio para interruptor. Botones: 2 · Color: Negro.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/wall-touch-switch-us-eu-version-only-glass-panel-429189.jpg?v=1646754235&width=416",
+        "datasheet": "https://moeshouse.com/products/wall-touch-switch-glass-panel",
+        "verified": "true",
+        "desc": "Tapa frontal de vidrio de repuesto para interruptor táctil MOES compatible, 2 botones, color negro.",
+        "tech": "Formato americano US; solo placa de vidrio, no incluye mecanismo electrónico ni interruptor. Comprobar compatibilidad física con el modelo instalado."
+      }
+    },
+    {
+      "sku": "MOES-SH0079",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "desc": "Tapa de vidrio para interruptor. Botones: 3 · Color: Negro.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/wall-touch-switch-us-eu-version-only-glass-panel-727405.jpg?v=1646754235&width=416",
+        "datasheet": "https://moeshouse.com/products/wall-touch-switch-glass-panel",
+        "verified": "true",
+        "desc": "Tapa frontal de vidrio de repuesto para interruptor táctil MOES compatible, 3 botones, color negro.",
+        "tech": "Formato americano US; solo placa de vidrio, no incluye mecanismo electrónico ni interruptor. Comprobar compatibilidad física con el modelo instalado."
+      }
+    },
+    {
+      "sku": "MOES-SH0080",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "desc": "Tapa de vidrio para interruptor. Botones: 1 · Color: Dorado.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/wall-touch-switch-us-eu-version-only-glass-panel-283632.jpg?v=1646754235&width=416",
+        "datasheet": "https://moeshouse.com/products/wall-touch-switch-glass-panel",
+        "verified": "true",
+        "desc": "Tapa frontal de vidrio de repuesto para interruptor táctil MOES compatible, 1 botón, color dorado.",
+        "tech": "Formato americano US; solo placa de vidrio, no incluye mecanismo electrónico ni interruptor. Comprobar compatibilidad física con el modelo instalado."
+      }
+    },
+    {
+      "sku": "MOES-SH0081",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "desc": "Tapa de vidrio para interruptor. Botones: 2 · Color: Dorado.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/wall-touch-switch-us-eu-version-only-glass-panel-117798.jpg?v=1646754235&width=416",
+        "datasheet": "https://moeshouse.com/products/wall-touch-switch-glass-panel",
+        "verified": "true",
+        "desc": "Tapa frontal de vidrio de repuesto para interruptor táctil MOES compatible, 2 botones, color dorado.",
+        "tech": "Formato americano US; solo placa de vidrio, no incluye mecanismo electrónico ni interruptor. Comprobar compatibilidad física con el modelo instalado."
+      }
+    },
+    {
+      "sku": "MOES-SH0082",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "desc": "Tapa de vidrio para interruptor. Botones: 3 · Color: Dorado.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/wall-touch-switch-us-eu-version-only-glass-panel-334303.jpg?v=1646754235&width=416",
+        "datasheet": "https://moeshouse.com/products/wall-touch-switch-glass-panel",
+        "verified": "true",
+        "desc": "Tapa frontal de vidrio de repuesto para interruptor táctil MOES compatible, 3 botones, color dorado.",
+        "tech": "Formato americano US; solo placa de vidrio, no incluye mecanismo electrónico ni interruptor. Comprobar compatibilidad física con el modelo instalado."
+      }
+    },
+    {
+      "sku": "MOES-SH0083",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "desc": "Tapa de vidrio para interruptor. Botones: 1 · Color: Blanco.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/wall-touch-switch-us-eu-version-only-glass-panel-678177.jpg?v=1646754235&width=416",
+        "datasheet": "https://moeshouse.com/products/wall-touch-switch-glass-panel",
+        "verified": "true",
+        "desc": "Tapa frontal de vidrio de repuesto para interruptor táctil MOES compatible, 1 botón, color blanco.",
+        "tech": "Formato americano US; solo placa de vidrio, no incluye mecanismo electrónico ni interruptor. Comprobar compatibilidad física con el modelo instalado."
+      }
+    },
+    {
+      "sku": "MOES-SH0084",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "desc": "Tapa de vidrio para interruptor. Botones: 2 · Color: Blanco.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/wall-touch-switch-us-eu-version-only-glass-panel-742410.jpg?v=1646754235&width=416",
+        "datasheet": "https://moeshouse.com/products/wall-touch-switch-glass-panel",
+        "verified": "true",
+        "desc": "Tapa frontal de vidrio de repuesto para interruptor táctil MOES compatible, 2 botones, color blanco.",
+        "tech": "Formato americano US; solo placa de vidrio, no incluye mecanismo electrónico ni interruptor. Comprobar compatibilidad física con el modelo instalado."
+      }
+    },
+    {
+      "sku": "MOES-SH0085",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "desc": "Tapa de vidrio para interruptor. Botones: 3 · Color: Blanco.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/wall-touch-switch-us-eu-version-only-glass-panel-393390.jpg?v=1646754235&width=416",
+        "datasheet": "https://moeshouse.com/products/wall-touch-switch-glass-panel",
+        "verified": "true",
+        "desc": "Tapa frontal de vidrio de repuesto para interruptor táctil MOES compatible, 3 botones, color blanco.",
+        "tech": "Formato americano US; solo placa de vidrio, no incluye mecanismo electrónico ni interruptor. Comprobar compatibilidad física con el modelo instalado."
+      }
+    },
+    {
+      "sku": "MOES-SH0140",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "",
+        "platforms": "",
+        "hub": "",
+        "desc": " Tomacorriente inteligente 15 A con USB. Referencia SH0140.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://ecdn6-nc.globalso.com/upload/p/3594/image_other/2025-10/wk-us2-tc-01.jpg",
+        "datasheet": "https://es.moespower.com/wifi-smart-power-wall-socket-with-type-c-and-usb-dual-outlet-plug/",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz",
+        "platforms": "MOES, Smart Life, Alexa, Google Assistant",
+        "hub": "No",
+        "desc": "Tomacorriente inteligente de pared con dos salidas eléctricas y puertos USB-A y USB-C; permite programaciones y control remoto.",
+        "tech": "Referencia WK-US2-TC. Salida USB/Tipo-C 5 V, 2,1 A máx. Respetar la corriente nominal de la unidad y las condiciones de instalación."
+      }
+    },
+    {
+      "sku": "MOES-SH0074",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "Wi-Fi",
+        "platforms": "",
+        "voltage": "",
+        "hub": "",
+        "desc": " Módulo tomacorriente Wi-Fi 10 A. Referencia SH0074.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/wifi-smart-plug-outlet-wireless-power-socket-338200.jpg?v=1615966497&width=416",
+        "datasheet": "https://teknopolis.com.do/tomas-y-enchufes/33-smart-plug-enchufe-inteligente-110vac-10a.html",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz",
+        "platforms": "Tuya Smart, Smart Life, Alexa, Google Home",
+        "voltage": "110 V CA",
+        "hub": "No",
+        "desc": "Enchufe inteligente americano de 10 A para programar y controlar cargas compatibles.",
+        "tech": "Versión WK-USY sin iluminación RGB ni medición de potencia. No superar la corriente nominal indicada por el fabricante."
+      }
+    },
+    {
+      "sku": "MOES-SH0072",
+      "old": {
+        "image": "",
+        "protocols": "Wi-Fi, RF",
+        "platforms": "Tuya Smart",
+        "voltage": "110 V CA",
+        "hub": "",
+        "desc": "Interruptor blanco para el control de cortinas y shutters motorizados compatibles mediante aplicación y mando RF.",
+        "tech": "Wi-Fi 2.4 GHz y RF 433 MHz. Verificar compatibilidad eléctrica del motor antes de instalar."
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/rf-wifi-smart-touch-curtain-blinds-roller-shutter-switch-us-204426.jpg?v=1663740194&width=1946",
+        "protocols": "Wi-Fi 2.4 GHz, RF 433 MHz",
+        "platforms": "Tuya Smart, Smart Life, MOES",
+        "voltage": "110–240 V CA, 50/60 Hz",
+        "hub": "No",
+        "desc": "Interruptor blanco para apertura, cierre y parada de cortinas y shutters motorizados compatibles. Imagen frontal de la familia US Wi-Fi + RF de MOES; confirmar revisión WS-USR-CW.",
+        "tech": "Manual WS-USR-CW: corriente nominal 2,5 A, potencia máxima indicada 600 W, requiere fase y neutro. Respetar el límite de corriente a la tensión de instalación y comprobar compatibilidad del motor."
+      }
+    },
+    {
+      "sku": "MOES-SH0238",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "RF",
+        "voltage": "",
+        "desc": " Control remoto RF de 1 canal para cortina. Referencia SH0238.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/smart-rf433-transmitter-remote-for-curtain-255850.png?v=1675412622&width=1946",
+        "datasheet": "https://moeshouse.com/products/9-1-channel-rf433-curtain-remote",
+        "verified": "true",
+        "protocols": "RF 433 MHz",
+        "voltage": "12 V, batería 23A",
+        "desc": "Mando de un canal para abrir, detener y cerrar cortinas con receptores MOES compatibles.",
+        "tech": "Modelo YK2169, codificación 1527, corriente de operación ≤18 mA. No es un controlador Wi-Fi independiente."
+      }
+    },
+    {
+      "sku": "MOES-SH0502",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "RF",
+        "voltage": "",
+        "desc": " Control remoto RF de 9 canales. Referencia SH0502.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://conceptkart.com/cdn/shop/products/Concept-Kart-MOES-Smart-Curtain-Remote-Control-White-5-_1.jpg?v=1686123988",
+        "datasheet": "https://moeshouse.com/products/9-1-channel-rf433-curtain-remote",
+        "verified": "true",
+        "protocols": "RF 433 MHz",
+        "voltage": "12 V, batería 23A",
+        "desc": "Control remoto MOES de nueve canales para operar cortinas y shutters con receptores compatibles.",
+        "tech": "Modelo YK2169-9C; 433,92 MHz, nueve canales, codificación 1527; corriente de operación ≤16 mA. Requiere receptores compatibles."
+      }
+    },
+    {
+      "sku": "MOES-SH0184",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "RF",
+        "desc": " Transmisor RF autoalimentado. Referencia SH0184.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://www.innolead.net/uploads/39653/news/p202605281551019af28.png",
+        "datasheet": "https://www.innolead.net/news/wifi-smart-breaker-switch-module-amin-morning-85546350.html",
+        "verified": "true",
+        "protocols": "RF 433 MHz",
+        "desc": "Pulsador inalámbrico autoalimentado de formato americano, modelo SYT-ZUS1, para accionar un receptor compatible sin cableado de alimentación ni batería.",
+        "tech": "RF; requiere receptor compatible emparejado. El catálogo técnico distingue la versión US de las versiones europeas."
+      }
+    },
+    {
+      "sku": "MOES-SH0185",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "RF",
+        "voltage": "",
+        "desc": " Receptor RF de 1 canal. Referencia SH0185.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://www.innolead.net/uploads/39653/news/p20260528155105fa3d1.png",
+        "datasheet": "https://www.innolead.net/news/wifi-smart-breaker-switch-module-amin-morning-85546350.html",
+        "verified": "true",
+        "protocols": "RF 433 MHz",
+        "voltage": "110–230 V CA, 50/60 Hz según catálogo técnico",
+        "desc": "Receptor de un canal RF 433 MHz para pulsadores cinéticos MOES compatibles. Permite accionar una carga conectada al receptor sin depender de Wi-Fi.",
+        "tech": "Modelo RT-D-Z-RC, receptor RF de un canal. Corriente nominal 5 A, potencia máxima declarada 1100 W; respetar el límite de corriente a la tensión de instalación y el marcado de la unidad."
+      }
+    },
+    {
+      "sku": "MOES-SH0076",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "protocols": "",
+        "platforms": "",
+        "voltage": "90-250V",
+        "hub": "",
+        "desc": " Relé inteligente 10 A. Referencia SH0076.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://futurehousestore.co.uk/uploads/products/moes/11049.png",
+        "datasheet": "https://futurehousestore.co.uk/smart-relays-modules/moes-smart-wi-fi-bluetooth-relay-module-ms-101-n",
+        "protocols": "Wi-Fi 2.4 GHz",
+        "platforms": "Tuya Smart, Smart Life",
+        "voltage": "90–250 V CA (familia MS-101)",
+        "hub": "No",
+        "desc": "Relé inteligente de caja para controlar cargas eléctricas compatibles mediante Wi-Fi.",
+        "tech": "La imagen del distribuidor para MS-101-N indica 10 A y 90–250 V CA, 50/60 Hz. Su texto anuncia 16 A; respetar el marcado del equipo. No se garantiza medición de energía sin confirmar revisión."
+      }
+    },
+    {
+      "sku": "MOES-SH0094",
+      "old": {
+        "image": "",
+        "tech": "Wi-Fi 2.4 GHz, RF 433 MHz de código fijo. Corriente máxima 10 A; verificar tipo de carga y corriente de arranque. Horarios y temporizadores."
+      },
+      "next": {
+        "image": "https://moes.in.ua/content/images/32/659x360l80mc0/bezdrotove-wifi-rf433-odnokanalne-rele-moes-tuya-smart-life-ms-101wr-96096081075800.webp",
+        "tech": "Modelo MS-101WR; Wi-Fi 2,4 GHz y RF 433 MHz, 90–250 V CA, 50/60 Hz, corriente máxima 10 A según marcado. Requiere fase y neutro."
+      }
+    },
+    {
+      "sku": "MOES-SH0102",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "",
+        "platforms": "",
+        "voltage": "90-250V",
+        "hub": "",
+        "desc": " Relé inteligente doble para sensor 15 A. Referencia SH0102.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/wifi-smart-temperature-and-humidity-switch-module-sensor-dual-relay-output-controller-interruptor-583507.jpg?v=1688612447&width=1946",
+        "datasheet": "https://moeshouse.com/es/products/wifi-temperature-humidity-sensor-relay",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz",
+        "platforms": "Smart Life, Tuya Smart, Alexa, Google Home",
+        "voltage": "90–250 V CA, 50/60 Hz",
+        "hub": "No",
+        "desc": "Módulo de doble relé para control de cargas y automatización por temperatura o humedad con sondas compatibles, vendidas según presentación.",
+        "tech": "15 A máximos en total; dos salidas independientes; modo manual o automático. Modelo de placa MS-103, referencia comercial WM-103-MS."
+      }
+    },
+    {
+      "sku": "MOES-SH0105",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "",
+        "desc": " Sensor de temperatura para MS-103. Referencia SH0105.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://moeshouse.com/es/products/wifi-temperature-humidity-sensor-relay",
+        "verified": "true",
+        "protocols": "Conexión cableada al MS-103",
+        "desc": "Sonda de temperatura impermeable para el controlador MOES MS-103, vendida por separado.",
+        "tech": "Sonda de temperatura para MS-103, diámetro 6 mm, longitud de cuerpo 50 mm y cable 1000 mm según diagrama oficial. Se vende por separado del controlador."
+      }
+    },
+    {
+      "sku": "MOES-SH0106",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "",
+        "desc": " Sensor de temperatura y humedad para MS-103. Referencia SH0106.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://moeshouse.com/es/products/wifi-temperature-humidity-sensor-relay",
+        "verified": "true",
+        "protocols": "Conexión cableada al MS-103",
+        "desc": "Sonda ambiental de temperatura y humedad para el controlador MOES MS-103, vendida por separado.",
+        "tech": "Sonda de temperatura y humedad para MS-103. Cuerpo 26 × 55 × 9,5 mm y cable 500 mm según diagrama oficial. Se vende por separado del controlador; no sumergir."
+      }
+    },
+    {
+      "sku": "MOES-SH0300",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "Wi-Fi",
+        "platforms": "",
+        "voltage": "110V",
+        "desc": " Breaker Wi-Fi 1 polo 110 V 80 A. Referencia SH0300.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/72-breaker-smart-wifi-1polo-110v80a-compatible-tuyasmart-life.html",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz",
+        "platforms": "Tuya Smart, Smart Life",
+        "voltage": "110 V CA",
+        "desc": "Disyuntor inteligente monopolar de 80 A con control remoto.",
+        "tech": "El distribuidor declara protección de sobrecarga, cortocircuito y anomalías de tensión. Verificar certificaciones y capacidad de interrupción para la instalación."
+      }
+    },
+    {
+      "sku": "MOES-SH0301",
+      "old": {
+        "datasheet": "",
+        "platforms": "",
+        "voltage": "110V",
+        "desc": " Breaker Wi-Fi 1 polo 110 V 32 A. Referencia SH0301.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://figs.software/tiendas/item.asp?id=WCB-SC-1P32&idf=131932495",
+        "platforms": "Tuya Smart, Smart Life",
+        "voltage": "110 V CA según distribuidor",
+        "desc": "Breaker inteligente anunciado como monopolar de 32 A con control remoto.",
+        "tech": "Referencia WCB-SC-1P32. La foto del distribuidor muestra una corriente diferente; confirmar marcado, capacidad de corte y certificaciones antes de instalar."
+      }
+    },
+    {
+      "sku": "MOES-SH0320",
+      "old": {
+        "datasheet": "",
+        "platforms": "",
+        "voltage": "220V",
+        "desc": " Breaker Wi-Fi 2 polos 220 V 100 A. Referencia SH0320.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://figs.software/tiendas/item.asp?id=WCB-SC-2P100M&idf=131932495",
+        "platforms": "Tuya Smart, Smart Life",
+        "voltage": "220 V CA según distribuidor",
+        "desc": "Breaker inteligente anunciado como bipolar de 100 A con medición de consumo.",
+        "tech": "Referencia WCB-SC-2P100M. El distribuidor anuncia protección por sobrecarga, cortocircuito, anomalías de tensión y fuga. Confirmar marcado y certificaciones antes de usarlo como dispositivo de protección."
+      }
+    },
+    {
+      "sku": "MOES-SH0208",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "model": "Interruptor táctil Zigbee con neutro opcional",
+        "platforms": "",
+        "hub": "",
+        "desc": "Interruptor táctil Zigbee con neutro opcional. Botones: 1 · Color: Blanco.",
+        "tech": "Neutro opcional; variante no-Mesh según cotización. Referencia del fabricante: ZTS-US1-W."
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/zigbee-smart-light-touch-switch-3-way-multi-control-neutral-wire-optional-no-capacitor-us-434080.jpg?v=1688529573&width=416",
+        "datasheet": "https://moeshouse.com/products/us-zigbee-glass-touch-3-way-light-switch",
+        "model": "ZTS-US1-W",
+        "platforms": "Tuya Smart, Smart Life",
+        "hub": "Sí, gateway Zigbee compatible",
+        "desc": "Interruptor táctil blanco de 1 botón con neutro opcional. Imagen de referencia de la familia equivalente ZS-US de MOES.",
+        "tech": "Referencia comercial ZTS-US1-W; familia ZS-US equivalente según catálogo de fabricante. La ficha de MOES describe instalación con fase sola o fase y neutro. Confirmar revisión exacta y límites de carga antes de instalar."
+      }
+    },
+    {
+      "sku": "MOES-SH0209",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "model": "Interruptor táctil Zigbee con neutro opcional",
+        "platforms": "",
+        "hub": "",
+        "desc": "Interruptor táctil Zigbee con neutro opcional. Botones: 2 · Color: Blanco.",
+        "tech": "Neutro opcional; variante no-Mesh según cotización. Referencia del fabricante: ZTS-US2-W."
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/zigbee-smart-light-touch-switch-3-way-multi-control-neutral-wire-optional-no-capacitor-us-348776.jpg?v=1688529573&width=416",
+        "datasheet": "https://moeshouse.com/products/us-zigbee-glass-touch-3-way-light-switch",
+        "model": "ZTS-US2-W",
+        "platforms": "Tuya Smart, Smart Life",
+        "hub": "Sí, gateway Zigbee compatible",
+        "desc": "Interruptor táctil blanco de 2 botones con neutro opcional. Imagen de referencia de la familia equivalente ZS-US de MOES.",
+        "tech": "Referencia comercial ZTS-US2-W; familia ZS-US equivalente según catálogo de fabricante. La ficha de MOES describe instalación con fase sola o fase y neutro. Confirmar revisión exacta y límites de carga antes de instalar."
+      }
+    },
+    {
+      "sku": "MOES-SH0210",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "model": "Interruptor táctil Zigbee con neutro opcional",
+        "platforms": "",
+        "hub": "",
+        "desc": "Interruptor táctil Zigbee con neutro opcional. Botones: 3 · Color: Blanco.",
+        "tech": "Neutro opcional; variante no-Mesh según cotización. Referencia del fabricante: ZTS-US3-W."
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/zigbee-smart-light-touch-switch-3-way-multi-control-neutral-wire-optional-no-capacitor-us-646246.jpg?v=1688529573&width=416",
+        "datasheet": "https://moeshouse.com/products/us-zigbee-glass-touch-3-way-light-switch",
+        "model": "ZTS-US3-W",
+        "platforms": "Tuya Smart, Smart Life",
+        "hub": "Sí, gateway Zigbee compatible",
+        "desc": "Interruptor táctil blanco de 3 botones con neutro opcional. Imagen de referencia de la familia equivalente ZS-US de MOES.",
+        "tech": "Referencia comercial ZTS-US3-W; familia ZS-US equivalente según catálogo de fabricante. La ficha de MOES describe instalación con fase sola o fase y neutro. Confirmar revisión exacta y límites de carga antes de instalar."
+      }
+    },
+    {
+      "sku": "MOES-SH0231",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/files/zigbee-2-gang-smart-light-switch-alexa-google-app-remote-light-switching.jpg?v=1779778685&width=416"
+      }
+    },
+    {
+      "sku": "MOES-SH0232",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/files/zigbee-3-gang-smart-light-switch-alexa-google-app-remote-light-switching.jpg?v=1779778701&width=416"
+      }
+    },
+    {
+      "sku": "MOES-SH0233",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/files/zigbee-4-gang-smart-light-switch-alexa-google-app-remote-light-switching.jpg?v=1779778715&width=416"
+      }
+    },
+    {
+      "sku": "MOES-SH0207",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/tuya-zigbee-smart-gateway-hub-smart-home-bridge-655843.jpg?v=1689673700&width=1946"
+      }
+    },
+    {
+      "sku": "MOES-SH0229",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "platforms": "",
+        "voltage": "",
+        "hub": "",
+        "desc": " Sensor magnético de puerta o ventana Zigbee. Referencia SH0229.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/tuya-zigbee-door-window-contact-sensor-smart-home-security-alarm-detector-680464.png?v=1698058522&width=1946",
+        "datasheet": "https://moeshouse.com/products/tuya-zigbee-door-window-contact-sensor?variant=47196720136507",
+        "verified": "true",
+        "platforms": "Tuya Smart, Smart Life",
+        "voltage": "Batería CR2032",
+        "hub": "Sí, hub Zigbee compatible",
+        "desc": "Sensor magnético para detectar apertura y cierre de puertas o ventanas y enviar avisos mediante un hub Zigbee compatible.",
+        "tech": "Batería CR2032 reemplazable; aviso de batería baja; temperatura de operación de −10 a 50 °C. Sensor: 40 × 26 × 13 mm; imán: 26 × 9,5 × 11 mm."
+      }
+    },
+    {
+      "sku": "MOES-SH0211",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://shop.dialedin.com.au/cdn/shop/files/Moes-Tuya-Zigbee-PIR_LIght-Motion-Main.webp?v=1725165495&width=1001"
+      }
+    },
+    {
+      "sku": "MOES-SH0212",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://futurehousestore.co.uk/uploads/products/moes/11070.png"
+      }
+    },
+    {
+      "sku": "MOES-SH0214",
+      "old": {
+        "image": "",
+        "datasheet": "https://teknopolis.com.do/inicio/50-zss-x-th-c-sensor-de-temperatura-y-humedad-zigbee-30-.html",
+        "desc": "Sensor compacto de temperatura y humedad para seguimiento ambiental y automatización.",
+        "tech": "Rango −10 a 55 °C, humedad 0–95 % HR. Precisión declarada ±0.5 °C y ±3 % HR. Dimensiones 37 × 11.6 mm. Batería no incluida según distribuidor."
+      },
+      "next": {
+        "image": "https://shop.dialedin.com.au/cdn/shop/files/Moes-smart-zigbee-smart-temperature-and-humidity-sensor-Main.webp?v=1724723202",
+        "datasheet": "https://manuals.plus/moes/zss-x-th-c-temperature-and-humidity-sensor-manual",
+        "desc": "Sensor compacto sin pantalla para medir temperatura y humedad y consultar las lecturas mediante un gateway Zigbee compatible.",
+        "tech": "Manual de la familia ZSS-X-TH-C: pila CR2032; diámetro 37 mm, espesor 11,6 mm; humedad 0–95 % HR sin condensación. Las cifras de temperatura y precisión difieren entre manual y distribuidor; confirmar revisión exacta EN antes de especificar tolerancias."
+      }
+    },
+    {
+      "sku": "MOES-SH0215",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://futurehousestore.co.uk/uploads/products/moes/11019.png"
+      }
+    },
+    {
+      "sku": "MOES-SH0236",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "platforms": "",
+        "voltage": "",
+        "hub": "",
+        "desc": " Sensor de presencia Zigbee ZSS-HP03-WH-U. Referencia SH0236.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://smart-home.shopping/cdn/shop/files/moes-zigbee-tuya-human-presence-detector-usb-5v-luminosity_1.webp?v=1776518233&width=1445",
+        "datasheet": "https://www.domadoo.fr/es/productos-de-domotica/8187-moes-detector-de-presencia-humana-zigbee-tuya-usb-5v-luminosidad.html",
+        "verified": "true",
+        "platforms": "Tuya Smart, Smart Life",
+        "voltage": "USB 5 V / 1 A",
+        "hub": "Sí, hub Zigbee compatible",
+        "desc": "Sensor de radar para presencia humana, incluso en reposo, con medición de luminosidad para automatizaciones.",
+        "tech": "Radar de 5,8 GHz; alcance de hasta 6 m; luminosidad 0–3000 lux; dimensiones 49 × 49 × 10,5 mm. Según ficha del distribuidor."
+      }
+    },
+    {
+      "sku": "MOES-SH0124",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "platforms": "",
+        "voltage": "",
+        "hub": "",
+        "desc": " Detector de monóxido de carbono y humo Zigbee. Referencia SH0124.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://www.domadoo.fr/45578-medium_default/moes-zigbee-smoke-and-carbon-monoxide-detector.jpg",
+        "datasheet": "https://www.domadoo.fr/en/smart-home-products/9529-moes-zigbee-smoke-and-carbon-monoxide-detector.html",
+        "verified": "true",
+        "platforms": "Tuya Smart, Smart Life",
+        "voltage": "2 pilas AA de 1,5 V",
+        "hub": "Sí, gateway Zigbee compatible para avisos remotos",
+        "desc": "Detector combinado de humo y monóxido de carbono con pantalla, alarma sonora local y notificaciones mediante gateway.",
+        "tech": "Detección fotoeléctrica de humo y electroquímica de CO. Alarma declarada ≥85 dB a 3 m; operación de −10 a 50 °C. Confirmar certificación exigida por la normativa aplicable; las notificaciones inteligentes no sustituyen una alarma de seguridad homologada."
+      }
+    },
+    {
+      "sku": "MOES-SH0150",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "Wi-Fi",
+        "platforms": "Tuya Smart",
+        "voltage": "",
+        "hub": "",
+        "desc": " Cámara fija Wi-Fi XTX3. Referencia SH0150.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/66-xtx3-camara-3mp-full-hd-wifi-compatible-tuyasmart-life.html",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz",
+        "platforms": "Tuya Smart, Smart Life, Alexa, Google Home",
+        "voltage": "5 V CC / 1 A",
+        "hub": "No",
+        "desc": "Cámara interior de 3 MP con audio bidireccional y avisos de movimiento.",
+        "tech": "2304 × 1296; microSD hasta 128 GB (no incluida); visión nocturna IR hasta 8 m; detección de personas; nube opcional."
+      }
+    },
+    {
+      "sku": "MOES-SH0151",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "Wi-Fi",
+        "platforms": "Tuya Smart",
+        "hub": "",
+        "desc": " Cámara PT Wi-Fi XTF4. Referencia SH0151.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/65-xtf4-camara-pt-wifi-compatible-tuyasmart-life.html",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz",
+        "platforms": "Tuya Smart, Smart Life, Alexa, Google Home",
+        "hub": "No",
+        "desc": "Cámara motorizada de 2 MP para vigilancia y comunicación bidireccional.",
+        "tech": "1920 × 1080; giro horizontal 355°, vertical 75°; lente 4 mm; microSD hasta 128 GB; IR hasta 8 m."
+      }
+    },
+    {
+      "sku": "MOES-SH0152",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "Wi-Fi",
+        "platforms": "Tuya Smart",
+        "voltage": "",
+        "hub": "",
+        "desc": " Cámara exterior Wi-Fi XTS7. Referencia SH0152.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/67-xts7-camara-3mp-full-hd-de-exterior-wifi-compatible-tuya-smart-life.html",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz",
+        "platforms": "Tuya Smart, Smart Life, Alexa, Google Home",
+        "voltage": "5 V CC / 1 A",
+        "hub": "No",
+        "desc": "Cámara exterior compacta de 3 MP con visión nocturna configurable y audio bidireccional.",
+        "tech": "IP65; detección de personas y movimiento; 48 × 70 × 60 mm; visión nocturna infrarroja o en color."
+      }
+    },
+    {
+      "sku": "MOES-SH0154",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "Wi-Fi",
+        "platforms": "Tuya Smart",
+        "voltage": "",
+        "hub": "",
+        "desc": " Cámara interior Wi-Fi 3 MP XTS5. Referencia SH0154.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/97-xts5-camara-3mp-full-hd-wifi-compatible-tuyasmart-life.html",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz",
+        "platforms": "Tuya Smart, Smart Life, Alexa, Google Home",
+        "voltage": "5 V CC / 1 A",
+        "hub": "No",
+        "desc": "Cámara interior de 3 MP con audio bidireccional y detección de actividad.",
+        "tech": "2304 × 1296; microSD hasta 128 GB; IR hasta 8 m; almacenamiento en nube opcional."
+      }
+    },
+    {
+      "sku": "MOES-SH0155",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "Wi-Fi",
+        "platforms": "Tuya Smart",
+        "voltage": "",
+        "hub": "",
+        "desc": " Cámara exterior Wi-Fi 4 MP XTT6. Referencia SH0155.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/96-xtt6-camara-4mp-full-hd-de-exterior-wifi-compatible-tuya-smart-life.html",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz",
+        "platforms": "Tuya Smart, Smart Life, Alexa, Google Home",
+        "voltage": "5 V CC / 1 A",
+        "hub": "No",
+        "desc": "Cámara bullet de exterior de 4 MP con audio bidireccional.",
+        "tech": "IP65; microSD hasta 128 GB; visión nocturna en color o infrarroja; detección de personas."
+      }
+    },
+    {
+      "sku": "MOES-SH0400",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "",
+        "platforms": "",
+        "hub": "",
+        "desc": "Cerradura inteligente BDL-BG-R2-US. Color: Plateado.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://www.unicom.uy/WS/Fotos_WEB/Articulos/CSMBBGR2/1200x1200_01.JPG",
+        "datasheet": "https://teknopolis.com.do/inicio/80-cerradura-bluetooth-smart-para-dead-bolt-compatible-con-tuya-smart-life.html",
+        "verified": "true",
+        "protocols": "Bluetooth",
+        "platforms": "Tuya Smart, Smart Life",
+        "hub": "Gateway Bluetooth compatible para control remoto por Internet",
+        "desc": "Cerradura inteligente Bluetooth plateada para cerrojo tipo deadbolt. El teclado externo compatible se vende por separado.",
+        "tech": "Referencia BDL-BG-R2-US-SR. Mantiene el cerrojo existente si es mecánicamente compatible. Permite gestionar llaves virtuales y accesos temporales; teclado y gateway según presentación. Confirmar batería y dimensiones antes de la instalación."
+      }
+    },
+    {
+      "sku": "MOES-SH0402",
+      "old": {
+        "image": ""
+      },
+      "next": {
+        "image": "https://imgstore.alta.ge/images/400/144/144925_5225_14.webp"
+      }
+    },
+    {
+      "sku": "MOES-SH0403",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "platforms": "Tuya Smart",
+        "voltage": "",
+        "desc": " Cerradura G119-SL Wi-Fi Smart Life. Referencia SH0403.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/111-g119-sl-cerradura-inteligente-wifi-24ghz.html",
+        "verified": "true",
+        "platforms": "Tuya Smart, Smart Life",
+        "voltage": "4 pilas AA alcalinas",
+        "desc": "Cerradura para vidrio sin marco de 12 mm, con pantalla LCD y cerrojo Ring. Versión Smart Life.",
+        "tech": "Acceso mediante huella, PIN, tarjeta, llave o app; color gris; pilas no incluidas."
+      }
+    },
+    {
+      "sku": "MOES-SH0404",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "platforms": "",
+        "voltage": "",
+        "desc": " Cerradura G119-TT Bluetooth TTLock. Referencia SH0404.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/111-g119-sl-cerradura-inteligente-wifi-24ghz.html",
+        "verified": "true",
+        "platforms": "TTLock",
+        "voltage": "4 pilas AA alcalinas",
+        "desc": "Cerradura para vidrio sin marco de 12 mm, con pantalla LCD y cerrojo Ring. Versión TTLock.",
+        "tech": "Acceso mediante huella, PIN, tarjeta, llave o app; color gris; pilas no incluidas."
+      }
+    },
+    {
+      "sku": "MOES-SH0405",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "platforms": "Tuya Smart",
+        "voltage": "",
+        "desc": " Cerradura G290-SL Wi-Fi Smart Life. Referencia SH0405.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/112-g290-cerradura-inteligente-wifi-24ghz.html",
+        "verified": "true",
+        "platforms": "Tuya Smart, Smart Life",
+        "voltage": "4 pilas AA alcalinas",
+        "desc": "Cerradura para vidrio sin marco de 12 mm con pantalla LCD y cerrojo Arrow. Versión Smart Life.",
+        "tech": "Acceso por huella, PIN, tarjeta, llave o app; cuerpo de aluminio y plástico; pilas no incluidas."
+      }
+    },
+    {
+      "sku": "MOES-SH0406",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "platforms": "",
+        "voltage": "",
+        "desc": " Cerradura G290-TT Bluetooth TTLock. Referencia SH0406.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/112-g290-cerradura-inteligente-wifi-24ghz.html",
+        "verified": "true",
+        "platforms": "TTLock",
+        "voltage": "4 pilas AA alcalinas",
+        "desc": "Cerradura para vidrio sin marco de 12 mm con pantalla LCD y cerrojo Arrow. Versión TTLock.",
+        "tech": "Acceso por huella, PIN, tarjeta, llave o app; cuerpo de aluminio y plástico; pilas no incluidas."
+      }
+    },
+    {
+      "sku": "MOES-SH0407",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "platforms": "Tuya Smart",
+        "voltage": "",
+        "desc": " Cerradura T83-SL Wi-Fi Smart Life. Referencia SH0407.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/113-t83-cerradura-inteligente.html",
+        "verified": "true",
+        "platforms": "Tuya Smart, Smart Life",
+        "voltage": "4 pilas AA alcalinas",
+        "desc": "Cerradura negra para puertas interiores con pestillo simple. Versión Smart Life.",
+        "tech": "Acceso por huella, PIN, tarjeta, llave o app; aleación de zinc; pilas no incluidas."
+      }
+    },
+    {
+      "sku": "MOES-SH0408",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "platforms": "",
+        "voltage": "",
+        "desc": " Cerradura T83-TT Bluetooth TTLock. Referencia SH0408.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/113-t83-cerradura-inteligente.html",
+        "verified": "true",
+        "platforms": "TTLock",
+        "voltage": "4 pilas AA alcalinas",
+        "desc": "Cerradura negra para puertas interiores con pestillo simple. Versión TTLock.",
+        "tech": "Acceso por huella, PIN, tarjeta, llave o app; aleación de zinc; pilas no incluidas."
+      }
+    },
+    {
+      "sku": "MOES-SH0409",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "Wi-Fi",
+        "desc": " Cerradura X6-SL Wi-Fi con reconocimiento facial. Referencia SH0409."
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/115-x6-sl-cerradura-inteligente.html",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz",
+        "desc": "Cerradura inteligente con reconocimiento facial, cámara, micrófono y función de videoportero."
+      }
+    },
+    {
+      "sku": "MOES-SH0411",
+      "old": {
+        "protocols": "Wi-Fi",
+        "platforms": "Tuya Smart",
+        "voltage": "",
+        "desc": "Cerradura inteligente con reconocimiento facial, cámara, micrófono, videoportero y pantalla LCD, para puertas compatibles de interior o exterior.",
+        "tech": "Wi-Fi 2.4 GHz. Verificar medidas de la puerta, montaje y condiciones de exposición antes de instalar."
+      },
+      "next": {
+        "protocols": "Wi-Fi 2.4 GHz",
+        "platforms": "Tuya Smart, Smart Life, MOES",
+        "voltage": "Batería de litio 4200 mAh",
+        "desc": "Cerradura con reconocimiento facial, cámara, pantalla y videoportero.",
+        "tech": "Cerrojo 6068; aluminio; 420 × 70 mm; huella, PIN, tarjeta, llave y app; voz configurable español/inglés."
+      }
+    },
+    {
+      "sku": "MOES-SH0416",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "Wi-Fi, Bluetooth",
+        "platforms": "",
+        "voltage": "",
+        "desc": " Gateway Wi-Fi G2 para cerraduras TTLock Bluetooth. Referencia SH0416.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://www.sz-oden.com/wp-content/uploads/2026/05/H192e2f6d5c314af2ba9649cb3ccd4feai-1-768x768.jpg",
+        "datasheet": "https://www.sz-oden.com/product/g2-gateway/",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz, Bluetooth",
+        "platforms": "TTLock",
+        "voltage": "5 V CC / 500 mA",
+        "desc": "Puente G2 para gestionar cerraduras Bluetooth compatibles con TTLock a través de Internet.",
+        "tech": "USB-C; dimensiones de referencia 70 × 70 × 26 mm; ubicar cerca de la cerradura. Imagen de referencia de la familia G2; el acabado puede variar según proveedor."
+      }
+    },
+    {
+      "sku": "MOES-SH0220",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "",
+        "platforms": "",
+        "desc": " Panel táctil multicontrol T6E 4 pulgadas. Referencia SH0220."
+      },
+      "next": {
+        "image": "https://www.cobtel.com/uploads/202336855/t6e-4-smart-control-panel-elegant-homef86c8415-b2c3-43be-925b-bb43029a5196.jpg?size=398x0",
+        "datasheet": "https://teknopolis.com.do/smart-home/62-t6e-panel-touch-4-android-con-gateway-zigbee-3-integrado-compatible-con-tuya-smart-life.html",
+        "verified": "true",
+        "protocols": "Wi-Fi, Bluetooth, Zigbee",
+        "platforms": "Tuya Smart, Smart Life",
+        "desc": "Panel táctil central de 4 pulgadas con Android y gateway Zigbee integrado."
+      }
+    },
+    {
+      "sku": "MOES-SH0225",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "Zigbee",
+        "platforms": "Tuya Smart",
+        "desc": " Panel táctil P6EL 4 pulgadas Tuya Zigbee. Referencia SH0225.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://www.cobtel.com/uploads/202336855/4-in-wall-smart-control-panel-black-seamlessad5fcd85-1a1d-4285-b844-d53c610992e5.jpg?size=398x0",
+        "datasheet": "https://teknopolis.com.do/smart-home/103-p6el-panel-touch-4-linux-con-gateway-zigbee-integrado-compatible-con-tuya-smart-life.html",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4 GHz, Bluetooth, Zigbee 3.0",
+        "platforms": "Tuya Smart, Smart Life",
+        "desc": "Panel táctil de 4 pulgadas para caja eléctrica americana con sistema Linux y gateway Zigbee integrado. Fotografía de la versión negra.",
+        "tech": "Familia P6EL: pantalla 480 × 800, Linux 4.4, procesador RK3308B, 128 MB RAM, 256 MB ROM. Dimensiones 120 × 74 × 37 mm. Fuente técnica: https://www.cobtel.com/smart-home/central-control-panel/in-wall-smart-control-panel-black-seamless.html"
+      }
+    },
+    {
+      "sku": "MOES-SH0226",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "Zigbee",
+        "platforms": "Tuya Smart",
+        "desc": " Panel táctil T8E-US 8 pulgadas Tuya Zigbee. Referencia SH0226.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://www.cobtel.com/uploads/202336855/8-smart-multi-functional-knob-panel-us-back8f50f61b-2b03-436b-8436-762a869f4252.png?size=398x0",
+        "datasheet": "https://www.cobtel.com/smart-home/central-control-panel/8-smart-multi-functional-knob-panel-us-back.html",
+        "verified": "true",
+        "protocols": "Wi-Fi 2.4/5 GHz, Bluetooth, Zigbee 3.0",
+        "platforms": "Tuya",
+        "desc": "Panel central de 8 pulgadas con mando giratorio y gateway Zigbee.",
+        "tech": "Base US; pantalla 800 × 1280; Android 11; 2 GB RAM, 16 GB almacenamiento; dos relés; sensores ambientales; 238,4 × 125 × 35,9 mm."
+      }
+    },
+    {
+      "sku": "MOES-SH0175",
+      "old": {
+        "image": "",
+        "datasheet": "",
+        "verified": "false",
+        "protocols": "",
+        "platforms": "",
+        "voltage": "",
+        "desc": " Panel táctil CCP-TY10-US-EN 10 pulgadas con gateway. Referencia SH0175.",
+        "tech": ""
+      },
+      "next": {
+        "image": "https://moeshouse.com/cdn/shop/products/tuya-101-inch-smart-control-panel-max-with-blezigbee-gateway-622872.png?v=1704935875&width=1946",
+        "datasheet": "https://moeshouse.com/products/moes-tuya-smart-home-control-panel-max-10-1-inch-screen-with-bluetooth-zigbee-gateway-built-in-building-intercom-compatible?_fid=852644570&_pos=8&_ss=c",
+        "verified": "true",
+        "protocols": "Wi-Fi, Bluetooth, Zigbee",
+        "platforms": "Tuya Smart, Smart Life, MOES",
+        "voltage": "100–240 V CA, 50/60 Hz",
+        "desc": "Panel central Max de 10,1 pulgadas, versión US, con gateway multimodo y cámara frontal.",
+        "tech": "Pantalla 1920 × 1200; control de escenas; función de intercomunicación compatible; requiere neutro para alimentación CA. Imagen frontal de la familia Max."
+      }
+    },
+    {
+      "sku": "MOES-SH0414",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "platforms": "Tuya Smart",
+        "desc": "Con conectividad Wi-Fi mediante módulo externo.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/119-n1d-cerradura-inteligente.html",
+        "verified": "true",
+        "platforms": "Tuya Smart, Smart Life",
+        "desc": "Cerradura inteligente N1D con conectividad en el módulo exterior; versión Smart Life.",
+        "tech": "Dimensiones de los módulos: 130 × 100 mm y 35 × 100 mm; avisos de voz en inglés según distribuidor."
+      }
+    },
+    {
+      "sku": "MOES-SH0415",
+      "old": {
+        "datasheet": "",
+        "verified": "false",
+        "platforms": "",
+        "desc": "Con Bluetooth mediante módulo interno.",
+        "tech": ""
+      },
+      "next": {
+        "datasheet": "https://teknopolis.com.do/inicio/119-n1d-cerradura-inteligente.html",
+        "verified": "true",
+        "platforms": "TTLock",
+        "desc": "Cerradura inteligente N1D con conectividad en el módulo exterior; versión TTLock.",
+        "tech": "Dimensiones de los módulos: 130 × 100 mm y 35 × 100 mm; avisos de voz en inglés según distribuidor."
+      }
+    }
+  ]
+}
