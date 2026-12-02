@@ -98,6 +98,38 @@ function addQyvixAudit(choice){
  list('Imágenes compartidas: comprobar si corresponden al producto',audit.duplicates.flat());
  body.append(section);
 }
+/* Upload a verified photograph directly from the individual variant row. */
+function variantPhotoField(parent,value){
+ const input=field(parent,'Fotografía HTTPS o archivo cargado','text',value);
+ const panel=el('div');panel.style.cssText='display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center';
+ const preview=el('img');preview.alt='Vista previa de esta variante';preview.referrerPolicy='no-referrer';preview.style.cssText='width:84px;height:84px;object-fit:contain;background:#fff;border:1px solid #e2e8f0;border-radius:6px';
+ const info=el('div'),fileLabel=el('label','Subir fotografía JPG, PNG o WebP'),file=el('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';fileLabel.append(file);
+ const status=el('small');status.setAttribute('role','status');status.textContent='Guarda las variantes y publica para aplicar la fotografía.';
+ info.append(fileLabel,status);panel.append(preview,info);parent.append(panel);
+ let busy=false,revision=0;
+ function show(){const url=input.value.trim();if(url&&validProductImage(url)){preview.src=url;preview.hidden=false}else{preview.removeAttribute('src');preview.hidden=true}}
+ preview.onerror=()=>{preview.hidden=true;status.textContent='No se pudo visualizar la fotografía. Revisa la referencia.'};
+ preview.onload=()=>{preview.hidden=false};
+ input.addEventListener('input',()=>{revision++;show()});show();
+ file.onchange=async()=>{
+  const selected=file.files?.[0];if(!selected)return;const token=++revision;let bitmap;busy=true;file.disabled=true;status.textContent='Procesando fotografía…';
+  const current=()=>token===revision&&parent.isConnected&&d.open;
+  try{
+   if(!['image/jpeg','image/png','image/webp'].includes(selected.type)||selected.size>8000000)throw Error('Selecciona una imagen válida de hasta 8 MB.');
+   bitmap=await createImageBitmap(selected);if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>40000000)throw Error('Resolución no admitida.');
+   if(!current())return;
+   const canvas=el('canvas'),scale=Math.min(1,900/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo procesar la imagen.');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   let data='';for(const q of [.9,.8,.7,.6,.5,.4,.3,.25]){data=canvas.toDataURL('image/jpeg',q);if(data&&validProductImage(data))break}
+   if(!data||!validProductImage(data))throw Error('La fotografía supera el límite de compresión.');
+   const response=await fetch('/api/admin/photo',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':server.csrf},body:JSON.stringify({image:data})});
+   const out=await response.json();if(!response.ok||!out.url||!validProductImage(out.url))throw Error(out.error||'No se pudo cargar la foto.');
+   if(!current())return;input.value=out.url;show();status.textContent='Foto lista. Guarda las variantes y publica.';
+  }catch(e){if(current())status.textContent=e.message}
+  finally{bitmap?.close();busy=false;file.disabled=false;file.value=''}
+ };
+ return {input,isBusy:()=>busy};
+}
 function open(){
  d.showModal();body.replaceChildren();msg.textContent='';
  addQyvixColorPrep();
@@ -120,13 +152,14 @@ function open(){
  const wrap=el('div');wrap.className='variant-entry';const grid=el('div');grid.className='variant-grid';wrap.append(grid);const fields={};
  for(const k of keysNow){const v=p?.variant_options?.[k]||'';fields[k]=kind.value==='switch'?select(grid,k,(k==='Botones'?['1','2','3','4']:colorNames).map(v=>[v,v]),v||undefined):field(grid,k,'text',v);if(p)fields[k].disabled=true}
  const sku=field(grid,'SKU','text',p?.sku||'');sku.disabled=!!p;const price=field(grid,'Precio RD$','number',p?.price??'');const sale=field(grid,'Oferta RD$','number',p?.sale||'');const pro=field(grid,'Precio Dealer RD$','number',p?.proPrice??'');const cost=field(grid,'Costo RD$','number',p?window.CONTROLIA_VARIANT_COSTS?.get(p.id)??'':'');const stock=field(grid,'Existencias','number',p?.stock??0);for(const i of [price,sale,pro,cost]){i.min='0';i.step='.01'}stock.min='0';stock.step='1';
- const image=field(wrap,'Fotografía HTTPS (opcional)','text',p?.image||'');const visible=select(wrap,'Visibilidad',[['true','Visible'],['false','Oculta']],p?.active===false?'false':'true');
- const r={p,wrap,fields,sku,price,sale,pro,cost,stock,image,visible};rows.push(r);if(!p)wrap.append(btn('Quitar combinación',()=>{rows=rows.filter(x=>x!==r);wrap.remove()}));rowsBox.append(wrap)
+ const photoField=variantPhotoField(wrap,p?.image||''),image=photoField.input;const visible=select(wrap,'Visibilidad',[['true','Visible'],['false','Oculta']],p?.active===false?'false':'true');
+ const r={p,wrap,fields,sku,price,sale,pro,cost,stock,image,visible,photoField};rows.push(r);if(!p)wrap.append(btn('Quitar combinación',()=>{rows=rows.filter(x=>x!==r);wrap.remove()}));rowsBox.append(wrap)
  }
  const update=()=>{attrs.parentElement.hidden=kind.value!=='custom';if(!existing){rows=[];rowsBox.replaceChildren()}};kind.onchange=update;attrs.onchange=update;update();for(const p of old)row(p);
  editor.append(btn('Añadir combinación',()=>row()),btn('Guardar variantes en borrador',()=>{
  try{
  if(!rows.length)throw Error('Añade al menos una combinación.');
+ if(rows.some(r=>r.photoField.isBusy()))throw Error('Espera a que terminen las cargas de fotografías antes de guardar.');
  if(title.length>80)throw Error('Acorta el nombre de la ficha base a 80 caracteres.');
  const axis=keys();if(axis.some(k=>k.length>24)||axis.length<1||axis.length>4||new Set(axis.map(v=>v.toLowerCase())).size!==axis.length)throw Error('Atributos inválidos.');
  const ids=new Set(products.map(p=>p.id));const combos=new Set();const skuSet=new Set(products.filter(p=>!old.includes(p)).map(p=>String(p.sku||'').trim().toUpperCase()).filter(Boolean));
