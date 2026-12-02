@@ -1,0 +1,47 @@
+name: Auditoría imágenes MOES
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/audit-moes-images.yml'
+      - 'scripts/audit_moes_images.py'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: demo-web
+          path: demo
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==12.0.0
+      - run: python scripts/audit_moes_images.py demo/docs/index.html --output moes-image-audit.json
+      - name: Resumen
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          report=json.loads(Path("moes-image-audit.json").read_text(encoding="utf-8"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
+              f.write("## Imágenes MOES\n\n")
+              for key,value in report["summary"].items():
+                  f.write(f"- {key}: {value}\n")
+              f.write("\nLa decodificación no verifica que el modelo mostrado sea el correcto.\n")
+              f.write("\n| SKU | Estado | Resolución |\n|---|---|---|\n")
+              for p in report["products"]:
+                  if p["status"]!="decoded" or p.get("low_resolution"):
+                      f.write(f"| {p['sku']} | {p['status']} | {p.get('width','-')} × {p.get('height','-')} |\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moes-image-audit
+          path: moes-image-audit.json
+          retention-days: 14
