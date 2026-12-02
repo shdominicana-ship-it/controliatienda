@@ -119,6 +119,20 @@ def init(password=None):
                 validate(d)
                 c.execute('UPDATE settings SET revision=?,data=? WHERE id=1',(rev+1,json.dumps(d,ensure_ascii=False)))
             c.execute("INSERT INTO catalog_import_history VALUES('moes-public-2026-08-28')")
+        # Add MOES references supplied only in the Dealer quotation; public price remains zero.
+        if not _TEST_SEED and not c.execute("SELECT 1 FROM catalog_import_history WHERE id='moes-zero-retail-v1'").fetchone():
+            rev,raw=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
+            d=json.loads(raw)
+            known={p.get('sku') for p in d['nexora-products-v2']}
+            ids={p['id'] for p in d['nexora-products-v2']}
+            codes={'MOES-SH0410','MOES-SH0414','MOES-SH0415','MOES-SH0417','MOES-SH0424'}
+            incoming=[p for p in SEED['nexora-products-v2'] if p.get('sku') in codes and p['sku'] not in known]
+            if any(p['id'] in ids for p in incoming):raise ValueError('ID MOES ya utilizado')
+            if incoming:
+                d['nexora-products-v2'].extend(incoming)
+                validate(d)
+                c.execute('UPDATE settings SET revision=?,data=? WHERE id=1',(rev+1,json.dumps(d,ensure_ascii=False)))
+            c.execute("INSERT INTO catalog_import_history VALUES('moes-zero-retail-v1')")
         # Prepare previously empty phone/accessory categories once, preserving admin customizations.
         if not _TEST_SEED and not c.execute("SELECT 1 FROM catalog_import_history WHERE id='phone-taxonomy-v1'").fetchone():
             rev,raw=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
