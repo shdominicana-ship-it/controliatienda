@@ -41,7 +41,7 @@ def validate(d):
         clean(sku,100)
         if p["name"]!=label(p) or len(p["name"])>120:raise ValueError("Nombre de variante inconsistente o demasiado largo.")
         if p["price"]<=0:raise ValueError("Indica un precio válido para cada variante.")
-        shared=(title,p["brand"],p["cat"],p.get("sub",""),p.get("model",""),t,keys)
+        shared=(title,p["brand"],p["cat"],p.get("sub",""),("" if p["brand"]=="MOES" else p.get("model","")),t,keys)
         combination=tuple(normalized(v) for v in opts.values())
         family=families.setdefault(g,{"shared":shared,"combinations":set()})
         if family["shared"]!=shared:raise ValueError("Marca, modelo, título y atributos deben coincidir dentro de una familia.")
