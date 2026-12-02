@@ -46,8 +46,11 @@ def snapshot(c):
     return rev,json.loads(d)
 def update_stock(c,d):
     c.execute("UPDATE settings SET data=?,revision=revision+1 WHERE id=1",(json.dumps(d,ensure_ascii=False,allow_nan=False),))
-def purchase_limit(p):
-    if not p or not p.get('active',True) or p.get('price',0)<=0 or p.get('stock',0)<=0:return 0
+def purchase_limit(p, professional=False):
+    if not p or not p.get('active',True) or p.get('stock',0)<=0:return 0
+    retail=p.get('price',0)
+    pro=p.get('proPrice')
+    if retail<=0 and not (professional and retail==0 and type(pro) in (int,float) and pro>0):return 0
     return min(1000,p['stock']) if p.get('stock_mode')=='tracked' else 1000
 
 def calculate(c,d,x,account_id=None):
@@ -77,9 +80,10 @@ def calculate(c,d,x,account_id=None):
     for item in raw:
         if not isinstance(item,dict):raise ValueError("Artículo inválido")
         pid=integer(item.get("id"),1,2**53-1);qty=integer(item.get("qty"),1,1000);p=products.get(pid)
-        if pid in seen or not p or not p.get("active",True) or p["price"]<=0 or purchase_limit(p)<qty:raise ValueError("Artículo repetido, no disponible o sin inventario suficiente.")
+        if pid in seen or not p or not p.get("active",True) or purchase_limit(p,professional)<qty:raise ValueError("Artículo repetido, no disponible o sin inventario suficiente.")
         seen.add(pid); sale=p.get("sale",0);unit=cents(sale if 0<sale<p["price"] else p["price"])
-        if professional and p.get("proPrice") is not None and p["proPrice"]>0:unit=min(unit,cents(p["proPrice"]))
+        if professional and p.get("proPrice") is not None and p["proPrice"]>0:unit=min(unit,cents(p["proPrice"])) if unit>0 else cents(p["proPrice"])
+        if unit<=0:raise ValueError("Artículo sin precio de venta válido.")
         lines.append({"id":pid,"name":p["name"],"sku":p.get("sku",""),"variant_options":p.get("variant_options",{}),"qty":qty,"unit":unit,"total":unit*qty,"stock_reserved":p.get("stock_mode")=="tracked"})
     subtotal=sum(l["total"] for l in lines)
     shipping=0 if z["pickup"] or (z["free_from"] is not None and subtotal>=z["free_from"]) else z["fee"]
