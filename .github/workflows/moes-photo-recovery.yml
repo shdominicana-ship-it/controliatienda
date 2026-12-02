@@ -1,0 +1,123 @@
+name: Recuperar fotos MOES (solo candidatos)
+on:
+  pull_request:
+    branches: [demo-web]
+    paths: ['.github/workflows/moes-photo-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  photos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests beautifulsoup4 Pillow
+      - name: Recuperar candidatos sin publicar
+        shell: python
+        run: |
+          import io, json, pathlib, re, time
+          from urllib.parse import urljoin, urlsplit
+          import requests
+          from bs4 import BeautifulSoup
+          from PIL import Image, ImageOps
+          dest=pathlib.Path("moes-candidates"); dest.mkdir()
+          base="https://teknopolis.com.do/"
+          sources={
+            "SH0062":("WS-USL2-W","control-de-luces/19-ws-usl2-w-interruptor-doble-inteligente-blanco.html"),
+            "SH0150":("XTX3","inicio/66-xtx3-camara-3mp-full-hd-wifi-compatible-tuyasmart-life.html"),
+            "SH0151":("XTF4","inicio/65-xtf4-camara-pt-wifi-compatible-tuyasmart-life.html"),
+            "SH0152":("XTS7","inicio/67-xts7-camara-3mp-full-hd-de-exterior-wifi-compatible-tuya-smart-life.html"),
+            "SH0154":("XTS5","inicio/97-xts5-camara-3mp-full-hd-wifi-compatible-tuyasmart-life.html"),
+            "SH0155":("XTT6","inicio/96-xtt6-camara-4mp-full-hd-de-exterior-wifi-compatible-tuya-smart-life.html"),
+            "SH0300":("WCB-SC-1P80","inicio/72-breaker-smart-wifi-1polo-110v80a-compatible-tuyasmart-life.html"),
+            "SH0310":("WCB-SC-2P80","inicio/73-breaker-smart-wifi-2-polos-220v80a-compatible-tuyasmart-life.html"),
+            "SH0403":("G119","inicio/111-g119-sl-cerradura-inteligente-wifi-24ghz.html"),
+            "SH0405":("G290","inicio/112-g290-cerradura-inteligente-wifi-24ghz.html"),
+            "SH0407":("T83","inicio/113-t83-cerradura-inteligente.html"),
+            "SH0409":("X6-SL","inicio/115-x6-sl-cerradura-inteligente.html"),
+            "SH0411":("F7-SL","inicio/117-f7-sl-cerradura-inteligente-wifi-24ghz.html"),
+            "SH0412":("H02","inicio/118-h02-cerradura-inteligente.html"),
+            "SH0414":("N1D","inicio/119-n1d-cerradura-inteligente.html"),
+            "SH0419":("Q5-TT","inicio/122-q5-tt-cerrdura-inteligente-bluetooth.html"),
+          }
+          stpg="https://figs.software/stores/categoria.asp?idf=130153019&mod=1"
+          session=requests.Session()
+          session.headers.update({"User-Agent":"Mozilla/5.0 (compatible; ControliaCatalog/1.0)"})
+          def get(url, limit):
+              if urlsplit(url).scheme!="https": raise ValueError("HTTPS required")
+              with session.get(url,timeout=(8,15),stream=True) as r:
+                  r.raise_for_status()
+                  if urlsplit(r.url).scheme!="https":raise ValueError("HTTPS required")
+                  data=bytearray()
+                  for part in r.iter_content(65536):
+                      data.extend(part)
+                      if len(data)>limit:raise ValueError("too large")
+                  return bytes(data)
+          def soup(url):return BeautifulSoup(get(url,12_000_000),"html.parser")
+          def image_candidates(s):
+              links=[]
+              for m in s.select('meta[property="og:image"],meta[property="og:image:secure_url"]'):
+                  if m.get("content"):links.append(m["content"])
+              for n in s.select(".product-cover img, .product-images img, img.js-qv-product-cover"):
+                  for k in ("data-image-large-src","data-src","src"):
+                      if n.get(k):links.append(n[k])
+              return list(dict.fromkeys(links))
+          def save(sku,page,urls):
+              errors=[]
+              for value in urls[:8]:
+                  try:
+                      url=urljoin(page,value)
+                      raw=get(url,12_000_000)
+                      with Image.open(io.BytesIO(raw)) as im:
+                          if im.width*im.height>25_000_000 or min(im.size)<250:raise ValueError("resolution")
+                          im=ImageOps.exif_transpose(im).convert("RGBA")
+                          original=im.size
+                          im.thumbnail((1000,1000))
+                          rgb=Image.new("RGB",im.size,"white")
+                          rgb.paste(im,mask=im.getchannel("A"))
+                          rgb.save(dest/(sku+".jpg"),quality=92,optimize=True)
+                      return {"status":"candidate","source_page":page,"image_url":url,"original_size":original}
+                  except Exception as e:errors.append(str(e)[:180])
+              return {"status":"missing","source_page":page,"errors":errors}
+          report={}
+          for sku,(model,path) in sources.items():
+              page=urljoin(base,path)
+              try:
+                  s=soup(page)
+                  head=s.find("h1")
+                  if not head or model.lower() not in head.get_text(" ",strip=True).lower():
+                      # Breaker model can appear only in description, require exact model there.
+                      if not model.startswith("WCB-") or model.lower() not in s.get_text(" ",strip=True).lower():raise ValueError("model not confirmed")
+                  report[sku]=save(sku,page,image_candidates(s))
+              except Exception as e:report[sku]={"status":"missing","source_page":page,"error":str(e)[:200]}
+              time.sleep(.5)
+          # STPG alternative for exact camera references; never use a general category image.
+          try:
+              listing=soup(stpg)
+              for sku in ("SH0150","SH0151","SH0152"):
+                  if report[sku]["status"]=="candidate":continue
+                  model=sources[sku][0]
+                  for n in listing.find_all(string=re.compile(r"\b"+model+r"\b",re.I)):
+                      for parent in list(n.parents)[:5]:
+                          text=parent.get_text(" ",strip=True)
+                          if len(text)>600:break
+                          imgs=parent.select("img")
+                          if len(imgs)==1:
+                              links=[imgs[0].get(k) for k in ("data-src","data-original","src") if imgs[0].get(k)]
+                              result=save(sku,stpg,links)
+                              if result["status"]=="candidate":
+                                  report[sku]=result
+                                  break
+                      if report[sku]["status"]=="candidate":break
+          except Exception as e:report["STPG"]={"status":"unavailable","error":str(e)[:200]}
+          # All files are review candidates, not approved product images.
+          (dest/"manifest.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moes-photo-candidates
+          path: moes-candidates/
+          retention-days: 3
