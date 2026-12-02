@@ -28,7 +28,7 @@ def audit(c,secure=False,smtp=False,production=False):
     add("sku_unique","SKU únicos",not dup,f"{len(dup)} referencias con SKU duplicado.",True,dup)
     def photo_ok(p):
         v=p.get("image","")
-        if re.fullmatch(r"/images/products/SHD-SH-\d{3}\.jpg",v):return (Path(__file__).resolve().parent/v.lstrip("/")).is_file()
+        if re.fullmatch(r"/images/products/SHD-(?:SH|QY)-\d{3}\.jpg",v):return (Path(__file__).resolve().parent/v.lstrip("/")).is_file()
         if media.PATH.fullmatch(v):return media.get(c,v) is not None
         return bool(v)
     missing("photos","Fotografías de producto",photo_ok)

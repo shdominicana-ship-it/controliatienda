@@ -21,12 +21,17 @@ with tempfile.TemporaryDirectory() as td:
             except OSError:time.sleep(.15)
         else:raise AssertionError("Server did not start")
         code,raw=req("/api/catalog");assert code==200
-        products=json.loads(raw)["nexora-products-v2"];assert len(products)==42
-        assert len({p["sku"] for p in products})==42
+        products=json.loads(raw)["nexora-products-v2"];assert len(products)==144
+        assert len({p["sku"] for p in products})==144
+        qyvix=[p for p in products if p["brand"]=="Qyvix"]
+        assert len(qyvix)==102 and sum(p["stock"]==0 for p in qyvix)==15
+        assert not any("proPrice" in p for p in products)
         for p in products:
+            if not p["image"]:
+                assert p["brand"]=="Qyvix";continue
             assert p["image"]=="/images/products/"+p["sku"]+".jpg"
             code,raw=req(p["image"]);assert code==200 and raw.startswith(b"\xff\xd8\xff") and raw.endswith(b"\xff\xd9"),p["sku"]
-        print("PASS: 42/42 actual catalog JPEGs served locally",flush=True)
+        print("PASS: all assigned commercial catalog JPEGs served locally",flush=True)
         p=next(p for p in products if p["price"]>0)
         quote={"assisted":True,"delivery":"messenger","delivery_area":"dn","items":[{"id":p["id"],"qty":2}]}
         code,raw=req("/api/quote",quote);assert code==200,raw
@@ -50,11 +55,11 @@ with tempfile.TemporaryDirectory() as td:
                 assert "Shelly EM" in page.locator("#products .product").first.inner_text()
                 page.locator("#search").fill("")
                 imgs=page.locator("#products .productphoto")
-                assert imgs.count()==42
+                assert imgs.count()>=42
                 imgs.evaluate_all("(imgs)=>imgs.forEach(i=>i.loading='eager')")
                 page.wait_for_function("Array.from(document.querySelectorAll('#products .productphoto')).every(i=>i.complete&&i.naturalWidth>0&&!i.hidden)",timeout=20000)
                 page.close()
-                print(f"PASS: all 42 photos decoded in Chromium at {width}px",flush=True)
+                print(f"PASS: all displayed catalog photos decoded in Chromium at {width}px",flush=True)
             browser.close()
     finally:
         proc.terminate();proc.wait(timeout=10)

@@ -4,7 +4,7 @@
 - VPS Linux con Docker Engine, Compose v2, Python 3, Git y acceso SSH protegido por claves. Punto de partida orientativo: 2 vCPU, 4 GB RAM, 40 GB SSD; medir en el VPS.
 - Dominio real y registros DNS correctos. Abrir TCP 80/443; SSH restringido a IPs autorizadas. No publicar 8080 ni SQLite.
 - Confirmar datos del emisor (razón social y RNC), políticas de garantía/devolución, privacidad, cookies, términos y entrega. Validación por responsable comercial y asesor fiscal/legal. El recibo interno no es comprobante fiscal.
-- Confirmar tarifas vigentes, disponibilidad manual, 41 precios positivos y el Shelly EM no comprable hasta fijar precio. Registrar costos y precios Dealer donde correspondan.
+- Confirmar tarifas vigentes, disponibilidad manual, precios públicos vigentes y el Shelly EM no comprable hasta fijar precio. Registrar costos y precios Dealer donde correspondan.
 - Confirmar derechos de uso de las fotos de fabricante.
 - Desactivar métricas opcionales hasta aprobar privacidad y consentimiento.
 
@@ -47,3 +47,11 @@ Cargar en los campos administrativos tras aprobación. No prometer disponibilida
 
 ## 7. Pendientes no automatizables sin servidor y datos reales
 DNS/TLS, aprobación legal/fiscal, costes y precios, prueba de compra física, proveedor externo de respaldo cifrado y alertas, prueba de carga y seguridad independiente. SMTP opcional requiere proveedor y salida de red autorizada; no introducir secretos en GitHub. 
+
+## Carga privada de QYVIX antes de publicar
+El repositorio público contiene Precio 1; no contiene Precio Dealer. Conserva QYVIX_Importacion_Privada.json fuera del repositorio y con permisos 600. Inicializa primero solo el servicio app, sin proxy público, y ejecuta:
+
+    docker compose -p controlia-production --env-file .env.production -f compose.production.yml up -d --build --wait app
+    docker compose -p controlia-production --env-file .env.production -f compose.production.yml exec -T app python import_qyvix_private.py < "$HOME/QYVIX_Importacion_Privada.json"
+
+La carga privada aplica 102 precios Dealer por SKU y fotos del PDF solo cuando falta una foto web. No reemplaza fotos o precios Dealer ya editados. Verificar catálogo y cuenta Dealer autorizada antes de publicar. El documento fuente indica precios sin ITBIS; confirmar tratamiento fiscal. Nunca subir el JSON a GitHub.
