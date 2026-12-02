@@ -172,6 +172,9 @@ class Handler(BaseHTTPRequestHandler):
             with closing(connect()) as c:raw=media.get(c,p)
             return self.send(200,raw,'image/jpeg') if raw else self.send(404,'No encontrado','text/plain')
         if p=='/logo.svg':return self.send(200,(ROOT/'logo.svg').read_bytes(),'image/svg+xml')
+        if p=='/logo-controlia-06.svg':return self.send(200,(ROOT/'logo-controlia-06.svg').read_bytes(),'image/svg+xml')
+        if p in ('/banners-v22.js','/store-i18n-v29a.js'):
+            return self.send(200,(ROOT/p[1:]).read_bytes(),'application/javascript; charset=utf-8')
         if p=='/orders-v10.js':return self.send(200,(ROOT/'orders-v10.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/accounts-v11.js':return self.send(200,(ROOT/'accounts-v11.js').read_bytes(),'application/javascript; charset=utf-8')
         if p=='/promotions-v12.js':return self.send(200,(ROOT/'promotions-v12.js').read_bytes(),'application/javascript; charset=utf-8')
