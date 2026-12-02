@@ -27,8 +27,8 @@ def check(p, root, staging=None):
                 payload = response.read(12_000_001)
                 if not kind.startswith("image/") or len(payload) > 12_000_000:
                     raise ValueError("not an image or exceeds size limit")
-        elif url.startswith("/images/"):
-            path = (root / url.lstrip("/")).resolve()
+        elif url.startswith(("/images/","./images/")):
+            path = (root / url.removeprefix("./").lstrip("/")).resolve()
             if not path.is_relative_to(root.resolve()):
                 raise ValueError("invalid path")
             payload = path.read_bytes()
