@@ -49,6 +49,8 @@ jobs:
       - run: python test_browser_v16.py
       - run: python test_commercial_catalog.py
       - run: python test_qyvix_private.py
+      - run: python -m py_compile import_moes_private.py test_moes_private.py
+      - run: python test_moes_private.py
       - run: python test_launch_stability.py
       - name: Capturas de auditoría visual
         if: always()
