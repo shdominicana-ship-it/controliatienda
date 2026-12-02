@@ -56,7 +56,11 @@ def calculate(c,d,x,account_id=None):
         pid=integer(item.get("id"),1,2**53-1);qty=integer(item.get("qty"),1,1000);p=products.get(pid)
         if pid in seen or not p or not p.get("active",True) or p["stock"]<qty:raise ValueError("Artículo repetido, no disponible o sin inventario suficiente.")
         seen.add(pid); sale=p.get("sale",0);unit=cents(sale if 0<sale<p["price"] else p["price"])
-        if professional and p.get("proPrice") is not None and p["proPrice"]>0:unit=min(unit,cents(p["proPrice"]))
+        dealer=p.get("proPrice")
+        if professional and dealer is not None and dealer>0:
+            dealer_unit=cents(dealer)
+            if dealer_unit>0:unit=min(unit,dealer_unit) if unit>0 else dealer_unit
+        if unit<=0:raise ValueError("Precio por confirmar. Consulta con la tienda antes de comprar.")
         lines.append({"id":pid,"name":p["name"],"qty":qty,"unit":unit,"total":unit*qty})
     subtotal=sum(l["total"] for l in lines)
     shipping=0 if z["pickup"] or (z["free_from"] is not None and subtotal>=z["free_from"]) else z["fee"]
