@@ -115,6 +115,7 @@ dialog.v5dialog .v5head button{flex:none;min-height:44px}
 .variant-card-axis{border:0;padding:0;margin:0;min-width:0}.variant-card-axis legend{font-size:11px;font-weight:700;color:#334155;margin-bottom:5px;padding:0}
 .variant-card-options{display:flex;flex-wrap:wrap;gap:5px}.variant-card-option{display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;min-width:34px;padding:5px 8px;background:white;color:#334155;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;font-weight:600}
 .variant-card-option[aria-pressed="true"]{border-color:var(--blue);background:#edf4ff;color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}.variant-color-dot{width:15px;height:15px;border:1px solid #aab6c4;border-radius:50%;flex:none}
+.variant-card-option.variant-card-unavailable:not([aria-pressed="true"]){color:#64748b;border-style:dashed}.variant-card-option.variant-card-unavailable::after{content:"";width:5px;height:5px;border-radius:50%;background:#a16207;flex:none}
 /* Qyvix: leave a consistent white margin inside catalog cards, without cropping. */
 .product.product-qyvix .product-art .productphoto{padding:clamp(18px,4.5vw,28px);object-fit:contain;object-position:center}
 @media(max-width:720px){.product.product-qyvix .product-art .productphoto{padding:clamp(16px,4vw,24px)}}
@@ -318,8 +319,8 @@ function cardVariantControls(p){
   const label=k==='Botones'?L('Cantidad de botones','Number of buttons'):k==='Color'?L('Color','Color'):k;
   const translated=v=>k==='Color'&&en?({Blanco:'White',Negro:'Black',Gris:'Gray','Gris oscuro':'Dark gray',Dorado:'Gold'}[v]||v):v;
   return '<fieldset class="variant-card-axis"><legend>'+esc(label)+(k==='Color'?': '+esc(translated(p.variant_options[k])):'')+'</legend><div class="variant-card-options">'+values.map(v=>{
-   const active=p.variant_options[k]===v,swatch=k==='Color'&&colors[v]?'<span class="variant-color-dot" style="background:'+colors[v]+'" aria-hidden="true"></span>':'';
-   return '<button type="button" class="variant-card-option" data-card-choice="'+p.id+'" data-variant-key="'+esc(k)+'" data-choice-value="'+esc(v)+'" aria-pressed="'+active+'" aria-label="'+esc(label+' '+translated(v))+'">'+swatch+esc(translated(v))+'</button>'
+   const active=p.variant_options[k]===v,target=variantChoice(p,k,v),unavailable=target&&!(target.stock>0&&effective(target)>0),swatch=k==='Color'&&colors[v]?'<span class="variant-color-dot" style="background:'+colors[v]+'" aria-hidden="true"></span>':'';
+   return '<button type="button" class="variant-card-option'+(unavailable?' variant-card-unavailable':'')+'" data-card-choice="'+p.id+'" data-variant-key="'+esc(k)+'" data-choice-value="'+esc(v)+'" aria-pressed="'+active+'" aria-label="'+esc(label+' '+translated(v)+(unavailable?' · '+L('No disponible','Unavailable'):''))+'" title="'+esc(unavailable?L('Esta combinación no está disponible para compra','This combination is unavailable for purchase'):'')+'">'+swatch+esc(translated(v))+'</button>'
   }).join('')+'</div></fieldset>'
  }).join('')+'</div>';
 }
