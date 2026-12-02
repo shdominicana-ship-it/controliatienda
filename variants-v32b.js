@@ -181,5 +181,32 @@ function open(){
  }));
  };
 }
+// Import the local private MOES price file into the authenticated admin draft only.
+function planMoesDealerImport(list,payload){
+ if(!payload||payload.schema!=='controlia-moes-dealer-prices-v1'||payload.currency!=='DOP'||!payload.prices||Array.isArray(payload.prices)||typeof payload.prices!=='object')throw Error('Archivo privado de precios MOES inválido.');
+ const entries=Object.entries(payload.prices);
+ if(entries.length!==128||entries.some(([sku,value])=>!/^MOES-SH[0-9]{4}$/.test(sku)||typeof value!=='number'||!Number.isFinite(value)||value<=0||value>99999999||Math.abs(value*100-Math.round(value*100))>0.000001))throw Error('El archivo debe contener 128 importes Dealer válidos.');
+ const current=new Map();
+ for(const p of list)if(String(p.brand).trim().toLowerCase()==='moes'){if(current.has(p.sku))throw Error('SKU MOES duplicado: '+p.sku);current.set(p.sku,p)}
+ const updates=new Map(),missing=[],conflicts=[],unchanged=[];
+ for(const [sku,price] of entries){const p=current.get(sku);if(!p){missing.push(sku);continue}if(!(p.price>0)||price>p.price){conflicts.push(sku);continue}if(p.proPrice===price){unchanged.push(sku);continue}updates.set(p.id,price)}
+ return {updates,missing,conflicts,unchanged};
+}
+function openMoesDealerImport(){
+ const dialog=el('dialog');dialog.className='v5dialog';const head=el('div');head.className='v5head';head.append(el('h2','Importar precios Dealer MOES'),btn('Cerrar',()=>dialog.close()));
+ const body=el('div');body.className='variant-admin';body.append(el('p','Selecciona el archivo JSON privado entregado por CONTROLIA. No se sube a GitHub. Los precios se incorporan a tu borrador administrativo; después usa Guardar y publicar.'));
+ const file=el('input');file.type='file';file.accept='.json,application/json';const status=el('p');status.setAttribute('role','status');
+ let payload=null;
+ const apply=btn('Aplicar precios al borrador',()=>{try{
+  if(!payload)return;const result=planMoesDealerImport(products,payload);
+  if(!result.updates.size){status.textContent='No hay precios nuevos compatibles para aplicar.';return}
+  if(!confirm('¿Aplicar '+result.updates.size+' precios Dealer del archivo privado al borrador?'))return;
+  products=products.map(p=>result.updates.has(p.id)?{...p,proPrice:result.updates.get(p.id)}:p);persist();apply.disabled=true;status.textContent=result.updates.size+' precios actualizados en borrador. Publica para aplicar. Sin precio público: '+(result.missing.join(', ')||'ninguno')+'. Conflictos: '+(result.conflicts.join(', ')||'ninguno')+'.';
+ }catch(e){status.textContent=e.message}});
+ apply.disabled=true;
+ file.onchange=async()=>{payload=null;apply.disabled=true;try{const selected=file.files?.[0];if(!selected||selected.size>1000000)throw Error('Selecciona el JSON privado de precios.');const parsed=JSON.parse(await selected.text());if(!dialog.open||file.files?.[0]!==selected)return;const result=planMoesDealerImport(products,parsed);payload=parsed;status.textContent=result.updates.size+' precios para aplicar; '+result.unchanged.length+' ya coinciden; sin precio público: '+(result.missing.join(', ')||'ninguno')+'; conflictos: '+(result.conflicts.join(', ')||'ninguno')+'.';apply.disabled=!result.updates.size}catch(e){status.textContent=e.message}};
+ body.append(file,status,apply);dialog.append(head,body);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+}
+document.querySelector('.serverbar')?.append(btn('Importar precios Dealer MOES',openMoesDealerImport));
 document.querySelector('.serverbar')?.append(btn('Variantes de productos',open));
 })();
