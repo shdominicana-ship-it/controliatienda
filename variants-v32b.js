@@ -35,8 +35,40 @@ if(!server.admin){
 const d=el('dialog');d.className='v5dialog';const head=el('div');head.className='v5head';head.append(el('h2','Variantes de productos'),btn('Cerrar',()=>d.close()));const body=el('div'),msg=el('p');msg.setAttribute('role','status');d.append(head,body,msg);document.body.append(d);
 const field=(parent,label,type,value='')=>{const l=el('label',label),i=el('input');i.type=type;i.value=value??'';l.append(i);parent.append(l);return i};
 const select=(parent,label,options,value)=>{const l=el('label',label),i=el('select');i.setAttribute('aria-label',label);for(const [v,t] of options){const o=el('option',t);o.value=v;i.append(o)}i.value=value??options[0]?.[0]??'';l.append(i);parent.append(l);return i};
+/* Legacy Wi-Fi catalog has a reference by button count, not by color.
+ * Stage a replacement family, keeping legacy IDs and past orders intact.
+ * No unverified stock, Dealer price or photography is inferred. */
+function qyvixColorDraft(list){
+ const legacy='0000000000000000000000000000000a',group='0000000000000000000000000000100a';
+ const source=list.filter(p=>p.brand==='Qyvix'&&p.variant_group===legacy);
+ if(source.length!==4||source.some(p=>Object.keys(p.variant_options||{}).join(',')!=='Botones'||!['1','2','3','4'].includes(p.variant_options.Botones))||new Set(source.map(p=>p.variant_options.Botones)).size!==4||list.some(p=>p.variant_group===group))return [];
+ const ids=new Set(list.map(p=>p.id)),skus=new Set(list.map(p=>String(p.sku||'').toUpperCase()));
+ const out=[],shown={1:'Blanco',2:'Negro',3:'Negro',4:'Blanco'};
+ for(const p of source){for(const color of ['Blanco','Negro']){
+  const sku=p.sku+(color==='Blanco'?'-BL':'-NE');if(skus.has(sku.toUpperCase()))throw Error('SKU ya existente: '+sku);
+  let id;do{id=crypto.getRandomValues(new Uint32Array(1))[0]+1}while(ids.has(id));ids.add(id);skus.add(sku.toUpperCase());
+  const n=p.variant_options.Botones,original='/images/products/SHD-QY-'+String(9+Number(n)).padStart(3,'0')+'.jpg';
+  const v={...p,id,sku,variant_group:group,variant_type:'switch',variant_options:{Botones:n,Color:color},name:p.variant_title+' · '+n+' · '+color,active:false,stock:0,sale:0,proPrice:null,image:color===shown[n]&&p.image===original?original:''};
+  delete v.variant_template_hidden;out.push(v);
+ }}
+ return out;
+}
+function addQyvixColorPrep(){
+ const section=el('section');section.className='variant-entry';
+ section.append(el('strong','Qyvix Wi-Fi · preparar colores'),el('p','Crea ocho referencias nuevas en borrador (1–4 botones × Blanco/Negro). Conserva las cuatro referencias actuales y su historial. Antes de publicar las nuevas, configura existencias, Precio Dealer, costo y fotos; oculta las referencias anteriores cuando completes el reemplazo.'));
+ const b=btn('Preparar 8 combinaciones en borrador',()=>{
+  try{
+   const next=qyvixColorDraft(products);if(!next.length)throw Error('La familia original no coincide o las ocho referencias ya fueron creadas.');
+   if(!next.every(validProduct))throw Error('Verifica los datos de la familia original.');
+   products=[...products,...next];persist();open();msg.textContent='Ocho variantes ocultas preparadas. Edita la familia nueva y revisa existencias, fotos y precios Dealer antes de publicarla.';
+  }catch(e){msg.textContent=e.message}
+ });
+ b.disabled=products.some(p=>p.variant_group==='0000000000000000000000000000100a')||products.filter(p=>p.brand==='Qyvix'&&p.variant_group==='0000000000000000000000000000000a').length!==4;
+ section.append(b);body.append(section);
+}
 function open(){
  d.showModal();body.replaceChildren();msg.textContent='';
+ addQyvixColorPrep();
  body.append(el('p','Crea primero la ficha base en Productos. Luego define aquí únicamente las combinaciones que existen. La ficha base se oculta al crear las referencias individuales. No se transfiere automáticamente su inventario.'));
  const options=[['','Selecciona producto o familia']];const seen=new Set();
  for(const p of products){if(p.variant_group){if(seen.has(p.variant_group))continue;seen.add(p.variant_group);options.push(['g:'+p.variant_group,p.brand+' · '+p.variant_title+' (familia)'])}else if(!p.variant_template_hidden)options.push(['p:'+p.id,p.brand+' · '+p.name])}
