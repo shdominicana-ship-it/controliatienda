@@ -189,7 +189,7 @@ function planMoesDealerImport(list,payload){
  const current=new Map();
  for(const p of list)if(String(p.brand).trim().toLowerCase()==='moes'){if(current.has(p.sku))throw Error('SKU MOES duplicado: '+p.sku);current.set(p.sku,p)}
  const updates=new Map(),missing=[],conflicts=[],unchanged=[];
- for(const [sku,price] of entries){const p=current.get(sku);if(!p){missing.push(sku);continue}if(!(p.price>0)||price>p.price){conflicts.push(sku);continue}if(p.proPrice===price){unchanged.push(sku);continue}updates.set(p.id,price)}
+ for(const [sku,price] of entries){const p=current.get(sku);if(!p){missing.push(sku);continue}if(!(p.price>=0)||(p.price>0&&price>p.price)){conflicts.push(sku);continue}if(p.proPrice===price){unchanged.push(sku);continue}updates.set(p.id,price)}
  return {updates,missing,conflicts,unchanged};
 }
 function openMoesDealerImport(){
