@@ -21,6 +21,8 @@ jobs:
       - run: node --check catalog-v9.js
       - run: python -m unittest -v test_audit_catalog
       - run: python audit_catalog.py
+      - run: python -m unittest -v test_plan_catalog_migration
+      - run: python plan_catalog_migration.py
       - run: python test_server.py
       - run: python -m unittest -v test_orders_v10
 
