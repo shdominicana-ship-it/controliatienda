@@ -1,0 +1,42 @@
+name: QYVIX - integrar catálogo revisado
+on:
+  push:
+    branches: [feature/qyvix-catalog-integration]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  integrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: qyvix-website-audit
+          run-id: 46779390685
+          github-token: ${{ github.token }}
+          path: /tmp/qyvix-audit
+      - name: Construir ramas de revisión sin datos Dealer
+        run: |
+          git config user.name "controlia-catalog-import"
+          git config user.email "controlia-catalog-import@users.noreply.github.com"
+          git worktree add --detach /tmp/controlia-main bd0fa8c2b26fd8357962952a5bba43d2519ee501
+          git worktree add --detach /tmp/controlia-demo 7bc42663ab761db465bcd0e6e5c9a50b3b90e9cc
+          python scripts/build_qyvix_catalog.py /tmp/qyvix-audit /tmp/controlia-main /tmp/controlia-demo "$PWD"
+          cd /tmp/controlia-main
+          python -m py_compile server.py import_qyvix_private.py
+          python -c 'import server; server.validate(server.SEED); print("PASS: catalog validation")'
+          git add .
+          git commit -m "Add Qyvix catalog: 102 public references, 15 out of stock and audited photos"
+          cd /tmp/controlia-demo
+          git add .
+          git commit -m "Add Qyvix catalog and product variant selectors"
+          git -C /tmp/controlia-main push origin HEAD:refs/heads/feature/qyvix-public-catalog
+          git -C /tmp/controlia-demo push origin HEAD:refs/heads/feature/qyvix-demo-catalog
