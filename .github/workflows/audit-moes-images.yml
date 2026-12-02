@@ -24,6 +24,16 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install Pillow==12.0.0
       - run: python scripts/audit_moes_images.py demo/docs/index.html --output moes-image-audit.json
+      - name: Registrar referencias que necesitan corrección
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("moes-image-audit.json").read_text(encoding="utf-8"))
+          for p in report["products"]:
+              if p["status"]=="error" or p.get("low_resolution"):
+                  print(json.dumps(p,ensure_ascii=False))
+          PY
       - name: Resumen
         run: |
           python - <<'PY'
