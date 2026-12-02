@@ -26,13 +26,14 @@ def encode_photo(path):
         im.thumbnail((1000,1000))
         rgb = Image.new("RGB", im.size, "white")
         rgb.paste(im, mask=im.getchannel("A"))
-        while min(rgb.size) >= 100:
+        while True:
             for quality in (88,80,72,64,52):
                 buf=io.BytesIO()
                 rgb.save(buf,format="JPEG",quality=quality,optimize=True)
                 raw=buf.getvalue()
                 if len(raw)<=119_000:
                     return "data:image/jpeg;base64,"+base64.b64encode(raw).decode("ascii")
+            if min(rgb.size)<125:break
             rgb.thumbnail((max(1,int(rgb.width*.8)),max(1,int(rgb.height*.8))))
     raise ValueError("No se pudo comprimir sin reducir demasiado: "+path.name)
 
