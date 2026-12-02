@@ -40,6 +40,33 @@ class AccountTests(unittest.TestCase):
         a.change(self.connect,{'id':me['id'],'action':'disable'})
         self.assertIsNone(a.session(self.connect,token))
         with self.assertRaises(ValueError):o.quote(self.connect,req,me['id'])
+    def test_price_pending_and_dealer_authorization(self):
+        a.create(self.connect,self.x)
+        token=a.login(self.connect,self.x)
+        me=a.session(self.connect,token)
+        with self.connect() as c:
+            rev,seed=o.snapshot(c)
+            seed[o.PRODUCTS][0].update(price=0,sale=0,proPrice=1000)
+            o.update_stock(c,seed)
+        req=dict(zone=self.zone,items=[dict(id=1,qty=1)],name='Prueba',phone='8090000000',address='',request_id='test-zero-price-0001',expected_total=0)
+        with self.assertRaises(ValueError):o.quote(self.connect,req)
+        with self.assertRaises(ValueError):o.quote(self.connect,req,me['id'])
+        with self.assertRaises(ValueError):o.create(self.connect,req)
+        a.change(self.connect,{'id':me['id'],'action':'approved'})
+        self.assertEqual(o.quote(self.connect,req,me['id'])['total'],100000)
+        with self.assertRaises(ValueError):o.create(self.connect,req,me['id'])
+        a.change(self.connect,{'id':me['id'],'action':'rejected'})
+        with self.assertRaises(ValueError):o.quote(self.connect,req,me['id'])
+        a.change(self.connect,{'id':me['id'],'action':'approved'})
+        with self.connect() as c:
+            rev,seed=o.snapshot(c)
+            seed[o.PRODUCTS][0]['proPrice']=None
+            o.update_stock(c,seed)
+        with self.assertRaises(ValueError):o.quote(self.connect,req,me['id'])
+        with self.connect() as c:
+            self.assertEqual(o.snapshot(c)[1][o.PRODUCTS][0]['stock'],4)
+            self.assertEqual(o.list_orders(c),[])
+
     def test_roles(self):
         with self.assertRaises(ValueError):a.create(self.connect,{**self.x,'kind':'orders'})
         a.create(self.connect,self.x,staff=True)
