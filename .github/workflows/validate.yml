@@ -50,5 +50,6 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python test_browser_v16.py
       - run: python test_demo_browser_catalog.py
+      - run: python test_demo_admin_catalog.py
       - run: docker compose --env-file staging.env.example -f compose.staging.yml config --quiet
       - run: docker build -t controlia-staging:test .
