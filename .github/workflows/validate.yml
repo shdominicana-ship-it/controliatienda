@@ -19,6 +19,8 @@ jobs:
       - run: python -m py_compile server.py orders_v10.py
       - run: node --check orders-v10.js
       - run: node --check catalog-v9.js
+      - run: python -m unittest -v test_audit_catalog
+      - run: python audit_catalog.py
       - run: python test_server.py
       - run: python -m unittest -v test_orders_v10
 
