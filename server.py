@@ -20,7 +20,7 @@ DB=Path(os.environ.get('CONTROLIA_DB',ROOT/'data'/'controlia.sqlite3'))
 MAX=4_000_000
 DEPLOY=deployment.settings()
 PUBLIC={'nexora-cats-v3','nexora-brands-v3','nexora-products-v2','nexora-identity-v2','nexora-hero-v3','controlia-store-contact-v4','controlia-store-content-v7','controlia-store-cod-v8'}
-PRODUCT_FIELDS={'id','name','brand','cat','sub','price','sale','stock','active','image','art','desc','model','sku','voltage','warranty','hub','verified','datasheet','tech','protocols','platforms'}
+PRODUCT_FIELDS={'id','name','brand','cat','sub','price','sale','stock','active','image','art','desc','model','sku','voltage','warranty','hub','verified','datasheet','tech','protocols','platforms','variant_group','variant_title','variant_type','variant_options','stock_mode'}
 SESSIONS={}; FAILURES={}; LOCK=Lock()
 
 def connect():
@@ -53,9 +53,25 @@ def check_password(p):
 def snapshot():
     with connect() as c: r,d=c.execute('SELECT revision,data FROM settings WHERE id=1').fetchone()
     return r,json.loads(d)
-def public_data(d):
+def approved_professional(account):
+    return bool(account and account.get('enabled') and account.get('role')=='professional' and account.get('approval')=='approved')
+
+def public_data(d, account=None):
     result={k:d[k] for k in PUBLIC if k in d}
-    result['nexora-products-v2']=[{k:v for k,v in p.items() if k in PRODUCT_FIELDS} for p in d['nexora-products-v2'] if p.get('active',True)]
+    products=[]
+    professional=approved_professional(account)
+    for p in d['nexora-products-v2']:
+        if not p.get('active',True) or p.get('variant_template_hidden'):continue
+        item={k:v for k,v in p.items() if k in PRODUCT_FIELDS}
+        if professional:
+            dealer=p.get('proPrice')
+            retail=p.get('price',0)
+            sale=p.get('sale',0)
+            regular=sale if 0<sale<retail else retail
+            if type(dealer) in (int,float) and 0<dealer<=99_999_999 and (regular==0 or dealer<regular):
+                item['professionalPrice']=dealer
+        products.append(item)
+    result['nexora-products-v2']=products
     return result
 
 def validate(d):
@@ -133,7 +149,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(n)
     def page(self,admin=False):
         rev,d=snapshot();sess=self.session() if admin else None
-        payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d),'csrf':sess['csrf'] if sess else ''}
+        account=None if admin else self.account()
+        payload={'admin':admin,'revision':rev,'data':d if admin else public_data(d,account),'professional':approved_professional(account),'csrf':sess['csrf'] if sess else ''}
         with closing(connect()) as c:cfg=site.read(c)
         payload['site']=cfg
         html=(ROOT/'index.html').read_text(encoding='utf-8')
@@ -209,7 +226,7 @@ class Handler(BaseHTTPRequestHandler):
         if p=='/api/admin/orders':
             if not self.session():return self.api(401,{'error':'No autorizado'})
             with connect() as c:return self.api(200,cod.list_orders(c))
-        if p=='/api/catalog':return self.api(200,public_data(snapshot()[1]))
+        if p=='/api/catalog':return self.api(200,public_data(snapshot()[1],self.account()))
         if p=='/api/admin':return self.api(200,snapshot()[1]) if self.session() else self.api(401,{'error':'No autorizado'})
         self.send(404,'No encontrado','text/plain; charset=utf-8')
     def do_POST(self):

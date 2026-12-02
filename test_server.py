@@ -49,6 +49,31 @@ with tempfile.TemporaryDirectory() as td:
   print('PASS: logout invalidates session')
   proc.terminate();proc.wait();proc=start();assert json.loads(req('/api/catalog',auth=False)[1])['nexora-products-v2'][0]['price']==2000
   print('PASS: SQLite persists after restart')
+  # El catálogo público no debe mostrar tarifas privadas, salvo tarifa efectiva autorizada.
+  code,html=req('/login',b'password=test-only-password-123%21');assert code==200
+  payload=json.loads(re.search(r'window.CONTROLIA_SERVER=(.*?);</script>',html).group(1))
+  csrf=payload['csrf'];data=payload['data'];rev=payload['revision']
+  data['nexora-products-v2'][0].update(variant_group='test-family',variant_title='Familia prueba',variant_type='custom',variant_options={'Color':'Blanco'},stock_mode='tracked')
+  data['nexora-products-v2'][1].update(price=0,sale=0,proPrice=700)
+  assert req('/api/publish',{'revision':rev,'data':data},csrf)[0]==200
+  professional=dict(login='test-dealer',name='Dealer prueba',password='test-account-password',kind='professional')
+  assert req('/api/account/register',professional)[0]==201
+  assert req('/api/account/login',professional)[0]==200
+  me=json.loads(req('/api/account')[1]);assert me['approval']=='pending'
+  def catalog(auth=True):return json.loads(req('/api/catalog',auth=auth)[1])['nexora-products-v2']
+  assert catalog()[0]['variant_options']=={'Color':'Blanco'}
+  assert 'professionalPrice' not in catalog()[0] and 'proPrice' not in catalog()[0]
+  assert req('/api/admin/account',{'id':me['id'],'action':'approved'},csrf)[0]==200
+  assert catalog()[0]['professionalPrice']==1100
+  assert catalog()[1]['professionalPrice']==700
+  assert 'proPrice' not in catalog()[0] and 'professionalPrice' not in catalog(False)[0]
+  payload=json.loads(re.search(r'window.CONTROLIA_SERVER=(.*?);</script>',req('/')[1]).group(1))
+  assert payload['professional'] and payload['data']['nexora-products-v2'][0]['professionalPrice']==1100
+  assert req('/api/admin/account',{'id':me['id'],'action':'rejected'},csrf)[0]==200
+  assert 'professionalPrice' not in catalog()[0]
+  assert req('/api/account/logout',{},me['csrf'])[0]==200
+  assert req('/logout',b'',csrf)[0]==200
+  print('PASS: variant fields and approved dealer catalog, revocation and privacy')
   account={'login':'test-retail','name':'Prueba','password':'test-account-password','kind':'retail'}
   assert req('/api/account/register',{**account,'kind':'orders'})[0]==400
   assert req('/api/account/register',account)[0]==201
