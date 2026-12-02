@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as td:
         print("PASS: actual catalog quote, pickup, Uber, messenger RD$300, zero price, order and tracking",flush=True)
         with sync_playwright() as pw:
             browser=pw.chromium.launch()
-            for width in (1440,390):
+            for width in (1440,1024,768,390):
                 page=browser.new_page(viewport={"width":width,"height":900})
                 page.goto(base+"/",wait_until="domcontentloaded")
                 page.locator("#search").fill("EM")
@@ -56,6 +56,17 @@ with tempfile.TemporaryDirectory() as td:
                 assert imgs.count()>=42
                 imgs.evaluate_all("(imgs)=>imgs.forEach(i=>i.loading='eager')")
                 page.wait_for_function("Array.from(document.querySelectorAll('#products .productphoto')).every(i=>i.complete&&i.naturalWidth>0&&!i.hidden)",timeout=20000)
+                qimgs=page.locator("#products .product-art .qyvix-photo-frame > .productphoto")
+                assert qimgs.count()>0, "QYVIX card photos must exist"
+                assert page.locator("#products .product-art .real-photo-frame:not(.qyvix-photo-frame) > .productphoto").count()>0
+                gaps=qimgs.evaluate_all("""imgs=>imgs.map(i=>{
+                    const r=i.getBoundingClientRect(),f=i.parentElement.getBoundingClientRect();
+                    return {width:f.width,height:f.height,left:r.left-f.left,right:f.right-r.right,top:r.top-f.top,bottom:f.bottom-r.bottom,fit:getComputedStyle(i).objectFit};
+                })""")
+                for g in gaps:
+                    assert g["width"]>0 and g["height"]>0, g
+                    assert min(g["left"],g["right"])>=g["width"]*.11 and min(g["top"],g["bottom"])>=g["height"]*.11 and g["fit"]=="contain",g
+                print(f"PASS: QYVIX photos have >=11% inset on every edge at {width}px; other brands not targeted",flush=True)
                 page.close()
                 print(f"PASS: all displayed catalog photos decoded in Chromium at {width}px",flush=True)
             browser.close()
