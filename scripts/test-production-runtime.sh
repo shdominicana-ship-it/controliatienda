@@ -17,7 +17,7 @@ req("/health")
 products=json.loads(req("/api/catalog"))["nexora-products-v2"]
 assert len(products)==144
 for p in products:
-    if p["image"]:assert req(p["image"]).startswith(b"\xff\xd8\xff")
+    assert p["image"] and req(p["image"]).startswith(b"\xff\xd8\xff")
 print("PASS: production-mode container, persistent volume, catalog local JPEGs")
 PY
 "${compose[@]}" run --rm --no-deps backup python backup_v16.py --directory /app/backups --days 14

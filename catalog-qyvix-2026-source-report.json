@@ -2,23 +2,26 @@
   {
     "sku": "SHD-QY-001",
     "title": "Bocina Recargable 6 en 1, Bluetooth",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/bocina-6-en-1-bluetooth-carga-inalambrica-y-mas/",
-    "image": ""
+    "image": "/images/products/SHD-QY-001.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-002",
     "title": "Localizador Inteligente",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/localizador-inteligente-tipo-tarjeta-y-boton/",
-    "image": ""
+    "image": "/images/products/SHD-QY-002.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-003",
     "title": "Localizador Inteligente",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/localizador-inteligente-tipo-tarjeta-y-boton/",
-    "image": ""
+    "image": "/images/products/SHD-QY-003.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-004",
@@ -30,65 +33,74 @@
   {
     "sku": "SHD-QY-005",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-005.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-006",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-006.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-007",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-007.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-008",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-008.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-009",
     "title": "Bombillo Inteligente WiFi 9W – 2 Pack",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/bombillo-inteligente-wifi-9w-2-pack/",
-    "image": ""
+    "image": "/images/products/SHD-QY-009.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-010",
     "title": "Interruptor Táctil Inteligente Wi-Fi",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-wifi/",
-    "image": ""
+    "image": "/images/products/SHD-QY-010.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-011",
     "title": "Interruptor Táctil Inteligente Wi-Fi",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-wifi/",
-    "image": ""
+    "image": "/images/products/SHD-QY-011.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-012",
     "title": "Interruptor Táctil Inteligente Wi-Fi",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-wifi/",
-    "image": ""
+    "image": "/images/products/SHD-QY-012.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-013",
     "title": "Interruptor Táctil Inteligente Wi-Fi",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/interruptor-tactil-inteligente-wifi/",
-    "image": ""
+    "image": "/images/products/SHD-QY-013.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-014",
@@ -184,44 +196,50 @@
   {
     "sku": "SHD-QY-027",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-027.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-028",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-028.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-029",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-029.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-030",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-030.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-031",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-031.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-032",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-032.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-033",
@@ -268,9 +286,10 @@
   {
     "sku": "SHD-QY-039",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-039.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-040",
@@ -310,16 +329,18 @@
   {
     "sku": "SHD-QY-045",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-045.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-046",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-046.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-047",
@@ -331,16 +352,18 @@
   {
     "sku": "SHD-QY-048",
     "title": "Termostato Control IR WiFi",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/termostato-control-ir/",
-    "image": ""
+    "image": "/images/products/SHD-QY-048.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-049",
     "title": "Termostato Tactil de Aire WiFi",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/controlador-de-aire-acondicionado-inteligente-wifi-tuya/",
-    "image": ""
+    "image": "/images/products/SHD-QY-049.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-050",
@@ -415,9 +438,10 @@
   {
     "sku": "SHD-QY-060",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-060.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-061",
@@ -443,9 +467,10 @@
   {
     "sku": "SHD-QY-064",
     "title": "Zigbee Gateway Pro",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/gateway-hub-pro/",
-    "image": ""
+    "image": "/images/products/SHD-QY-064.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-065",
@@ -464,16 +489,18 @@
   {
     "sku": "SHD-QY-067",
     "title": "Termostato Inteligente ZigBee",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/termostato-inteligente-zigbee/",
-    "image": ""
+    "image": "/images/products/SHD-QY-067.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-068",
     "title": "Termostato Inteligente ZigBee",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/termostato-inteligente-zigbee/",
-    "image": ""
+    "image": "/images/products/SHD-QY-068.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-069",
@@ -492,9 +519,10 @@
   {
     "sku": "SHD-QY-071",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-071.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-072",
@@ -513,37 +541,42 @@
   {
     "sku": "SHD-QY-074",
     "title": "Cámara Recargable WiFi 3MP",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/camara-recargable-wifi-3mp/",
-    "image": ""
+    "image": "/images/products/SHD-QY-074.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-075",
     "title": "Cámara Recargable WiFi 3MP",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/camara-recargable-wifi-3mp/",
-    "image": ""
+    "image": "/images/products/SHD-QY-075.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-076",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-076.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-077",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-077.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-078",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-078.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-079",
@@ -562,9 +595,10 @@
   {
     "sku": "SHD-QY-081",
     "title": "Controlador & Tira LED RGBCCT ZigBee 3.0",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/controlador-led-rgb-zigbee-smart-rgbcct/",
-    "image": ""
+    "image": "/images/products/SHD-QY-081.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-082",
@@ -576,128 +610,146 @@
   {
     "sku": "SHD-QY-083",
     "title": "Botón SOS Zigbee 3.0",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/boton-sos-zigbee-3-0/",
-    "image": ""
+    "image": "/images/products/SHD-QY-083.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-084",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-084.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-085",
     "title": "Cerradura Smart T83",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/cerradura-inteligente-t83/",
-    "image": ""
+    "image": "/images/products/SHD-QY-085.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-086",
     "title": "Cerradura J41 – Qyvix",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/cerradura-j41-qyvix/",
-    "image": ""
+    "image": "/images/products/SHD-QY-086.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-087",
     "title": "Cerradura Inteligente H002",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/la-cerradura-inteligente-h002/",
-    "image": ""
+    "image": "/images/products/SHD-QY-087.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-088",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-088.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-089",
     "title": "Cerradura Inteligente N1D",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/cerradura-inteligente-n1d/",
-    "image": ""
+    "image": "/images/products/SHD-QY-089.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-090",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-090.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-091",
     "title": "Cerradura Inteligente N222",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/cerradura-inteligente-n222/",
-    "image": ""
+    "image": "/images/products/SHD-QY-091.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-092",
     "title": "Cerradura Inteligente X7",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/cerradura-inteligente-x1/",
-    "image": ""
+    "image": "/images/products/SHD-QY-092.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-093",
     "title": "Cerradura Inteligente H32",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/cerradura-inteligente-h32/",
-    "image": ""
+    "image": "/images/products/SHD-QY-093.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-094",
     "title": "Cerradura Inteligente X77",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/cerradura-inteligente-x77/",
-    "image": ""
+    "image": "/images/products/SHD-QY-094.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-095",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-095.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-096",
     "title": "Cerradura Inteligente C949",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/cerradura-inteligente-c949/",
-    "image": ""
+    "image": "/images/products/SHD-QY-096.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-097",
     "title": "Batería de Litio para Smart Lock – Puerto Tipo C",
-    "status": "variant-or-kit-needs-review",
+    "status": "pdf-photo-fallback",
     "source": "https://technogar-rd.com/product/bateria-de-litio-para-smart-lock-puerto-tipo-c/",
-    "image": ""
+    "image": "/images/products/SHD-QY-097.jpg",
+    "original_status": "variant-or-kit-needs-review"
   },
   {
     "sku": "SHD-QY-098",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-098.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-099",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-099.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-100",
     "title": "",
-    "status": "unmatched",
+    "status": "pdf-photo-fallback",
     "source": "",
-    "image": ""
+    "image": "/images/products/SHD-QY-100.jpg",
+    "original_status": "unmatched"
   },
   {
     "sku": "SHD-QY-101",

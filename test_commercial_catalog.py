@@ -27,8 +27,6 @@ with tempfile.TemporaryDirectory() as td:
         assert len(qyvix)==102 and sum(p["stock"]==0 for p in qyvix)==15
         assert not any("proPrice" in p for p in products)
         for p in products:
-            if not p["image"]:
-                assert p["brand"]=="Qyvix";continue
             assert p["image"]=="/images/products/"+p["sku"]+".jpg"
             code,raw=req(p["image"]);assert code==200 and raw.startswith(b"\xff\xd8\xff") and raw.endswith(b"\xff\xd9"),p["sku"]
         print("PASS: all assigned commercial catalog JPEGs served locally",flush=True)
